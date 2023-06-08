@@ -63,8 +63,8 @@ void board_init(void) {
     // Allow CPU to boot
     gpio_set(&SB_KBCRST_N, true);
 
-    // Allow backlight to be turned on
-    gpio_set(&BKL_EN, true);
+    // Disable backlight initially
+    gpio_set(&BKL_EN, false);
 
     // Assert SCI#, and SWI#
     gpio_set(&SCI_N, true);

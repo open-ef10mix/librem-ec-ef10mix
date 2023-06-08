@@ -124,7 +124,7 @@ static void power_on_s0(void) {
     board_power_on_s0();
 
     // Power on touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
-    // mute the audio class-D amp
+    // LCD backlight.  Unmute the audio class-D amp.
 #if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, true);
 #endif
@@ -134,6 +134,7 @@ static void power_on_s0(void) {
 #endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, true);
     GPIO_SET_DEBUG(LED_AIRPLANE, true);
+    GPIO_SET_DEBUG(BKL_EN, true);
     GPIO_SET_DEBUG(EC_MUTE_N, true);
 }
 
@@ -141,7 +142,7 @@ static void power_off_s0(void) {
     board_power_off_s0();
 
     // Power down touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
-    // unmute the audio class-D amp
+    // LCD backlight.  Mute the audio class-D amp
     GPIO_SET_DEBUG(EC_MUTE_N, false);
 #if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, false);
@@ -152,6 +153,7 @@ static void power_off_s0(void) {
 #endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);
     GPIO_SET_DEBUG(LED_AIRPLANE, false);
+    GPIO_SET_DEBUG(BKL_EN, false);
 }
 
 static void power_peci_limit(void) {
