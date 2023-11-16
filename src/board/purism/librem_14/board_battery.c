@@ -24,7 +24,7 @@ static bool sbs_battery = false;
 // returns battery charge in % (0-100)
 // based on last battery readings
 //
-uint16_t board_battery_get_charge(void)
+static uint16_t board_battery_get_charge(void)
 {
 uint16_t tvol;
 uint16_t bchgst;
@@ -76,7 +76,7 @@ static unsigned char ravg3=0;
 // reads current battery voltage in mV
 // in Librem 14 from EC ADC channel 1
 //
-uint16_t board_battery_get_voltage(void)
+static uint16_t board_battery_get_voltage(void)
 {
 uint8_t to=0;
 uint16_t adcval;
@@ -123,7 +123,7 @@ uint16_t tvol;
 // (VADC / 0.01) / 40 = Icharge
 // (VADC / 0.01) / 16 = Icharge
 //
-uint16_t board_battery_get_current(void)
+static uint16_t board_battery_get_current(void)
 {
 uint8_t to=0;
 uint16_t adcval;

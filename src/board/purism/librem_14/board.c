@@ -2,6 +2,7 @@
 
 #include <board/battery.h>
 #include <board/board.h>
+#include <board/board_battery.h>
 #include <board/gpio.h>
 #include <board/power.h>
 #include <board/kbc.h>
@@ -12,14 +13,8 @@
 
 extern uint8_t main_cycle;
 
-
-// persistent settings stored in BRAM bank#1 @ 0x80..0xbf
-#define BRAM_OFFSET 0x80
-#define BRAM_CHARGE_START_THRES		(BRAM_OFFSET + 0)
-#define BRAM_CHARGE_END_THRES		(BRAM_OFFSET + 1)
-
 // see if BRAM has valid content, if not clear it and mark
-bool bram_init(void) {
+static bool bram_init(void) {
     int i;
     uint8_t sum=42;
 
@@ -110,10 +105,6 @@ void board_init(void) {
         battery_set_end_threshold(BRAM[BRAM_CHARGE_END_THRES]);
     } else
         battery_reset();
-}
-
-void board_on_ac(bool ac) {
-    DEBUG("board ac %s\n", ac ? "t" : "f");
 }
 
 // called every main loop cycle, careful
