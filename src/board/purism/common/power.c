@@ -179,9 +179,6 @@ void power_on_s5(void) {
 
     tPCH06;
 
-    // Enable VDD5
-    GPIO_SET_DEBUG(DD_ON, true);
-
 #if HAVE_SUS_PWR_ACK
     // De-assert SUS_ACK# - TODO is this needed on non-dsx?
     GPIO_SET_DEBUG(SUS_PWR_ACK, true);

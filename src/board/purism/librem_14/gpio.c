@@ -9,7 +9,6 @@ struct Gpio __code BKL_EN =				GPIO(E, 0);	// LCD backlight LED_ON
 struct Gpio __code BT_EN =				GPIO(C, 7);	// BT_ON
 struct Gpio __code BUF_PLT_RST_N =		GPIO(D, 2);
 struct Gpio __code CCD_EN =				GPIO(J, 2);	// camera on/off
-struct Gpio __code DD_ON =				GPIO(H, 3);	// debug VDD on/off, NA use dummy BLCTL
 struct Gpio __code EC_RSMRST_N =		GPIO(B, 7);
 struct Gpio __code LED_AIRPLANE =		GPIO(F, 3);	// WiFi HKS LED
 struct Gpio __code LED_BAT_CHG =		GPIO(J, 5);	// green LED

@@ -37,7 +37,6 @@ extern struct Gpio __code BKL_EN;
 extern struct Gpio __code BUF_PLT_RST_N;
 // Webcam power enable output
 extern struct Gpio __code CCD_EN;
-extern struct Gpio __code DD_ON;
 #if HAVE_EC_EN
 extern struct Gpio __code EC_EN;
 #endif
