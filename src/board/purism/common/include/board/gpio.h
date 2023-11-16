@@ -41,7 +41,7 @@ extern struct Gpio __code DD_ON;
 #if HAVE_EC_EN
 extern struct Gpio __code EC_EN;
 #endif
-// RSMRST# input from SoC
+// RSMRST# output to SoC
 extern struct Gpio __code EC_RSMRST_N;
 #if HAVE_LAN_WAKEUP_N
 // LAN wakeup input
@@ -55,8 +55,6 @@ extern struct Gpio __code LED_BAT_CHG;
 extern struct Gpio __code LED_BAT_WARN;
 // Power LED output
 extern struct Gpio __code LED_PWR;
-// Caps Lock LED output
-extern struct Gpio __code LED_CAPS_LOCK;
 #if HAVE_LID_SW_N
 // Lid switch input (active low).  Active low, active high, or neither can be
 // present (but not both).
@@ -66,7 +64,7 @@ extern struct Gpio __code LID_SW_N;
 extern struct Gpio __code LID_SW;
 #endif
 #if HAVE_PCH_DPWROK_EC
-// Deep-sleep well power OK output to SoC
+// Deep-sleep well power OK output to SoC DSW_PWROK
 extern struct Gpio __code PCH_DPWROK_EC;
 #endif
 // Input of same signal given to PCH_PWROK on SoC, typically from the
@@ -78,8 +76,6 @@ extern struct Gpio __code PM_PWROK;
 extern struct Gpio __code PWR_BTN_N;
 // Power switch input from physical power switch
 extern struct Gpio __code PWR_SW_N;
-// RCIN# output to SoC
-extern struct Gpio __code SB_KBCRST_N;
 #if !EC_ESPI
 // Output to trigger SCI, active-low.  Route to a GPIO on the SoC configured as
 // active-low SCI.  Common code pulls low to trigger an SCI or tristates by

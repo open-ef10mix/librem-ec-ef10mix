@@ -8,6 +8,10 @@
 // GPIOs only used internally in Librem 14 implementation.
 
 extern struct Gpio __code BT_EN;
+// Caps Lock LED output
+extern struct Gpio __code LED_CAPS_LOCK;
+// RCIN# output to SoC
+extern struct Gpio __code SB_KBCRST_N;
 extern struct Gpio __code USB_PWR_EN_N;
 extern struct Gpio __code WLAN_EN;
 extern struct Gpio __code PM_SLP_S0_N;
