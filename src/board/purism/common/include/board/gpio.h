@@ -118,10 +118,14 @@ extern struct Gpio __code DDR3VR_PWRGD;
 extern struct Gpio __code PM_SLP_S3_N;
 // SLP_S4# input from SoC
 extern struct Gpio __code PM_SLP_S4_N;
+#if HAVE_POWER_ETH_ON
 // Output controlling power to Ethernet interface
 extern struct Gpio __code POWER_ETH_ON;
+#endif
+#if HAVE_POWER_TP_ON
 // Output controlling power to touchpad
 extern struct Gpio __code POWER_TP_ON;
+#endif
 // Output controlling keyboard backlight.  Only for KBLED==white_gpio in
 // board.mk
 extern struct Gpio __code KBD_BACKLIGHT_EN;

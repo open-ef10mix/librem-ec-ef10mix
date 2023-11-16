@@ -227,9 +227,13 @@ void power_off_s5(void) {
     DEBUG("%02X: power_off_s5\n", main_cycle);
 
     GPIO_SET_DEBUG(EC_MUTE_N, false);
+#if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, false);		// no need for TP in S5
+#endif
     GPIO_SET_DEBUG(CCD_EN, false);		// no need for camera in S5
+#if HAVE_POWER_ETH_ON
     GPIO_SET_DEBUG(POWER_ETH_ON, false);	// power off ethernet
+#endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);		// power down WiFi/BT
     GPIO_SET_DEBUG(LED_AIRPLANE, false);
 
@@ -460,9 +464,13 @@ void power_event(void) {
 
         // Power on touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
         // mute the audio class-D amp
+#if HAVE_POWER_TP_ON
         GPIO_SET_DEBUG(POWER_TP_ON, true);
+#endif
         GPIO_SET_DEBUG(CCD_EN, true);
+#if HAVE_POWER_ETH_ON
         GPIO_SET_DEBUG(POWER_ETH_ON, true);
+#endif
         GPIO_SET_DEBUG(WLAN_PWR_EN, true);
         GPIO_SET_DEBUG(LED_AIRPLANE, true);
         GPIO_SET_DEBUG(EC_MUTE_N, true);
@@ -489,9 +497,13 @@ void power_event(void) {
         // Power down touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
         // unmute the audio class-D amp
         GPIO_SET_DEBUG(EC_MUTE_N, false);
+#if HAVE_POWER_TP_ON
         GPIO_SET_DEBUG(POWER_TP_ON, false);
+#endif
         GPIO_SET_DEBUG(CCD_EN, false);
+#if HAVE_POWER_ETH_ON
         GPIO_SET_DEBUG(POWER_ETH_ON, false);
+#endif
         GPIO_SET_DEBUG(WLAN_PWR_EN, false);
         GPIO_SET_DEBUG(LED_AIRPLANE, false);
     }
