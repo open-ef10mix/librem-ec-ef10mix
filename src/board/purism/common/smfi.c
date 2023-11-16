@@ -332,7 +332,7 @@ void smfi_event(void) {
                 smfi_cmd[SMFI_CMD_DATA + 2] = 0x01;
                 // Flags:
                 smfi_cmd[SMFI_CMD_DATA + 3] = 0x00;
-#if defined(HAVE_JACK_DETECT)
+#if HAVE_JACK_DETECT
                 // Bit 0: Has headphone jack detect.  For boards where EC
                 //   participates in jack detect, indicates to coreboot that it
                 //   can use verbs with jack detect.

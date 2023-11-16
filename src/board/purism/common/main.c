@@ -124,7 +124,7 @@ void main(void) {
                 // Updates battery status
                 battery_event();
 
-#if defined(HAVE_JACK_DETECT)
+#if HAVE_JACK_DETECT
                 jack_detect_1s_event();
 #endif
 
@@ -142,7 +142,7 @@ void main(void) {
         // AP/EC communication over SMFI
         smfi_event();
 
-#if defined(HAVE_JACK_DETECT)
+#if HAVE_JACK_DETECT
         // Jack detect fast event
         jack_detect_event();
 #endif

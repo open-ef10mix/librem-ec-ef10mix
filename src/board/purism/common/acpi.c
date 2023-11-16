@@ -3,6 +3,7 @@
 #include <board/acpi.h>
 #include <board/battery.h>
 #include <board/gpio.h>
+#include <board/features.h>
 #include <board/kbled.h>
 #include <board/lid.h>
 #include <board/peci.h>
@@ -79,10 +80,12 @@ uint8_t acpi_read(uint8_t addr) {
     switch (addr) {
         // Lid state and other flags
         case 0x03:
-#ifdef HAVE_LID_SW_N
+#if HAVE_LID_SW_N
             if (gpio_get(&LID_SW_N)) {
-#else
+#elif HAVE_LID_SW
             if (!gpio_get(&LID_SW)) {
+#else
+            if (false) {
 #endif
                 // Lid is open
                 data |= 1 << 0;

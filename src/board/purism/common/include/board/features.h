@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+#ifndef _BOARD_FEATURES_H
+#define _BOARD_FEATURES_H
+
+// Feature toggles.  This file defines the default state for each feature if the
+// board does not define it.  Define the toggles that must be changed in
+// board.mk on the compiler command line.
+
+#ifndef DEEP_SX
+    // Platform does not currently support Deep Sx
+    #define DEEP_SX 0
+#endif
+
+#ifndef HAVE_EC_EN
+    #define HAVE_EC_EN 0
+#endif
+
+// EC participates in headset jack detection
+#ifndef HAVE_JACK_DETECT
+    #define HAVE_JACK_DETECT 0
+#endif
+
+#ifndef HAVE_LAN_WAKEUP_N
+    #define HAVE_LAN_WAKEUP_N 0
+#endif
+
+// Board has active-low lid switch GPIO
+#ifndef HAVE_LID_SW_N
+    #define HAVE_LID_SW_N 0
+#endif
+
+// Board has active-high lid switch GPIO
+#ifndef HAVE_LID_SW
+    #define HAVE_LID_SW 0
+#endif
+
+#ifndef HAVE_PCH_DPWROK_EC
+    #define HAVE_PCH_DPWROK_EC 1
+#endif
+
+#ifndef HAVE_SUSWARN_N
+    #define HAVE_SUSWARN_N 0
+#endif
+
+#ifndef HAVE_SUS_PWR_ACK
+    #define HAVE_SUS_PWR_ACK 0
+#endif
+
+#ifndef HAVE_VA_EC_EN
+    #define HAVE_VA_EC_EN 0
+#endif
+
+#ifndef HAVE_XLP_OUT
+    #define HAVE_XLP_OUT 1
+#endif
+
+#endif

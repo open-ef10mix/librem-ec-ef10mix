@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-#include <board/gpio.h>
+#include <librem_14/gpio.h>
 #include <common/debug.h>
 
 struct Gpio __code ACIN_N =				GPIO(I, 5);	// ADP_IN#

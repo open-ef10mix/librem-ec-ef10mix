@@ -6,7 +6,7 @@
 #include <common/debug.h>
 #include <arch/delay.h>
 
-#if defined(HAVE_JACK_DETECT)
+#if HAVE_JACK_DETECT
 
 // Persistent state for headphone jack measurements.  (As usual, EC has very
 // little RAM, so we pack this as tightly as possible.)
@@ -78,4 +78,4 @@ void jack_detect_1s_event()
     set_jack_detect(new_jack_det);
 }
 
-#endif // defined(HAVE_JACK_DETECT)
+#endif // HAVE_JACK_DETECT

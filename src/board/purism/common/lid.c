@@ -15,10 +15,12 @@ void lid_event(void) {
     static bool send_sci = true;
 
     // Check if the lid switch has changed
-#ifdef HAVE_LID_SW_N
+#if HAVE_LID_SW_N
     bool new = gpio_get(&LID_SW_N);
-#else
+#elif HAVE_LID_SW
     bool new = !gpio_get(&LID_SW);
+#else
+    bool new = false;
 #endif
     if (new != lid_state) {
         DEBUG("Lid ");

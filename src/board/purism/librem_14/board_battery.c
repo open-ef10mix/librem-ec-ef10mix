@@ -5,11 +5,10 @@
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/smbus.h>
-#include <board/gpio.h>
-//#include <common/i2c.h>
+#include <common/debug.h>
 #include <ec/adc.h>
 #include <ec/i2c.h>
-#include <common/debug.h>
+#include <librem_14/gpio.h>
 
 #include <charger/bq24715.h>
 

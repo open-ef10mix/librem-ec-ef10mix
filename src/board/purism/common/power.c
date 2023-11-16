@@ -7,6 +7,7 @@
 #include <board/board.h>
 #include <board/config.h>
 #include <board/fan.h>
+#include <board/features.h>
 #include <board/gpio.h>
 #include <board/kbled.h>
 #include <board/lid.h>
@@ -26,50 +27,6 @@
     DEBUG("%s = %s\n", #G, V ? "true" : "false"); \
     gpio_set(&G, V); \
 }
-
-#ifndef DEEP_SX
-    // Platform does not currently support Deep Sx
-    #define DEEP_SX 0
-#endif
-
-#ifndef HAVE_EC_EN
-    #define HAVE_EC_EN 0
-#endif
-
-#ifndef HAVE_LAN_WAKEUP_N
-    #define HAVE_LAN_WAKEUP_N 0
-#endif
-
-#ifndef HAVE_LED_BAT_CHG
-    #define HAVE_LED_BAT_CHG 1
-#endif
-
-#ifndef HAVE_LED_BAT_FULL
-    #define HAVE_LED_BAT_FULL 1
-#endif
-
-#ifndef HAVE_PCH_DPWROK_EC
-    #define HAVE_PCH_DPWROK_EC 1
-#endif
-
-#ifndef HAVE_XLP_OUT
-    #define HAVE_XLP_OUT 1
-#endif
-#ifndef HAVE_SUSWARN_N
-    #define HAVE_SUSWARN_N 0
-#endif
-
-#ifndef HAVE_SUS_PWR_ACK
-    #define HAVE_SUS_PWR_ACK 0
-#endif
-
-#ifndef HAVE_VA_EC_EN
-    #define HAVE_VA_EC_EN 0
-#endif
-
-#ifndef HAVE_XLP_OUT
-    #define HAVE_XLP_OUT 1
-#endif
 
 extern uint8_t main_cycle;
 
@@ -377,11 +334,12 @@ void power_cpu_reset(void) {
 
 static bool power_button_disabled(void) {
     // Disable power button if lid is closed and AC is disconnected
-#ifdef HAVE_LID_SW_N
+#if HAVE_LID_SW_N
     return !gpio_get(&LID_SW_N) && gpio_get(&ACIN_N);
-#endif
-#ifdef HAVE_LID_SW
+#elif HAVE_LID_SW
     return gpio_get(&LID_SW) && gpio_get(&ACIN_N);
+#else
+    return false;
 #endif
 }
 
