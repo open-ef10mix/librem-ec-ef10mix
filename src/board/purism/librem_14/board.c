@@ -2,13 +2,13 @@
 
 #include <board/battery.h>
 #include <board/board.h>
-#include <board/board_battery.h>
 #include <board/power.h>
 #include <board/kbc.h>
 #include <ec/pwm.h>
 #include <ec/adc.h>
 #include <ec/bram.h>
 #include <common/debug.h>
+#include <librem_14/board_battery.h>
 #include <librem_14/gpio.h>
 
 extern uint8_t main_cycle;
