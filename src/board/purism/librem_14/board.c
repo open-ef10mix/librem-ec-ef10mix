@@ -13,39 +13,40 @@
 
 extern uint8_t main_cycle;
 
+// Librem 14 has a checksum for the BRAM values just after the settings region
+#define BRAM_CHECKSUM BRAM_OFFSET_MAX
+
 // see if BRAM has valid content, if not clear it and mark
 static bool bram_init(void) {
     int i;
     uint8_t sum=42;
 
-    for (i=0x80; i<(0xbf); i++)
+    for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
         sum ^= BRAM[i];
-    if (sum == BRAM[0xbf]) {
+    if (sum == BRAM[BRAM_CHECKSUM]) {
         DEBUG("BRAM valid\n");
         return true;
     } else {
         DEBUG("BRAM invalid, clearing\n");
-        for (i=0x80; i<(0xbf); i++)
+        for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
             BRAM[i] = 0x00;
-        BRAM[0xbf] = 42;
+        BRAM[BRAM_CHECKSUM] = 42;
         return false;
     }
 }
 
-bool bram_set_value(uint8_t offset, uint8_t value)
+void bram_set_value(uint8_t offset, uint8_t value)
 {
     int i;
     uint8_t sum=42;
 
-    if (offset < 0x80)
-        return false;
+    if (offset < BRAM_OFFSET)
+        return;
 
     BRAM[offset] = value;
-    for (i=0x80; i<(0xbf); i++)
+    for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
         sum ^= BRAM[i];
-    BRAM[0xbf] = sum;
-
-    return true;
+    BRAM[BRAM_CHECKSUM] = sum;
 }
 
 void board_init(void) {

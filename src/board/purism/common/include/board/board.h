@@ -15,11 +15,16 @@ void board_1s_event(void);
 // Update battery state (1s event)
 void board_battery_update_state(void);
 
-// persistent settings stored in BRAM bank#1 @ 0x80..0xbf
+// persistent settings stored in BRAM bank#1 @ 0x80..0xbf (not including 0xbf
+// itself)
 #define BRAM_OFFSET 0x80
 #define BRAM_CHARGE_START_THRES         (BRAM_OFFSET + 0)
 #define BRAM_CHARGE_END_THRES           (BRAM_OFFSET + 1)
+#define BRAM_OFFSET_MAX 0xbf
 
-bool bram_set_value(uint8_t offset, uint8_t value);
+// Set a value used by common code in the EC BRAM.  Offsets from BRAM_OFFSET up
+// to BRAM_OFFSET_MAX can be set this way.  The board should implement a
+// checksum over this range and zero the range if any corruption occurs.
+void bram_set_value(uint8_t offset, uint8_t value);
 
 #endif // _BOARD_BOARD_H
