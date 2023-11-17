@@ -12,10 +12,6 @@
     #define DEEP_SX 0
 #endif
 
-#ifndef HAVE_EC_EN
-    #define HAVE_EC_EN 0
-#endif
-
 // EC participates in headset jack detection
 #ifndef HAVE_JACK_DETECT
     #define HAVE_JACK_DETECT 0
@@ -41,14 +37,6 @@
 
 #ifndef HAVE_SUSWARN_N
     #define HAVE_SUSWARN_N 0
-#endif
-
-#ifndef HAVE_SUS_PWR_ACK
-    #define HAVE_SUS_PWR_ACK 0
-#endif
-
-#ifndef HAVE_VA_EC_EN
-    #define HAVE_VA_EC_EN 0
 #endif
 
 #ifndef HAVE_XLP_OUT

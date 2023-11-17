@@ -81,21 +81,11 @@ void board_power_on_s5(void) {
     // See Figure 12-25 in Whiskey Lake Platform Design Guide
     // TODO - rail timing graph
 
-#if HAVE_VA_EC_EN
-    // Enable VCCPRIM_* planes - must be enabled prior to USB power in order to
-    // avoid leakage
-    GPIO_SET_DEBUG(VA_EC_EN, true);
-    delay_ms(1);
-#endif // HAVE_VA_EC_EN
     GPIO_SET_DEBUG(V105A_EN, true);
     GPIO_SET_DEBUG(V095A_EN, true);
 
     tPCH06;
 
-#if HAVE_SUS_PWR_ACK
-    // De-assert SUS_ACK# - TODO is this needed on non-dsx?
-    GPIO_SET_DEBUG(SUS_PWR_ACK, true);
-#endif // HAVE_SUS_PWR_ACK
     tPCH03;
 
 #if HAVE_PCH_DPWROK_EC
@@ -108,11 +98,6 @@ void board_power_on_s5(void) {
 
     // Wait for PCH stability
     tPCH18;
-
-#if HAVE_EC_EN
-    // Allow processor to control SUSB# and SUSC#
-    GPIO_SET_DEBUG(EC_EN, true);
-#endif // HAVE_EC_EN
 
     // Wait for SUSPWRDNACK validity
     tPLT01;
@@ -131,11 +116,6 @@ void board_power_off_s5(void) {
     // De-assert PM_PWROK
     GPIO_SET_DEBUG(PM_PWROK, false);
 
-#if HAVE_EC_EN
-    // Block processor from controlling SUSB# and SUSC#
-    GPIO_SET_DEBUG(EC_EN, false);
-#endif // HAVE_EC_EN
-
     // De-assert RSMRST#
     GPIO_SET_DEBUG(EC_RSMRST_N, false);
 
@@ -144,11 +124,6 @@ void board_power_off_s5(void) {
     GPIO_SET_DEBUG(ALL_SYS_PWRGD_VRON, false);
     GPIO_SET_DEBUG(V095A_EN, false);
     GPIO_SET_DEBUG(V105A_EN, false);
-
-#if HAVE_VA_EC_EN
-    // Disable VCCPRIM_* planes
-    GPIO_SET_DEBUG(VA_EC_EN, false);
-#endif // HAVE_VA_EC_EN
 
 #if HAVE_PCH_DPWROK_EC
     // De-assert DSW_PWROK
@@ -194,8 +169,6 @@ void board_power_on_s0(void) {
 // S0, or if any power rail drops out.  The SoC may be entering S3 or S5.
 void board_power_off_s0(void) {
     // Clear GPIOs in reverse order as set above
-
-    // PCH_PWROK (GPIO G1) is not cleared by ITE fw; must stay high
 
     // De-assert SYS_PWROK (GPIO E5)
     GPIO_SET_DEBUG(PM_PWROK, false);

@@ -43,9 +43,6 @@ extern struct Gpio __code BKL_EN;
 extern struct Gpio __code BUF_PLT_RST_N;
 // Webcam power enable output
 extern struct Gpio __code CCD_EN;
-#if HAVE_EC_EN
-extern struct Gpio __code EC_EN;
-#endif
 // RSMRST# output to SoC
 extern struct Gpio __code EC_RSMRST_N;
 #if HAVE_LAN_WAKEUP_N
@@ -72,11 +69,6 @@ extern struct Gpio __code LID_SW;
 // Deep-sleep well power OK output to SoC DSW_PWROK
 extern struct Gpio __code PCH_DPWROK_EC;
 #endif
-// Input of same signal given to PCH_PWROK on SoC, typically from the
-// adjustable voltage regulator
-extern struct Gpio __code PCH_PWROK_EC;
-// SYS_PWROK output to SoC
-extern struct Gpio __code PM_PWROK;
 // PWRBTN# output to SoC
 extern struct Gpio __code PWR_BTN_N;
 // Power switch input from physical power switch
@@ -94,32 +86,12 @@ extern struct Gpio __code SLP_SUS_N;
 #if HAVE_SUSWARN_N
 extern struct Gpio __code SUSWARN_N;
 #endif
-#if HAVE_SUS_PWR_ACK
-extern struct Gpio __code SUS_PWR_ACK;
-#endif
 #if !EC_ESPI
 // Output to trigger SMI, active-low.  EC_ESPI uses a virtual wire instead.
 extern struct Gpio __code SWI_N;
 #endif
-#if HAVE_VA_EC_EN
-extern struct Gpio __code VA_EC_EN;
-#endif
 // Output controlling power to Wi-Fi/BT card
 extern struct Gpio __code WLAN_PWR_EN;
-// Output controlling V095A rail
-extern struct Gpio __code V095A_EN;
-// Power-good input from V095A rail
-extern struct Gpio __code V095A_PWRGD;
-// Output controlling V105A rail
-extern struct Gpio __code V105A_EN;
-// Power-good input from V105A rail
-extern struct Gpio __code V105A_PWRGD;
-// Enable signal to adjustable voltage regulator, enabled when all rails are up
-extern struct Gpio __code ALL_SYS_PWRGD_VRON;
-// VCCST_PWRGD output to SoC
-extern struct Gpio __code ROP_VCCST_PWRGD;
-// Power-good input from memory power rail
-extern struct Gpio __code DDR3VR_PWRGD;
 // SLP_S3# input from SoC
 extern struct Gpio __code PM_SLP_S3_N;
 // SLP_S4# input from SoC
