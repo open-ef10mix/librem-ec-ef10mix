@@ -84,12 +84,12 @@ uint8_t acpi_read(uint8_t addr) {
             if (gpio_get(&LID_SW_N)) {
 #elif HAVE_LID_SW
             if (!gpio_get(&LID_SW)) {
-#else
-            if (false) {
 #endif
+#if HAVE_LID_SW_N || HAVE_LID_SW
                 // Lid is open
                 data |= 1 << 0;
             }
+#endif
             if (lid_wake) {
                 data |= 1 << 2;
             }

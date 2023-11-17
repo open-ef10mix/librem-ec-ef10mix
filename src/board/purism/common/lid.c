@@ -12,15 +12,14 @@ bool lid_state = false;
 bool lid_wake = false;
 
 void lid_event(void) {
+#if HAVE_LID_SW_N || HAVE_LID_SW
     static bool send_sci = true;
 
     // Check if the lid switch has changed
 #if HAVE_LID_SW_N
     bool new = gpio_get(&LID_SW_N);
-#elif HAVE_LID_SW
+#else // HAVE_LID_SW since one must be set from test above
     bool new = !gpio_get(&LID_SW);
-#else
-    bool new = false;
 #endif
     if (new != lid_state) {
         DEBUG("Lid ");
@@ -48,4 +47,5 @@ void lid_event(void) {
             }
         }
     }
+#endif
 }
