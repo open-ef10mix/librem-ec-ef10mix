@@ -24,11 +24,13 @@
 #include <board/pwm.h>
 #include <board/smbus.h>
 #include <board/smfi.h>
-#include <board/wdt.h>
 #include <common/debug.h>
 #include <common/macro.h>
 #include <common/version.h>
 #include <ec/ec.h>
+#ifdef EC_HAS_WDT
+    #include <ec/wdt.h>
+#endif
 
 #ifdef PARALLEL_DEBUG
     #include <board/parallel.h>
@@ -70,8 +72,10 @@ void init(void) {
     pwm_init();
     smbus_init();
     smfi_init();
+#ifdef EC_HAS_WDT
     wdt_init(WDT_TMO_26B);
     wdt_enable();
+#endif
 
     //TODO: INTC
 
@@ -150,6 +154,8 @@ void main(void) {
         // Idle until next timer interrupt
         //Disabled until interrupts used: PCON |= 1;
 
+#ifdef EC_HAS_WDT
         wdt_trigger();
+#endif
     }
 }

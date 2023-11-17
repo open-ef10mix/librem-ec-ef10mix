@@ -5,4 +5,7 @@
 
 void ec_init(void);
 
+// This EC has wdt.h and a watchdog timer implementation
+#define EC_HAS_WDT
+
 #endif // _EC_EC_H

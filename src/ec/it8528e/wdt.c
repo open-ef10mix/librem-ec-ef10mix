@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <ec/wdt.h>
-#include <board/wdt.h>
+#include <ec/wdt.h>
 
 
 /*
