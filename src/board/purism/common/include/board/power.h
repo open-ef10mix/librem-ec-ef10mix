@@ -3,6 +3,8 @@
 #ifndef _BOARD_POWER_H
 #define _BOARD_POWER_H
 
+#include <stdbool.h>
+
 enum PowerState {
     POWER_STATE_DEFAULT,
     POWER_STATE_DS5,
@@ -27,6 +29,12 @@ void board_power_on_s5(void);
 
 // Power off the S5 plane - transition from S5 to DS5
 void board_power_off_s5(void);
+
+// Check if the system power rails are good.  This may consist of one or more
+// GPIOs on various boards.  This is a requirement to power on the S0 plane -
+// S0 will not be powered on until this is true, and it is powered of if it
+// becomes false.  (SLP_S3# deasserted is also a requirement to power on S0.)
+bool board_system_power_good(void);
 
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_
 // the power rails are all up.  The SoC may have previously been in S5 or S3.

@@ -323,8 +323,7 @@ void power_event(void) {
     static bool pg_last = false;
     // No ALL_SYS_PWRGD available, so derive best we can
 	// Use same GPIOs to detect as ITE fw
-    bool pg_new = gpio_get(&DDR3VR_PWRGD) && gpio_get(&V105A_PWRGD)
-            && gpio_get(&PM_SLP_S3_N);
+    bool pg_new = board_system_power_good() && gpio_get(&PM_SLP_S3_N);
 
     // If system power is good, has changed
     if (pg_new && !pg_last) {

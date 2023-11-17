@@ -158,6 +158,10 @@ void board_power_off_s5(void) {
 #endif // DEEP_SX
 }
 
+bool board_system_power_good(void) {
+    return gpio_get(&DDR3VR_PWRGD) && gpio_get(&V105A_PWRGD);
+}
+
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_
 // the power rails are all up.  The SoC may have previously been in S5 or S3.
 void board_power_on_s0(void) {
