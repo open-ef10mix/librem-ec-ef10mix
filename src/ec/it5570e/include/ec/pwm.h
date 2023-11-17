@@ -11,6 +11,8 @@ volatile uint8_t __xdata __at(0x1800) C0CPRS;
 volatile uint8_t __xdata __at(0x182B) C6CPRS;
 // Channel 6 clock prescaler register (high byte)
 volatile uint8_t __xdata __at(0x182C) C6MCPRS;
+// PWM Clock 6MHz Select Register
+volatile uint8_t __xdata __at(0x1840) CLK6MSEL;
 
 // Cycle Time 0
 volatile uint8_t __xdata __at(0x1801) CTR0;
@@ -64,5 +66,7 @@ volatile uint8_t __xdata __at(0x180F) PCSGR;
 volatile uint8_t __xdata __at(0x1823) ZTIER;
 // Tachometer switch control register
 volatile uint8_t __xdata __at(0x1848) TSWCTLR;
+// PWM Output Open-Drain Enable Register
+volatile uint8_t __xdata __at(0x1849) PWMODENR;
 
 #endif // _EC_PWM_H
