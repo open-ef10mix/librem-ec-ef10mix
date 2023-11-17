@@ -8,7 +8,6 @@
 #include <board/power.h>
 #include <board/peci.h>
 #include <common/debug.h>
-#include <ec/adc.h>
 
 // Default values to disable battery charging thresholds
 #define BATTERY_START_DEFAULT   90
