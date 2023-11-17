@@ -83,7 +83,7 @@ void update_power_state(void) {
 }
 
 // Enable deep sleep well power
-void power_on_ds5(void) {
+static void power_on_ds5(void) {
     DEBUG("%02X: power_on_ds5\n", main_cycle);
 
     board_power_on_ds5();
@@ -92,7 +92,7 @@ void power_on_ds5(void) {
 }
 
 // Enable S5 power
-void power_on_s5(void) {
+static void power_on_s5(void) {
     DEBUG("%02X: power_on_s5\n", main_cycle);
 
     board_power_on_s5();
@@ -116,7 +116,7 @@ void power_on_s5(void) {
     update_power_state();
 }
 
-void power_off_s5(void) {
+static void power_off_s5(void) {
     DEBUG("%02X: power_off_s5\n", main_cycle);
 
     GPIO_SET_DEBUG(EC_MUTE_N, false);
@@ -214,7 +214,7 @@ static void power_peci_limit(void) {
 }
 
 // This function is run when the CPU is reset
-void power_cpu_reset(void) {
+static void power_cpu_reset(void) {
     // LPC was just reset, enable PNP devices
     pnp_enable();
     // Reset ACPI registers

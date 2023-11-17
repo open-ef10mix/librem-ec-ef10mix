@@ -14,11 +14,6 @@ enum PowerState {
 
 extern enum PowerState power_state;
 
-void power_on_ds5(void);
-void power_on_s5(void);
-void power_off_s5(void);
-void power_cpu_reset(void);
-
 void power_event(void);
 
 // The board must implement these power sequencing transitions:
