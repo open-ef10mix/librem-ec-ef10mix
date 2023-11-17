@@ -4,6 +4,7 @@
 #define _BOARD_BOARD_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 // Initialize all board-specific functionality
 void board_init(void);
