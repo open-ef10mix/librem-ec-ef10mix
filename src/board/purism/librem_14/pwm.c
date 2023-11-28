@@ -9,16 +9,20 @@ void pwm_init(void) {
     // Disable PWM
     ZTIER = 0;
 
-    // Set prescalar clock frequency to EC clock (9.2MHz)
-    PCFSR = 0b01;
+    // Use 32768 Hz clock for all clock groups except group 0.  Group 0 uses
+    // the EC clock.
+    PCFSR = 0b0001;
 
-    // Use C0CPRS and CTR0 for all channels
+    // Use C0CPRS and CTR0 for all channels except PWM6.  PWM6 uses
+    // C6MCPRS:C6CPRS.  All channels still use CTR0 since we never enable 4-CTR
+    // mode.
     PCSSGL = 0;
     PCSSGH = 0x20;
 
     // Set clock prescaler to 0 + 1
     C0CPRS = 0;
 
+    // Set channel 6 prescaler to divide by 2 (1+1)
     C6CPRS = 0x01;
     C6MCPRS = 0x00;
 

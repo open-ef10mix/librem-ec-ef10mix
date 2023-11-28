@@ -5,6 +5,7 @@
 
 #include <ec/pwm.h>
 
+// Initialize PWM for this board, occurs earlier during init than board_init()
 void pwm_init(void);
 
 #endif // _BOARD_PWM_H
