@@ -13,6 +13,7 @@
 #include <board/lid.h>
 #include <board/peci.h>
 #include <board/power.h>
+#include <board/powerled.h>
 #include <board/pmc.h>
 #include <board/pnp.h>
 #include <common/debug.h>
@@ -434,54 +435,32 @@ void power_event(void) {
     wake_last = wake_new;
 #endif // HAVE_LAN_WAKEUP_N
 
-    static uint32_t last_time = 0;
-    static bool dimdir=true;
-    uint32_t time = time_get();
     power_peci_limit();
     if (power_state == POWER_STATE_S0) {
 #if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {
             // Modern suspend, flashing green light
-            if (
-                (time < last_time) // overflow
-                ||
-                (time >= (last_time + 1000)) // timeout
-            ) {
-                gpio_set(&LED_PWR, !gpio_get(&LED_PWR));
-                last_time = time;
-            }
+            powerled_event_c10();
             //gpio_set(&LED_ACIN, false);
         } else
 #endif
         {
             // CPU on, white LED on, full brightness
             if (!gpio_get(&LED_BAT_CHG) || !gpio_get(&LED_BAT_WARN))
-                gpio_set(&LED_PWR, true);
+                powerled_off();
             else
-                gpio_set(&LED_PWR, false);
-            DCR5 = 0xff;
+                powerled_on();
             //gpio_set(&LED_ACIN, false);
         }
     } else if (power_state == POWER_STATE_S3 || power_state == POWER_STATE_DS3) {
         // Suspended, flashing green light
-        DCR5 += dimdir ? 1 : -1;
-        if (DCR5 == 0xff)
-            dimdir = false;
-        if (DCR5 == 0x00)
-            dimdir = true;
+        powerled_event_s3();
     } else if (!ac_new) {
         // AC plugged in, but in < S3, white LED off
-        gpio_set(&LED_PWR, true);
+        powerled_enable(false);
     } else {
-        // CPU off and AC adapter unplugged, flashing orange light
-        gpio_set(&LED_PWR, true);
-        if (
-            (time < last_time) // overflow
-            ||
-            (time >= (last_time + 1000)) // timeout
-        ) {
-            last_time = time;
-        }
+        // CPU off and AC adapter unplugged
+        powerled_enable(false);
 
         if (power_state == POWER_STATE_DS5)
             GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX

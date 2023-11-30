@@ -5,7 +5,10 @@
 
 #include <stdint.h>
 
-// Must be specified by board
+// Keyboard LED functionality, provided by the selected kbled strategy.  Set
+// KBLED in board.mk to a strategy name (basename of a file in common/kbled/).
+// Some strategies require the board to define GPIOs/PWMs, refer to the strategy
+// source.
 void kbled_init(void);
 void kbled_reset(void);
 uint8_t kbled_get(void);

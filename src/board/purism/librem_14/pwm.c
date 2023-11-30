@@ -11,6 +11,8 @@ volatile uint8_t __xdata __at(DCR_ADDR(1)) DCR_FAN1;
 volatile uint8_t __xdata __at(DCR_ADDR(2)) DCR_OSNOT_B;
 volatile uint8_t __xdata __at(DCR_ADDR(3)) DCR_OSNOT_G;
 volatile uint8_t __xdata __at(DCR_ADDR(4)) DCR_OSNOT_R;
+// PWM5 - Power LED duty cycle
+volatile uint8_t __xdata __at(DCR_ADDR(5)) DCR_PWRLED;
 // PWM6 - Keyboard backlight LED (using white_pwm strategy)
 volatile uint8_t __xdata __at(DCR_ADDR(6)) DCR_KBLED;
 
@@ -54,7 +56,7 @@ void pwm_init(void) {
     DCR_OSNOT_R = 0x00; // R
 
     // enable power LED control full brightness
-    DCR5 = 0xff;
+    DCR_PWRLED = 0xff;
 
     // keyboard backlight PWM, zero at init
     DCR_KBLED = 0x00;

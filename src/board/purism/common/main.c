@@ -20,6 +20,7 @@
 #include <board/peci.h>
 #include <board/pmc.h>
 #include <board/power.h>
+#include <board/powerled.h>
 #include <board/ps2.h>
 #include <board/pwm.h>
 #include <board/smbus.h>
@@ -58,6 +59,7 @@ void init(void) {
     ecpm_init();
     kbc_init();
     kbled_init();
+    powerled_init();
 #ifdef PARALLEL_DEBUG
     parallel_debug = false;
     if (parallel_init()) {

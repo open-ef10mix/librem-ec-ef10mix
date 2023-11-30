@@ -32,6 +32,10 @@ SRC+=$(PURISM_COMMON_DIR)/charger/$(CHARGER).c
 KBLED?=none
 SRC+=$(PURISM_COMMON_DIR)/kbled/$(KBLED).c
 
+# Add powerled
+POWERLED?=none
+SRC+=$(PURISM_COMMON_DIR)/powerled/$(POWERLED).c
+
 # Add scratch ROM
 include $(PURISM_COMMON_DIR)/scratch/scratch.mk
 

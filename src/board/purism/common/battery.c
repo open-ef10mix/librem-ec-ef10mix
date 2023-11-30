@@ -6,6 +6,7 @@
 #include <board/gpio.h>
 #include <board/board.h>
 #include <board/power.h>
+#include <board/powerled.h>
 #include <board/peci.h>
 #include <common/debug.h>
 
@@ -82,7 +83,7 @@ static int battery_charger_configure(void) {
             power_state == POWER_STATE_S3 ||
             power_state == POWER_STATE_S0) {
 
-            gpio_set(&LED_PWR, true);
+            powerled_enable(false);
             gpio_set(&LED_BAT_WARN, true);
         }
         if (battery_charge < 10)
@@ -121,9 +122,9 @@ static int battery_charger_configure(void) {
                 } else {
                     gpio_set(&LED_BAT_WARN, false);
                 }
-                gpio_set(&LED_PWR, true);
+                powerled_enable(false);
             } else {
-                gpio_set(&LED_PWR, false);
+                powerled_enable(true);
                 gpio_set(&LED_BAT_WARN, true);
             }
         }
@@ -168,7 +169,7 @@ void battery_event(void) {
         // blink warning LED
         battery_charger_disable();
         gpio_set(&LED_BAT_WARN, !gpio_get(&LED_BAT_WARN));
-        gpio_set(&LED_PWR, true);
+        powerled_enable(false);
     } else {
         battery_charger_configure();
     }
