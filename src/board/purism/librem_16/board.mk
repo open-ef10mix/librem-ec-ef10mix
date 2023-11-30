@@ -17,6 +17,7 @@ CFLAGS+=-DI2C_SMBUS=I2C_1
 CFLAGS+=-DI2C_DEBUG_BUS=I2C_1
 
 # TODO: Feature enables
+CFLAGS+=-DEC_ESPI=1
 CFLAGS+=-DHAVE_XLP_OUT=0
 
 # TODO: Custom fan curve
@@ -38,6 +39,16 @@ CFLAGS+=\
 	-DPOWER_LIMIT_AC=65 \
 	-DPOWER_LIMIT_DC=25 \
 	-DPOWER_LIMIT_DC_LOW=10
+
+# Configuration flags in signature
+# Check full 128 KB and mirror to e-flash automatically, blink PWM0 (power LED)
+CFLAGS+=\
+	-DSIGNATURE_MIRROR_CHECK_KB=128
+
+# It'd be ideal to enable mirror PWM blinking (-DSIGNATURE_ENABLE_MIRROR_PWM),
+# but this applies configuration to pin A0 that interferes with normal use
+# later, resetting GPIO/PWM doesn't clear it.  (GPCRA0 is set to a reserved mode
+# that seems impossible to disable.)
 
 # Add purism common code
 include src/board/purism/common/common.mk

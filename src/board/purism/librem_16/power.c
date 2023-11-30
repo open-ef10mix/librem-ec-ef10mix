@@ -20,7 +20,6 @@ void board_power_off_s5(void) {
 }
 
 bool board_system_power_good(void) {
-    DEBUG("STUB: board_power_good\n");
     return false;
 }
 
