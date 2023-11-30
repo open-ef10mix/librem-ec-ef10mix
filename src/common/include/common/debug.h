@@ -4,6 +4,7 @@
 #define _COMMON_DEBUG_H
 
 #include <stdio.h>
+#include <stdint.h>
 
 #define LEVEL_TRACE 5
 #define LEVEL_DEBUG 4
@@ -46,5 +47,9 @@
 #else
     #define ERROR(...)
 #endif
+
+// Dump a range of xdata at DEBUG level.  'end' is exclusive.
+void debug_hexdump_xdata(const uint8_t __xdata *start,
+    const uint8_t __xdata *end);
 
 #endif // _COMMON_DEBUG_H
