@@ -5,5 +5,6 @@
 
 // eSPI not supported on IT8587E
 #define EC_ESPI 0
+#define EC_MODERN_STANDBY 0
 
 #endif // _EC_ESPI_H

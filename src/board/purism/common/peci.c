@@ -212,7 +212,7 @@ int peci_update_PL4(int watt)
 void peci_event(void) {
     uint8_t duty;
 
-#if EC_ESPI
+#if EC_MODERN_STANDBY
     // Use PECI if CPU is not in C10 state
     if (gpio_get(&CPU_C10_GATE_N))
 #else // EC_ESPI

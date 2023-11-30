@@ -8,6 +8,14 @@
 #define EC_ESPI 0
 #endif // EC_ESPI
 
+#ifndef EC_MODERN_STANDBY
+#define EC_MODERN_STANDBY 0
+#endif
+// EC_MODERN_STANDBY requires EC_ESPI
+#if !EC_ESPI && EC_MODERN_STANDBY
+#error EC_MODERN_STANDBY requires EC_ESPI
+#endif
+
 struct VirtualWire {
     volatile uint8_t __xdata * index;
     uint8_t shift;

@@ -439,7 +439,7 @@ void power_event(void) {
     uint32_t time = time_get();
     power_peci_limit();
     if (power_state == POWER_STATE_S0) {
-#if EC_ESPI
+#if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {
             // Modern suspend, flashing green light
             if (
