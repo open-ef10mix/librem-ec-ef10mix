@@ -49,6 +49,9 @@ void bram_set_value(uint8_t offset, uint8_t value)
     BRAM[BRAM_CHECKSUM] = sum;
 }
 
+void board_console_init(void) {
+}
+
 void board_init(void) {
     // Enable camera
     gpio_set(&CCD_EN, true);

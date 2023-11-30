@@ -51,6 +51,7 @@ void init(void) {
     arch_init();
     ec_init();
     gctrl_init();
+    board_console_init();
     gpio_init();
 
     // Can happen in any order
