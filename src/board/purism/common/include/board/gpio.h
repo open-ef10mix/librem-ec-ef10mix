@@ -92,6 +92,10 @@ extern struct Gpio __code SWI_N;
 #endif
 // Output controlling power to Wi-Fi/BT card
 extern struct Gpio __code WLAN_PWR_EN;
+#if EC_ESPI
+// Input indicating C10 modern standby, SoC's CPU_C10_GATE# or SLP_S0#.
+extern struct Gpio __code CPU_C10_GATE_N;
+#endif
 // SLP_S3# input from SoC
 extern struct Gpio __code PM_SLP_S3_N;
 // SLP_S4# input from SoC
