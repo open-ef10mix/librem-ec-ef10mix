@@ -43,4 +43,9 @@
     #define HAVE_XLP_OUT 1
 #endif
 
+// Fan 1 PWM output is present (Fan 0 is always present)
+#ifndef HAVE_PWM_FAN1
+    #define HAVE_PWM_FAN1 0
+#endif
+
 #endif

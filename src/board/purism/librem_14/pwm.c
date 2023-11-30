@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#define BOARD_PWM_H_HIDE_DCR_DECLS
 #include <board/pwm.h>
+
+// PWM0 - Fan 0
+volatile uint8_t __xdata __at(DCR_ADDR(0)) DCR_FAN0;
+// PWM0 - Fan 1
+volatile uint8_t __xdata __at(DCR_ADDR(1)) DCR_FAN1;
+// PWM2-4 OS notification LED B/G/R
+volatile uint8_t __xdata __at(DCR_ADDR(2)) DCR_OSNOT_B;
+volatile uint8_t __xdata __at(DCR_ADDR(3)) DCR_OSNOT_G;
+volatile uint8_t __xdata __at(DCR_ADDR(4)) DCR_OSNOT_R;
+// PWM6 - Keyboard backlight LED (using white_pwm strategy)
+volatile uint8_t __xdata __at(DCR_ADDR(6)) DCR_KBLED;
 
 void pwm_init(void) {
     // Set T0CHSEL to TACH0A and T1CHSEL to TACH1A
@@ -31,6 +43,21 @@ void pwm_init(void) {
 
     // disable open drain for all channels
     PWMODENR = 0x00;
+
+    // Turn off fans, get controlled by PECI
+    DCR_FAN0 = 0x00;
+    DCR_FAN1 = 0x00;
+
+    // turn off notification LED RGB
+    DCR_OSNOT_B = 0x00; // B
+    DCR_OSNOT_G = 0x00; // G
+    DCR_OSNOT_R = 0x00; // R
+
+    // enable power LED control full brightness
+    DCR5 = 0xff;
+
+    // keyboard backlight PWM, zero at init
+    DCR_KBLED = 0x00;
 
     // Enable PWM
     ZTIER = (1 << 1);

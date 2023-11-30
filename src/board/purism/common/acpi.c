@@ -7,8 +7,8 @@
 #include <board/kbled.h>
 #include <board/lid.h>
 #include <board/peci.h>
+#include <board/pwm.h>
 #include <common/debug.h>
-#include <ec/pwm.h>
 
 #ifndef HAVE_LED_AIRPLANE
 #define HAVE_LED_AIRPLANE 1
@@ -141,11 +141,11 @@ uint8_t acpi_read(uint8_t addr) {
         ACPI_8(0xCC, sci_extra);
 
         // fan speed PWM
-        ACPI_8(0xCE, DCR0);
+        ACPI_8(0xCE, DCR_FAN0);
 
         ACPI_8(0xD0, F1TLRR);
         ACPI_8(0xD1, F1TMRR);
-        ACPI_8(0xCF, DCR1);
+        ACPI_8(0xCF, DCR_FAN1);
         ACPI_8(0xD2, F2TLRR);
         ACPI_8(0xD3, F2TMRR);
 
@@ -159,9 +159,9 @@ uint8_t acpi_read(uint8_t addr) {
 #endif // HAVE_LED_AIRPLANE
 
         // RGB notification LED
-        ACPI_8(0xDA, DCR4);
-        ACPI_8(0xDB, DCR3);
-        ACPI_8(0xDC, DCR2);
+        ACPI_8(0xDA, DCR_OSNOT_R);
+        ACPI_8(0xDB, DCR_OSNOT_G);
+        ACPI_8(0xDC, DCR_OSNOT_B);
 
         // Set size of flash (from old firmware)
         ACPI_8 (0xE5, 0x80);
@@ -208,13 +208,13 @@ void acpi_write(uint8_t addr, uint8_t data) {
 
         // RGB notification LED
         case 0xDA:
-            DCR4 = data;
+            DCR_OSNOT_R = data;
             break;
         case 0xDB:
-            DCR3 = data;
+            DCR_OSNOT_G = data;
             break;
         case 0xDC:
-            DCR2 = data;
+            DCR_OSNOT_B = data;
             break;
 
         case 0xF8:

@@ -2,8 +2,8 @@
 
 #include <arch/delay.h>
 #include <board/power.h>
+#include <board/pwm.h>
 #include <common/debug.h>
-#include <ec/pwm.h>
 #include <librem_14/gpio.h>
 
 // VccRTC stable (55%) to RTCRST# high
@@ -106,9 +106,9 @@ void board_power_on_s5(void) {
 // Power off the S5 plane - transition from S5 to DS5
 void board_power_off_s5(void) {
     // turn off notification LED RGB
-    DCR2 = 0x00; // B
-    DCR3 = 0x00; // G
-    DCR4 = 0x00; // R
+    DCR_OSNOT_B = 0x00; // B
+    DCR_OSNOT_G = 0x00; // G
+    DCR_OSNOT_R = 0x00; // R
 
 #if DEEP_SX
     // TODO

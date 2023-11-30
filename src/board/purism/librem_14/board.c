@@ -3,6 +3,7 @@
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/power.h>
+#include <board/pwm.h>
 #include <board/kbc.h>
 #include <ec/pwm.h>
 #include <ec/adc.h>
@@ -81,22 +82,6 @@ void board_init(void) {
 
     // I2C3 enable
     GCR2 |= (1 << 5); // SMB3E
-
-    // PWMs
-    // Turn off fans, get controlled by PECI
-    DCR0 = 0x00;
-    DCR1 = 0x00;
-
-    // turn off notification LED RGB
-    DCR2 = 0x00; // B
-    DCR3 = 0x00; // G
-    DCR4 = 0x00; // R
-
-    // enable power LED control full brightness
-    DCR5 = 0xff;
-
-    // keyboard backlight PWM, zero at init
-    DCR6 = 0x00;
 
     gpio_set(&LED_BAT_CHG, true);
     gpio_set(&LED_BAT_WARN, true);

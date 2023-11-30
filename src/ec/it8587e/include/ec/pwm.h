@@ -21,6 +21,9 @@ volatile uint8_t __xdata __at(0x1842) CTR2;
 // Cycle Time 3
 volatile uint8_t __xdata __at(0x1843) CTR3;
 
+// Address of a duty cycle register for the indicated PWM; used to declare
+// DCR aliases for each PWM function.
+#define DCR_ADDR(pwm) (0x1802+pwm)
 // Duty cycle register 0
 volatile uint8_t __xdata __at(0x1802) DCR0;
 // Duty cycle register 1

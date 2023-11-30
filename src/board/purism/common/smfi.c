@@ -23,13 +23,13 @@
     #include <board/kbled.h>
     #include <board/kbscan.h>
 #endif
+#include <board/pwm.h>
 #include <board/smfi.h>
 #include <common/command.h>
 #include <common/macro.h>
 #include <common/version.h>
 #include <common/debug.h>
 #include <ec/etwd.h>
-#include <ec/pwm.h>
 
 // Shared memory host semaphore
 volatile uint8_t __xdata __at(0x1022) SMHSR;
@@ -122,12 +122,12 @@ static enum Result cmd_fan_get(void) {
     switch (smfi_cmd[SMFI_CMD_DATA]) {
         case 0:
             // Get duty of fan 0
-            smfi_cmd[SMFI_CMD_DATA + 1] = DCR0;
+            smfi_cmd[SMFI_CMD_DATA + 1] = DCR_FAN0;
             return RES_OK;
         case 1:
             // Get duty of fan 1
             //TODO: only allow on platforms like addw2
-            smfi_cmd[SMFI_CMD_DATA + 1] = DCR1;
+            smfi_cmd[SMFI_CMD_DATA + 1] = DCR_FAN1;
             return RES_OK;
     }
 
@@ -139,12 +139,12 @@ static enum Result cmd_fan_set(void) {
     switch (smfi_cmd[SMFI_CMD_DATA]) {
         case 0:
             // Set duty cycle of fan 0
-            DCR0 = smfi_cmd[SMFI_CMD_DATA + 1];
+            DCR_FAN0 = smfi_cmd[SMFI_CMD_DATA + 1];
             return RES_OK;
         case 1:
             // Set duty cycle of fan 1
             //TODO: only allow on platforms like addw2
-            DCR1 = smfi_cmd[SMFI_CMD_DATA + 1];
+            DCR_FAN1 = smfi_cmd[SMFI_CMD_DATA + 1];
             return RES_OK;
     }
 

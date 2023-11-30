@@ -4,6 +4,10 @@
 #include <ec/pwm.h>
 #include <common/debug.h>
 
+// Boards selecting the white_pwm strategy must define this, same as PWM DCR
+// aliases in pwm.h.
+extern volatile uint8_t __xdata DCR_KBLED;
+
 void kbled_init(void) {
     //DEBUG("kbled_init\n");
     //TODO: enable PWMs
@@ -18,9 +22,9 @@ void kbled_reset(void) {
 }
 
 uint8_t kbled_get(void) {
-    //DEBUG("kbled_get()=%d\n", DCR6);
+    //DEBUG("kbled_get()=%d\n", DCR_KBLED);
     // Get PWM for power
-    return DCR6;
+    return DCR_KBLED;
 }
 
 uint8_t kbled_max(void) {
@@ -31,7 +35,7 @@ uint8_t kbled_max(void) {
 void kbled_set(uint8_t level) {
     // Set PWM for power
     //DEBUG("kbled_set(%d)\n", level);
-    DCR6 = level;
+    DCR_KBLED = level;
 }
 
 uint32_t kbled_get_color(void) {

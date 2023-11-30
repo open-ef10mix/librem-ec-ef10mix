@@ -4,11 +4,11 @@
 #include <board/gpio.h>
 #include <board/peci.h>
 #include <board/power.h>
+#include <board/pwm.h>
 #include <common/debug.h>
 #include <common/macro.h>
 #include <ec/espi.h>
 #include <ec/gpio.h>
-#include <ec/pwm.h>
 
 // Fan speed is the lowest requested over HEATUP seconds
 #ifndef BOARD_HEATUP
@@ -269,8 +269,8 @@ void peci_event(void) {
         duty = fan_cooldown(&FAN, duty);
     }
 
-    if (duty != DCR0 || duty != DCR1) {
-        DCR0 = duty;
-        DCR1 = duty;
+    if (duty != DCR_FAN0 || duty != DCR_FAN1) {
+        DCR_FAN0 = duty;
+        DCR_FAN1 = duty;
     }
 }
