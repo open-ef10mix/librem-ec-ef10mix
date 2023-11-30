@@ -41,7 +41,6 @@ struct Gpio __code PM_SLP_S4_N =		GPIO(I, 3);
 struct Gpio __code BAT_DETECT_N =		GPIO(I, 2);
 struct Gpio __code POWER_TP_ON =		GPIO(C, 0);	// power supply for touchpad
 struct Gpio __code POWER_ETH_ON =		GPIO(C, 6);	// power supply for Gbit ethernet controller
-struct Gpio __code KBD_BACKLIGHT_EN =	GPIO(A, 6);
 struct Gpio __code CHG_CELL_CFG =		GPIO(J, 1);
 struct Gpio __code BAT_CELL_SEL =		GPIO(J, 3);
 struct Gpio __code MIC_SELECT =			GPIO(F, 0);

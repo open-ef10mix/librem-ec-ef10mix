@@ -32,6 +32,9 @@ void gpio_debug(void);
 // initializing the EC's output type registers.  (Common code never "simulates"
 // open drain by manipulating the port direction or output type itself except
 // where specifically noted.)
+//
+// The kbled and powerled strategies may also require GPIOs, refer to the source
+// in kbled/ and powerled/.
 
 // AC present input signal
 extern struct Gpio __code ACIN_N;
@@ -108,9 +111,6 @@ extern struct Gpio __code POWER_ETH_ON;
 // Output controlling power to touchpad
 extern struct Gpio __code POWER_TP_ON;
 #endif
-// Output controlling keyboard backlight.  Only for KBLED==white_gpio in
-// board.mk
-extern struct Gpio __code KBD_BACKLIGHT_EN;
 // Power latch shutoff output.  Set low to disable power to system when AC is
 // disconnected.
 extern struct Gpio __code SMC_SHUTDOWN_N;

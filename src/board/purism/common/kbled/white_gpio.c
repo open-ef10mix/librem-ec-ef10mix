@@ -4,6 +4,8 @@
 #include <board/gpio.h>
 #include <common/debug.h>
 
+// Output controlling keyboard backlight.
+extern struct Gpio __code KBD_BACKLIGHT_EN;
 
 void kbled_init(void) {
     //DEBUG("kbled_init\n");
