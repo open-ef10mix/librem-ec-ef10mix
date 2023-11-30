@@ -69,4 +69,19 @@ volatile uint8_t __xdata __at(0x1848) TSWCTLR;
 // PWM Output Open-Drain Enable Register
 volatile uint8_t __xdata __at(0x1849) PWMODENR;
 
+// LED dimming
+#define PWMNLHE_ADDR(pwm) (pwm == 0 ? 0x1850 : 0x1853)
+// PWM0 LED dimming enable register
+volatile uint8_t __xdata __at(0x1850) PWM0LHE;
+// PWM0 LED dimming control register 1
+volatile uint8_t __xdata __at(0x1851) PWM0LCR1;
+// PWM0 LED dimming control register 2
+volatile uint8_t __xdata __at(0x1852) PWM0LCR2;
+// PWM1 LED dimming enable register
+volatile uint8_t __xdata __at(0x1853) PWM1LHE;
+// PWM1 LED dimming control register 1
+volatile uint8_t __xdata __at(0x1854) PWM1LCR1;
+// PWM1 LED dimming control register 2
+volatile uint8_t __xdata __at(0x1855) PWM1LCR2;
+
 #endif // _EC_PWM_H

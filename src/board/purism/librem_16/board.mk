@@ -8,6 +8,8 @@ SRC+=$(BOARD_DIR)/keymap/$(KEYMAP).c
 
 # TODO: kbled
 
+LEDS=separate
+
 # Set charger I2C bus
 CFLAGS+=-DI2C_SMBUS=I2C_1
 
@@ -44,11 +46,6 @@ CFLAGS+=\
 # Check full 128 KB and mirror to e-flash automatically, blink PWM0 (power LED)
 CFLAGS+=\
 	-DSIGNATURE_MIRROR_CHECK_KB=128
-
-# It'd be ideal to enable mirror PWM blinking (-DSIGNATURE_ENABLE_MIRROR_PWM),
-# but this applies configuration to pin A0 that interferes with normal use
-# later, resetting GPIO/PWM doesn't clear it.  (GPCRA0 is set to a reserved mode
-# that seems impossible to disable.)
 
 # Add purism common code
 include src/board/purism/common/common.mk

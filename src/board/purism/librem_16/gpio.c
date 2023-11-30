@@ -13,12 +13,9 @@ struct Gpio __code EC_RSMRST_N =        GPIO(H, 0);
 // TODO: M.2 socket is also connected to this, probably can work as open-drain
 // (either can light LED), is that OK?
 struct Gpio __code LED_AIRPLANE =       GPIO(H, 3);   // Open-drain
-// TODO - LED_BAT_FULL, GPG6, active low
-struct Gpio __code LED_BAT_FULL =       GPIO(G, 6);
-// TODO - active low
-struct Gpio __code LED_BAT_CHG =        GPIO(A, 6);
-// TODO - active low
-struct Gpio __code LED_BAT_WARN =       GPIO(C, 6);
+struct Gpio __code LED_BAT_FULL_N =     GPIO(G, 6);
+struct Gpio __code LED_BAT_CHG_N =      GPIO(A, 6);
+struct Gpio __code LED_BAT_WARN_N =     GPIO(C, 6);
 struct Gpio __code LED_PWR =            GPIO(A, 0);
 struct Gpio __code PCH_DPWROK_EC =      GPIO(C, 4);
 //struct Gpio __code PCH_PWROK_EC =       GPIO(E, 5);
@@ -51,8 +48,8 @@ void gpio_init(void) {
     GPOTA = 0b00000100; // Open-drain on A2
     GPDRA = 0b00100000; // Raise A6
 
-    GPCRA0 = GPIO_OUT;  // PWR_LED, push-pull
-    GPCRA1 = GPIO_ALT;  // KB_BL_PWM, PWM
+    GPCRA0 = GPIO_OUT;  // PWR_LED, push-pull/PWM (controlled by LED strategy)
+    GPCRA1 = GPIO_ALT;  // KB_BL_PWM, PWM (has ext. pull-down)
     GPCRA2 = GPIO_OUT;  // H_VCCST_PWRGD, open drain
     GPCRA3 = GPIO_ALT;  // OS_RLED#, PWM
     GPCRA4 = GPIO_ALT;  // OS_GLED#, PWM
