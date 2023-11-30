@@ -145,7 +145,9 @@ uint8_t acpi_read(uint8_t addr) {
 
         ACPI_8(0xD0, F1TLRR);
         ACPI_8(0xD1, F1TMRR);
+#if HAVE_PWM_FAN1
         ACPI_8(0xCF, DCR_FAN1);
+#endif
         ACPI_8(0xD2, F2TLRR);
         ACPI_8(0xD3, F2TMRR);
 

@@ -269,8 +269,10 @@ void peci_event(void) {
         duty = fan_cooldown(&FAN, duty);
     }
 
-    if (duty != DCR_FAN0 || duty != DCR_FAN1) {
+    if (duty != DCR_FAN0)
         DCR_FAN0 = duty;
+#if HAVE_PWM_FAN1
+    if (duty != DCR_FAN1)
         DCR_FAN1 = duty;
-    }
+#endif
 }

@@ -124,11 +124,12 @@ static enum Result cmd_fan_get(void) {
             // Get duty of fan 0
             smfi_cmd[SMFI_CMD_DATA + 1] = DCR_FAN0;
             return RES_OK;
+#if HAVE_PWM_FAN1
         case 1:
             // Get duty of fan 1
-            //TODO: only allow on platforms like addw2
             smfi_cmd[SMFI_CMD_DATA + 1] = DCR_FAN1;
             return RES_OK;
+#endif
     }
 
     // Failed if fan not found
@@ -141,11 +142,12 @@ static enum Result cmd_fan_set(void) {
             // Set duty cycle of fan 0
             DCR_FAN0 = smfi_cmd[SMFI_CMD_DATA + 1];
             return RES_OK;
+#if HAVE_PWM_FAN1
         case 1:
             // Set duty cycle of fan 1
-            //TODO: only allow on platforms like addw2
             DCR_FAN1 = smfi_cmd[SMFI_CMD_DATA + 1];
             return RES_OK;
+#endif
     }
 
     // Failed if fan not found
