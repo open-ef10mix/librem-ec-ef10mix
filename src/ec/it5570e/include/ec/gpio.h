@@ -23,6 +23,15 @@ struct Gpio {
 bool gpio_get(struct Gpio * gpio);
 void gpio_set(struct Gpio * gpio, bool value);
 
+// Wait indefinitely for a GPIO to assert (input == 'polarity').  For example,
+// this is used for DS5 power-good signals that prevent us from doing anything
+// else if they do not assert.  If the wait takes longer than 1 second, this
+// will start to print debug messages indicating it is stuck.  For other signals
+// that are non-critical or recoverable, a wait with a maximum timeout may be
+// better.
+void gpio_wait_indefinite(struct Gpio *gpio, bool polarity,
+    const char __code *name);
+
 volatile uint8_t __xdata __at(0x1600) GCR;
 volatile uint8_t __xdata __at(0x16F0) GCR1;
 volatile uint8_t __xdata __at(0x16F1) GCR2;
