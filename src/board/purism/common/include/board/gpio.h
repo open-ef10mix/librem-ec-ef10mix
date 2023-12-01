@@ -46,7 +46,9 @@ extern struct Gpio __code BKL_EN;
 extern struct Gpio __code BUF_PLT_RST_N;
 // Webcam power enable output
 extern struct Gpio __code CCD_EN;
-// RSMRST# output to SoC
+// RSMRST# output to SoC.  Common code tests this to see if the S5 plane is
+// powered.  board_power_on_s5() enables it (with sequencing appropriate for the
+// board's SoC), and board_power_off_s5() disables it.
 extern struct Gpio __code EC_RSMRST_N;
 #if HAVE_LAN_WAKEUP_N
 // LAN wakeup input
@@ -69,7 +71,9 @@ extern struct Gpio __code LID_SW_N;
 extern struct Gpio __code LID_SW;
 #endif
 #if HAVE_PCH_DPWROK_EC
-// Deep-sleep well power OK output to SoC DSW_PWROK
+// Deep-sleep well power OK output to SoC DSW_PWROK.  Common code tests this to
+// see if we still need to initialize the DS5 power plane (at startup);
+// board_power_on_ds5() should assert it.
 extern struct Gpio __code PCH_DPWROK_EC;
 #endif
 // PWRBTN# output to SoC
@@ -83,7 +87,8 @@ extern struct Gpio __code PWR_SW_N;
 extern struct Gpio __code SCI_N;
 #endif
 #if HAVE_SLP_SUS_N
-// SLP_SUS# input from SoC
+// SLP_SUS# input from SoC.  This only produces debug output from common code
+// when a transition is observed.
 extern struct Gpio __code SLP_SUS_N;
 #endif
 #if HAVE_SUSWARN_N
