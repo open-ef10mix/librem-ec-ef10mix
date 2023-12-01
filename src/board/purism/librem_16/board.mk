@@ -18,9 +18,10 @@ CFLAGS+=-DI2C_SMBUS=I2C_1
 # Pinout: 1-dat, 2-clk, 3-gnd.  3.3V
 CFLAGS+=-DI2C_DEBUG_BUS=I2C_1
 
-# TODO: Feature enables
+# Feature enables
 CFLAGS+=-DEC_ESPI=1
 CFLAGS+=-DHAVE_XLP_OUT=0
+CFLAGS+=-DHAVE_SLP_SUS_N=1
 
 # TODO: Custom fan curve
 CFLAGS+=-DBOARD_HEATUP=5
