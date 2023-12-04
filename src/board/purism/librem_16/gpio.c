@@ -5,7 +5,7 @@
 
 struct Gpio __code ACIN_N =             GPIO(I, 1);
 struct Gpio __code AC_PRESENT =         GPIO(C, 0);
-struct Gpio __code BKL_EN =             GPIO(F, 5);
+struct Gpio __code BKL_EN =             GPIO(F, 0);
 struct Gpio __code BUF_PLT_RST_N =      GPIO(J, 7);
 struct Gpio __code CCD_EN =             GPIO(G, 1);
 struct Gpio __code EC_RSMRST_N =        GPIO(H, 0);
@@ -18,17 +18,12 @@ struct Gpio __code LED_BAT_CHG_N =      GPIO(A, 6);
 struct Gpio __code LED_BAT_WARN_N =     GPIO(C, 6);
 struct Gpio __code LED_PWR =            GPIO(A, 0);
 struct Gpio __code PCH_DPWROK_EC =      GPIO(C, 4);
-//struct Gpio __code PCH_PWROK_EC =       GPIO(E, 5);
-//struct Gpio __code PM_PWROK =           GPIO(B, 5);
 struct Gpio __code PWR_BTN_N =          GPIO(F, 4);
 struct Gpio __code PWR_SW_N =           GPIO(B, 3);
 struct Gpio __code SLP_SUS_N =          GPIO(E, 6);
 struct Gpio __code SCI_N =              GPIO(D, 3);
 struct Gpio __code SWI_N =              GPIO(D, 4);
 struct Gpio __code WLAN_PWR_EN =        GPIO(E, 3);
-struct Gpio __code CPU_C10_GATE_N =     GPIO(H, 4); // SLP_S0#
-//struct Gpio __code ROP_VCCST_PWRGD =    GPIO(A, 2); // Open-drain
-//struct Gpio __code DDR3VR_PWRGD =       GPIO(J, 2);
 struct Gpio __code PM_SLP_S3_N =        GPIO(I, 7);
 struct Gpio __code PM_SLP_S4_N =        GPIO(I, 6);
 struct Gpio __code SMC_SHUTDOWN_N =     GPIO(H, 5);
@@ -46,7 +41,7 @@ void gpio_init(void) {
     // GPIO Port A
     // Port A has GPOT only for A0-A3, A4-A7 are always push-pull
     GPOTA = 0b00000100; // Open-drain on A2
-    GPDRA = 0b00100000; // Raise A6
+    GPDRA = 0b01000000; // Raise A6
 
     GPCRA0 = GPIO_OUT;  // PWR_LED, push-pull/PWM (controlled by LED strategy)
     GPCRA1 = GPIO_ALT;  // KB_BL_PWM, PWM (has ext. pull-down)
@@ -72,7 +67,7 @@ void gpio_init(void) {
 
     // GPIO Port C
     // Port C does not have GPOT, outputs always push-pull
-    GPDRC = 0b01000000;
+    GPDRC = 0b01000000; // Raise C6
 
     GPCRC0 = GPIO_OUT;  // GPD_1_ACPRESENT to SoC,
     GPCRC1 = GPIO_ALT;  // I2C_CLK1
@@ -94,12 +89,12 @@ void gpio_init(void) {
     GPCRD3 = GPIO_OUT;  // SOC_WAKE_SCI_N, open-drain
     GPCRD4 = GPIO_OUT;  // GPPC_E7_SMI_N, push-pull
     GPCRD5 = GPIO_IN;   // 3.3VA_PG
-    GPCRD6 = GPIO_IN;   // BATT_IN#
+    GPCRD6 = GPIO_ALT;  // FAN0_detect tachometer
     GPCRD7 = GPIO_OUT;  // AMP_MUTE#, open-drain
 
     // GPIO Port E
     GPOTE = 0b10000000; // Open drain on E7
-    GPDRE = 0b10000000; // Raise E7
+    GPDRE = 0b10000001; // Raise E7, E0
 
     GPCRE0 = GPIO_OUT;  // EC_ME_LOCK - flash desc. override strap, push-pull
     GPCRE1 = GPIO_OUT;  // EC_USBPWR_EN - 5V power gate to type-A ports, push-pull
@@ -151,7 +146,7 @@ void gpio_init(void) {
     GPCRI0 = GPIO_ALT;  // BAT_VDEK batt. voltage sense, ADC
     GPCRI1 = GPIO_IN;   // ADP_IN#
     GPCRI2 = GPIO_ALT;  // bq24715 IOUT measurement, ADC
-    GPCRI3 = GPIO_IN;   // +V1P05S_VCCST_PWRGD
+    GPCRI3 = GPIO_ALT;  // +V1P05S_VCCST_PWRGD, ADC
     GPCRI4 = GPIO_IN;   // ACOK from bq24715
     GPCRI5 = GPIO_IN;   // Strapped high
     GPCRI6 = GPIO_IN;   // PM_SLP_S4#
@@ -165,7 +160,7 @@ void gpio_init(void) {
     GPCRJ1 = GPIO_IN;   // N/C
     GPCRJ2 = GPIO_IN;   // VDD2_CPU_PWRGD
     GPCRJ3 = GPIO_IN;   // N/C
-    GPCRJ4 = GPIO_IN;   // N/C
+    GPCRJ4 = GPIO_OUT;  // N/C (voltage comparator #1 is used, outputs here)
     GPCRJ5 = GPIO_IN;   // RSMRST_PWRGD_N
     GPCRJ6 = GPIO_IN;   // +V3P3SX_STAT, sense +3.3V rail
     GPCRJ7 = GPIO_IN;   // PLT_RST_BUF#
