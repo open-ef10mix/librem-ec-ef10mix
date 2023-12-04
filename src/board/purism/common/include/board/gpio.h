@@ -40,7 +40,8 @@ void gpio_debug(void);
 extern struct Gpio __code ACIN_N;
 // AC present output signal to SoC
 extern struct Gpio __code AC_PRESENT;
-// Backlight enable output
+// Backlight enable output.  Common code toggles this if the K_DISPLAY_TOGGLE
+// key is pressed (but does not enable it).
 extern struct Gpio __code BKL_EN;
 // Buffered PLTRST# from SoC
 extern struct Gpio __code BUF_PLT_RST_N;
