@@ -14,4 +14,8 @@ volatile uint8_t __xdata __at(0x1E06) PLLFREQ;
 volatile uint8_t __xdata __at(0x1E08) PLLCSS;
 volatile uint8_t __xdata __at(0x1E09) CGCTRL4;
 
+#define PLLFREQ_18_4_MHZ    (0b0001)
+#define PLLFREQ_32_3_MHZ    (0b0011)
+#define PLLFREQ_64_5_MHZ    (0b0111)
+
 #endif // _EC_ECPM_H
