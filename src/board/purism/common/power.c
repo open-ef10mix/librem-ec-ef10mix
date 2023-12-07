@@ -30,12 +30,12 @@ enum PowerState power_state = POWER_STATE_DEFAULT;
 
 enum PowerState calculate_power_state(void) {
 
-    if (gpio_get(&PM_SLP_S3_N)) {
+    if (get_slp_s3_n()) {
         // S3, S4, and S5 planes powered
         return POWER_STATE_S0;
     }
 
-    if (gpio_get(&PM_SLP_S4_N)) {
+    if (get_slp_s4_n()) {
         // S4 and S5 planes powered
         return POWER_STATE_S3;
     }
@@ -312,7 +312,7 @@ void power_event(void) {
             pg_board_last, pg_board);
         pg_board_last = pg_board;
     }
-    bool slp_s3 = gpio_get(&PM_SLP_S3_N);
+    bool slp_s3 = get_slp_s3_n();
     if(slp_s3 != slp_s3_last) {
         DEBUG("%02X: SLP_S3#: %u -> %u\n", main_cycle, slp_s3_last, slp_s3);
         slp_s3_last = slp_s3;
@@ -337,7 +337,7 @@ void power_event(void) {
     pg_last = pg_new;
 
     static bool rst_last = false;
-    bool rst_new = gpio_get(&BUF_PLT_RST_N);
+    bool rst_new = get_pltrst_n();
     #if LEVEL >= LEVEL_DEBUG
         if (!rst_new && rst_last) {
             DEBUG("%02X: PLT_RST# asserted\n", main_cycle);

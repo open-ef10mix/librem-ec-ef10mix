@@ -5,6 +5,7 @@
 
 #include <board/features.h>
 #include <ec/gpio.h>
+#include <ec/espi.h>
 
 #define GPIO_ALT 0x00
 #define GPIO_IN 0x80
@@ -43,8 +44,6 @@ extern struct Gpio __code AC_PRESENT;
 // Backlight enable output.  Common code toggles this if the K_DISPLAY_TOGGLE
 // key is pressed (but does not enable it).
 extern struct Gpio __code BKL_EN;
-// Buffered PLTRST# from SoC
-extern struct Gpio __code BUF_PLT_RST_N;
 // Webcam power enable output
 extern struct Gpio __code CCD_EN;
 // RSMRST# output to SoC.  Common code tests this to see if the S5 plane is
@@ -105,10 +104,6 @@ extern struct Gpio __code WLAN_PWR_EN;
 // Input indicating C10 modern standby, SoC's CPU_C10_GATE# or SLP_S0#.
 extern struct Gpio __code CPU_C10_GATE_N;
 #endif
-// SLP_S3# input from SoC
-extern struct Gpio __code PM_SLP_S3_N;
-// SLP_S4# input from SoC
-extern struct Gpio __code PM_SLP_S4_N;
 #if HAVE_POWER_ETH_ON
 // Output controlling power to Ethernet interface
 extern struct Gpio __code POWER_ETH_ON;
@@ -128,5 +123,29 @@ extern struct Gpio __code MIC_SELECT;
 #endif
 // Output muting audio amplifier
 extern struct Gpio __code EC_MUTE_N;
+
+// Getters/setters for signals that are virtual wires for eSPI or GPIOs
+// otherwise.  Invalid virtual wires are treated as their reset states (see
+// eSPI specification).
+#if EC_ESPI
+// eSPI uses virtual wires for these signals, no GPIOs are needed.
+// PLTRST# - reset state is asserted (low)
+inline bool get_pltrst_n() {return vw_get(&VW_PLTRST_N) == VWS_HIGH;}
+// SLP_Sn# - reset state is asserted (low)
+inline bool get_slp_s4_n() {return vw_get(&VW_SLP_S4_N) == VWS_HIGH;}
+inline bool get_slp_s3_n() {return vw_get(&VW_SLP_S3_N) == VWS_HIGH;}
+#else
+// Non-eSPI boards must provide GPIOs for these.
+// Buffered PLTRST# from SoC.  EC_ESPI uses a virtual wire instead.
+extern struct Gpio __code BUF_PLT_RST_N;
+// SLP_S3# input from SoC
+extern struct Gpio __code PM_SLP_S3_N;
+// SLP_S4# input from SoC
+extern struct Gpio __code PM_SLP_S4_N;
+
+inline bool get_pltrst_n() {return gpio_get(&BUF_PLT_RST_N);}
+inline bool get_slp_s4_n() {return gpio_get(&PM_SLP_S4_N);}
+inline bool get_slp_s3_n() {return gpio_get(&PM_SLP_S3_N);}
+#endif
 
 #endif // _BOARD_GPIO_H
