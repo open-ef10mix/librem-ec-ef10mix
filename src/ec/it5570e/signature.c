@@ -31,7 +31,7 @@
 // etc.
 #define SIG_14TH ((SIGNATURE_MIRROR_CHECK_KB)-1)
 #else
-#define S8B5 0
+#define S8B5 1
 #define SIG_14TH 0xAA
 #endif
 
