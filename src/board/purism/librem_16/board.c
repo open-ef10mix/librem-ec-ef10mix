@@ -56,7 +56,6 @@ uint8_t board_pl4_watts(bool ac) {
 }
 
 void board_1s_event(void) {
-    DEBUG("board_1s_event()\n");
 }
 
 void board_battery_update_state(void) {

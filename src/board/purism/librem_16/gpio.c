@@ -6,7 +6,6 @@
 struct Gpio __code ACIN_N =             GPIO(I, 1);
 struct Gpio __code AC_PRESENT =         GPIO(C, 0);
 struct Gpio __code BKL_EN =             GPIO(F, 0);
-struct Gpio __code BUF_PLT_RST_N =      GPIO(J, 7);
 struct Gpio __code CCD_EN =             GPIO(G, 1);
 struct Gpio __code EC_RSMRST_N =        GPIO(H, 0);
 // TODO: active low
@@ -24,8 +23,6 @@ struct Gpio __code SLP_SUS_N =          GPIO(E, 6);
 struct Gpio __code SCI_N =              GPIO(D, 3);
 struct Gpio __code SWI_N =              GPIO(D, 4);
 struct Gpio __code WLAN_PWR_EN =        GPIO(E, 3);
-struct Gpio __code PM_SLP_S3_N =        GPIO(I, 7);
-struct Gpio __code PM_SLP_S4_N =        GPIO(I, 6);
 struct Gpio __code SMC_SHUTDOWN_N =     GPIO(H, 5);
 struct Gpio __code EC_MUTE_N =          GPIO(D, 7);
 struct Gpio __code BAT_DETECT_N =       GPIO(H, 6);
@@ -79,8 +76,8 @@ void gpio_init(void) {
     GPCRC7 = GPIO_IN;   // N/C (R374 is N/A)
 
     // GPIO Port D
-    GPOTD = 0b10001010; // Open drain on D1, D3, D7
-    GPDRD = 0b00001010; // Raise D1, D3
+    GPOTD = 0b10011010; // Open drain on D1, D3, D4, D7
+    GPDRD = 0b00011010; // Raise D1, D3, D4
 
     GPCRD0 = GPIO_OUT;  // DIS_BAT - controls bq24715 CELL
                         // Raising GPD0 pulls CELL low, otherwise CELL is high.
