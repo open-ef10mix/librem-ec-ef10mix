@@ -305,8 +305,20 @@ void power_event(void) {
     // Update power state before determining actions
     update_power_state();
 
+    static bool pg_board_last = false, slp_s3_last = false;
+    bool pg_board = board_system_power_good();
+    if(pg_board != pg_board_last) {
+        DEBUG("%02X: board_system_power_good: %u -> %u\n", main_cycle,
+            pg_board_last, pg_board);
+        pg_board_last = pg_board;
+    }
+    bool slp_s3 = gpio_get(&PM_SLP_S3_N);
+    if(slp_s3 != slp_s3_last) {
+        DEBUG("%02X: SLP_S3#: %u -> %u\n", main_cycle, slp_s3_last, slp_s3);
+        slp_s3_last = slp_s3;
+    }
     static bool pg_last = false;
-    bool pg_new = board_system_power_good() && gpio_get(&PM_SLP_S3_N);
+    bool pg_new = pg_board && slp_s3;
 
     // If system power is good, has changed
     if (pg_new && !pg_last) {
