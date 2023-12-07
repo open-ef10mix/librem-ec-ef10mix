@@ -215,10 +215,10 @@ void peci_event(void) {
 #if EC_MODERN_STANDBY
     // Use PECI if CPU is not in C10 state
     if (gpio_get(&CPU_C10_GATE_N))
-#else // EC_ESPI
+#else // EC_MODERN_STANDBY
     // Use PECI if in S0 state
     if (power_state == POWER_STATE_S0)
-#endif // EC_ESPI
+#endif // EC_MODERN_STANDBY
     {
         // Wait for completion
         while (HOSTAR & HOBY) {}
