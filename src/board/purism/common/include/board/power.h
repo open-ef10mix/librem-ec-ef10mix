@@ -16,6 +16,8 @@ enum PowerState {
 
 extern enum PowerState power_state;
 
+void update_power_state(void);
+
 void power_event(void);
 
 // The board must implement these power sequencing transitions:

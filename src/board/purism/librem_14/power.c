@@ -101,6 +101,31 @@ void board_power_on_s5(void) {
 
     // Wait for SUSPWRDNACK validity
     tPLT01;
+
+    // Wait here for up to ~1 second until reaching S0.
+    //
+    // This doesn't really make sense - we're not powering up to S0 at this
+    // point, that doesn't happen until the power button assertion is forwarded
+    // to the PCH, which only happens once board_power_on_s5() returns.
+    //
+    // However, power sequencing is very sensitive and difficult to validate -
+    // many devices may tolerate a sequence out of spec, but some will not.  So
+    // the logic remains to avoid causing bricks in the field.
+    for (int i = 0; i < 1000; i++) {
+        // If we reached S0, exit this loop
+        update_power_state();
+        if (power_state == POWER_STATE_S0) {
+            break;
+        }
+
+        // Check for VW changes
+        #if EC_ESPI
+            espi_event();
+        #endif // EC_ESPI
+
+        // Extra wait until SUSPWRDNACK is valid
+        delay_ms(1);
+    }
 }
 
 // Power off the S5 plane - transition from S5 to DS5
@@ -134,6 +159,8 @@ void board_power_off_s5(void) {
 }
 
 bool board_system_power_good(void) {
+    // No ALL_SYS_PWRGD available, so derive best we can
+    // Use same GPIOs to detect as ITE fw
     return gpio_get(&DDR3VR_PWRGD) && gpio_get(&V105A_PWRGD);
 }
 

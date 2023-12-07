@@ -98,22 +98,6 @@ static void power_on_s5(void) {
 
     board_power_on_s5();
 
-    for (int i = 0; i < 1000; i++) {
-        // If we reached S0, exit this loop
-        update_power_state();
-        if (power_state == POWER_STATE_S0) {
-            break;
-        }
-
-        // Check for VW changes
-        #if EC_ESPI
-            espi_event();
-        #endif // EC_ESPI
-
-        // Extra wait until SUSPWRDNACK is valid
-        delay_ms(1);
-    }
-
     update_power_state();
 }
 
@@ -322,8 +306,6 @@ void power_event(void) {
     update_power_state();
 
     static bool pg_last = false;
-    // No ALL_SYS_PWRGD available, so derive best we can
-	// Use same GPIOs to detect as ITE fw
     bool pg_new = board_system_power_good() && gpio_get(&PM_SLP_S3_N);
 
     // If system power is good, has changed
