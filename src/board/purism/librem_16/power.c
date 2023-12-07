@@ -55,13 +55,14 @@ void board_power_on_s5(void) {
     // are no other power rails to enable.
     gpio_set(&EC_RSMRST_N, true);
     delay_ms(200);
-
-    // TODO: do we need to enable the DSW_PWROK virtual wire?
 }
 
 // Power off the S5 plane - transition from S5 to DS5
 void board_power_off_s5(void) {
     DEBUG("STUB: board_power_off_s5\n");
+    // This is not really implemented, but assert RSMRST# so power_event() does
+    // not call this constantly when it wants to power off
+    gpio_set(&EC_RSMRST_N, false);
 }
 
 bool board_system_power_good(void) {
@@ -84,7 +85,8 @@ void board_power_on_s0(void) {
     gpio_set(&ALL_SYS_PWRGD, true);
     delay_ms(20);
 
-    // Wait for the ready signal from the VCCCORE/VCCGT regulator
+    // Wait for the ready signal from the VCCCORE/VCCGT regulator.
+    // TODO: A timeout might be better than indefinite here
     gpio_wait_indefinite(&IMVP9_VR_READY, true, "IMVP9_VR_READY");
 
     gpio_set(&PCH_PWROK, true);
