@@ -461,11 +461,7 @@ void power_event(void) {
     static bool pltrst_n = false;
     if (has_assertion_changed("PLT_RST#", get_pltrst_n(), &pltrst_n, false,
         EventInfoPltrstNAsserted, EventInfoPltrstNDeasserted) && pltrst_n) {
-#if EC_ESPI
-        espi_reset();
-#else // EC_ESPI
         power_cpu_reset();
-#endif // EC_ESPI
     }
 
 #if HAVE_SLP_SUS_N
@@ -482,10 +478,7 @@ void power_event(void) {
 #endif // HAVE_SLP_SUS_N
 
 #if EC_ESPI
-    // Disable S5 power plane if not needed
-    if (vw_get(&VW_SUS_PWRDN_ACK) == VWS_HIGH && power_state == POWER_STATE_S5) {
-        power_off_s5();
-    }
+    // TODO: Determine when to disable S5 power plane
 #elif HAVE_SUSWARN_N
     // EC must keep VccPRIM powered if SUSPWRDNACK is de-asserted low or system
     // state is S3

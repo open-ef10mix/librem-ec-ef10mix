@@ -9,6 +9,7 @@
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/ecpm.h>
+#include <board/espi.h>
 #include <board/gpio.h>
 #include <board/gctrl.h>
 #include <board/jack_detect.h>
@@ -280,6 +281,11 @@ void main(void) {
         pmc_event(&PMC_1);
         // AP/EC communication over SMFI
         smfi_event();
+
+#if EC_ESPI
+        // eSPI state transitions / handshaking
+        espi_event();
+#endif
 
 #if HAVE_JACK_DETECT
         // Jack detect fast event

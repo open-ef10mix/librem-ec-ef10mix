@@ -3,8 +3,10 @@
 #ifndef _BOARD_ESPI_H
 #define _BOARD_ESPI_H
 
-// TODO: Stubs
-inline void espi_reset(void) {}
-inline void espi_event(void) {}
+#include <ec/espi.h>
+
+#if EC_ESPI
+void espi_event(void);
+#endif
 
 #endif
