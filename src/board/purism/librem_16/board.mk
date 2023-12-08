@@ -44,9 +44,17 @@ CFLAGS+=\
 	-DPOWER_LIMIT_DC_LOW=10
 
 # Configuration flags in signature
-# Check full 128 KB and mirror to e-flash automatically, blink PWM0 (power LED)
+#
+# Check and mirror 64 KB - the current code size limit.  The mirror size from
+# SPI (not e-flash) is used if they differ, so we can change this at any time
+# if needed.  Custom keymap data will be preserved when e-flash is updated by
+# hardware mirror since it is above 64 KB.
+#
+# Enabling hardware PWM blink would be nice, but it causes issues controlling
+# the power LED later - evidently it puts the power LED into a reserved mode,
+# and reconfiguring it later does not always work.
 CFLAGS+=\
-	-DSIGNATURE_MIRROR_CHECK_KB=128
+	-DSIGNATURE_MIRROR_CHECK_KB=64
 
 # Add purism common code
 include src/board/purism/common/common.mk
