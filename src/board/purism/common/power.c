@@ -13,7 +13,7 @@
 #include <board/lid.h>
 #include <board/peci.h>
 #include <board/power.h>
-#include <board/powerled.h>
+#include <board/leds.h>
 #include <board/pmc.h>
 #include <board/pnp.h>
 #include <common/debug.h>
@@ -433,28 +433,22 @@ void power_event(void) {
     if (power_state == POWER_STATE_S0) {
 #if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {
-            // Modern suspend, flashing green light
-            powerled_event_c10();
-            //gpio_set(&LED_ACIN, false);
+            leds_set_power_state(PowerLedSuspend);
         } else
 #endif
         {
             // CPU on, white LED on, full brightness
-            if (!gpio_get(&LED_BAT_CHG) || !gpio_get(&LED_BAT_WARN))
-                powerled_off();
-            else
-                powerled_on();
-            //gpio_set(&LED_ACIN, false);
+            leds_set_power_state(PowerLedOn);
         }
     } else if (power_state == POWER_STATE_S3 || power_state == POWER_STATE_DS3) {
-        // Suspended, flashing green light
-        powerled_event_s3();
+        // Suspended, breathing light
+        leds_set_power_state(PowerLedSuspend);
     } else if (!ac_new) {
         // AC plugged in, but in < S3, white LED off
-        powerled_enable(false);
+        leds_set_power_state(PowerLedOff);
     } else {
         // CPU off and AC adapter unplugged
-        powerled_enable(false);
+        leds_set_power_state(PowerLedOff);
 
         if (power_state == POWER_STATE_DS5)
             GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX

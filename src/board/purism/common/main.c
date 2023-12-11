@@ -20,7 +20,7 @@
 #include <board/peci.h>
 #include <board/pmc.h>
 #include <board/power.h>
-#include <board/powerled.h>
+#include <board/leds.h>
 #include <board/ps2.h>
 #include <board/pwm.h>
 #include <board/smbus.h>
@@ -59,7 +59,7 @@ void init(void) {
     ecpm_init();
     kbc_init();
     kbled_init();
-    powerled_init();
+    leds_init();
 #ifdef PARALLEL_DEBUG
     parallel_debug = false;
     if (parallel_init()) {
@@ -103,6 +103,7 @@ void main(void) {
             case 0:
                 // Handle power states
                 power_event();
+                leds_event();
                 break;
             case 1:
 #if PARALLEL_DEBUG
@@ -127,6 +128,11 @@ void main(void) {
 
                 // Updates fan status and temps
                 peci_event();
+
+                // Update LED blinking.  Do this before battery_event() - if we
+                // enter a blinking state now, it sets the initial state and we
+                // don't want to 'blink' to the next state immediately.
+                leds_1s_event();
 
                 // Updates battery status
                 battery_event();

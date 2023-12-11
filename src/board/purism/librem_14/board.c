@@ -83,8 +83,6 @@ void board_init(void) {
     // I2C3 enable
     GCR2 |= (1 << 5); // SMB3E
 
-    gpio_set(&LED_BAT_CHG, true);
-    gpio_set(&LED_BAT_WARN, true);
     battery_charger_disable();
     board_battery_init();
 

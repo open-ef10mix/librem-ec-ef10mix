@@ -6,7 +6,7 @@
 #include <board/gpio.h>
 #include <board/board.h>
 #include <board/power.h>
-#include <board/powerled.h>
+#include <board/leds.h>
 #include <board/peci.h>
 #include <common/debug.h>
 
@@ -77,15 +77,8 @@ static int battery_charger_configure(void) {
     }
 
     if (battery_present && should_charge && charger_present) {
-        gpio_set(&LED_BAT_CHG, false);
-        // while 'on' only light the charging LED
-        if (power_state == POWER_STATE_DS3 ||
-            power_state == POWER_STATE_S3 ||
-            power_state == POWER_STATE_S0) {
+        leds_set_charge_state(ChargeLedCharge);
 
-            powerled_enable(false);
-            gpio_set(&LED_BAT_WARN, true);
-        }
         if (battery_charge < 10)
             battery_charge_current = (battery_charge_max_current / 8);
         else if (battery_charge < 20)
@@ -104,9 +97,6 @@ static int battery_charger_configure(void) {
         battery_charger_enable();
         return 0;
     } else {
-        // set appropriate LED state
-        gpio_set(&LED_BAT_CHG, true);
-
         battery_charger_disable();
 
         if (power_state == POWER_STATE_DS3 ||
@@ -118,14 +108,15 @@ static int battery_charger_configure(void) {
             // BATTERY_FULLY_DISCHARGED gets set <= 7%
             if ((battery_charge < 20) || (battery_status & BATTERY_TERMINATE_DISCHARGE_ALARM)) {
                 if ((battery_charge < 10) || (battery_status & BATTERY_REMAINING_CAPACITY_ALARM)) {
-                    gpio_set(&LED_BAT_WARN, !gpio_get(&LED_BAT_WARN));
+                    leds_set_charge_state(ChargeLedRuntimeCritical);
                 } else {
-                    gpio_set(&LED_BAT_WARN, false);
+                    leds_set_charge_state(ChargeLedRuntimeLow);
                 }
-                powerled_enable(false);
             } else {
-                powerled_enable(true);
-                gpio_set(&LED_BAT_WARN, true);
+                // Not charging, no runtime warning.  If the charger is present,
+                // battery is idle (system powered by AC, not discharging).
+                // Otherwise battery is discharging.
+                leds_set_charge_state(charger_present ? ChargeLedIdle : ChargeLedDischarge);
             }
         }
         // charging has been stopped or interrupted (e.g. charger removed) -> clear flag
@@ -168,8 +159,7 @@ void battery_event(void) {
         // disable charger by all means and
         // blink warning LED
         battery_charger_disable();
-        gpio_set(&LED_BAT_WARN, !gpio_get(&LED_BAT_WARN));
-        powerled_enable(false);
+        leds_set_charge_state(ChargeLedRuntimeCritical);
     } else {
         battery_charger_configure();
     }

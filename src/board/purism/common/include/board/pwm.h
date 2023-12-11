@@ -37,6 +37,6 @@ extern volatile uint8_t __xdata DCR_OSNOT_B;
 #endif  // BOARD_PWM_H_HIDE_DCR_DECLS
 
 // The selected keyboard/power LED strategies may also require PWMs defined the
-// same way, check the selected strategy's source in kbled/ or powerled/.
+// same way, check the selected strategy's source in kbled/ or leds/.
 
 #endif // _BOARD_PWM_H

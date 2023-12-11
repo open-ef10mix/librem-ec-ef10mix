@@ -34,8 +34,8 @@ void gpio_debug(void);
 // open drain by manipulating the port direction or output type itself except
 // where specifically noted.)
 //
-// The kbled and powerled strategies may also require GPIOs, refer to the source
-// in kbled/ and powerled/.
+// The kbled and leds strategies may also require GPIOs, refer to the source
+// in kbled/ and leds/.
 
 // AC present input signal
 extern struct Gpio __code ACIN_N;
@@ -56,12 +56,6 @@ extern struct Gpio __code LAN_WAKEUP_N;
 #endif
 // Airplane mode LED output
 extern struct Gpio __code LED_AIRPLANE;
-// "Charging" battery LED output
-extern struct Gpio __code LED_BAT_CHG;
-// "Warning" battery LED output
-extern struct Gpio __code LED_BAT_WARN;
-// Power LED output
-extern struct Gpio __code LED_PWR;
 #if HAVE_LID_SW_N
 // Lid switch input (active low).  Active low, active high, or neither can be
 // present (but not both).

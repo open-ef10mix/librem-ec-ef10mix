@@ -8,8 +8,8 @@ SRC+=$(BOARD_DIR)/keymap/$(KEYMAP).c
 
 # Set keyboard LED mechanism
 KBLED=white_pwm
-# Librem 14 has two-sided power LED control (GPIO enable + PWM duty)
-POWERLED=twosided
+# Librem 14 has combined power/charge LEDs
+LEDS=combined
 
 # Set charger I2C bus
 CFLAGS+=-DI2C_SMBUS=I2C_3
