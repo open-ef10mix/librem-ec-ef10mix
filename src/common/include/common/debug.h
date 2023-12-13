@@ -52,4 +52,19 @@
 void debug_hexdump_xdata(const uint8_t __xdata *start,
     const uint8_t __xdata *end);
 
+// Emit "true"/"false" literals once, works around an apparent SDCC bug.
+// (printf("%s = %s\n", "name", false ? "true" : "false") actually emits
+// printf("false", "name", "false"), where params 1/3 are the same string data,
+// seems to lose track of the string literals).
+extern const char *true_str;
+extern const char *false_str;
+// Might as well emit this just once too.
+extern const char *gpio_set_debug_format;
+
+// Set a GPIO, and print new state on debug output
+#define GPIO_SET_DEBUG(G, V) { \
+    DEBUG(gpio_set_debug_format, #G, (V ? true_str : false_str)); \
+    gpio_set(&G, V); \
+}
+
 #endif // _COMMON_DEBUG_H

@@ -2,6 +2,10 @@
 
 #include <common/debug.h>
 
+const char *true_str = "true";
+const char *false_str = "false";
+const char *gpio_set_debug_format = "%s = %s\n";
+
 void debug_hexdump_xdata(const uint8_t __xdata *start,
     const uint8_t __xdata *end)
 {

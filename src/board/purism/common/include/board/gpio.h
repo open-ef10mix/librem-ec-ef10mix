@@ -18,12 +18,6 @@ void gpio_init(void);
 // Print GPIO debug state if enabled
 void gpio_debug(void);
 
-// Set a GPIO, and print new state on debug output
-#define GPIO_SET_DEBUG(G, V) { \
-    DEBUG("%s = %s\n", #G, V ? "true" : "false"); \
-    gpio_set(&G, V); \
-}
-
 // GPIOs needed by common code.  Some of these can be controlled with HAVE_
 // macros optionally defined by the board.  The needed GPIOs must be defined by
 // the board.
