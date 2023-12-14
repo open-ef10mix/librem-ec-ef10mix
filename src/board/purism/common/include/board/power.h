@@ -20,7 +20,24 @@ void update_power_state(void);
 
 void power_event(void);
 
-// The board must implement these power sequencing transitions:
+// Common code manages most of the power state transitions.  Board code must
+// implement the appropriate SoC power sequencing for the transitions outlined
+// below.
+//
+// Power state:
+// Def. | DS5 | S5/S3 | S0 | Sequence             | When
+//  :------>               | board_power_on_ds5() | Immediately after power on.
+//         :------>        | board_power_on_s5()  | Power button pressed
+//                :----->  | board_power_on_s0()  | PCH is in S0 and system power is good.
+//                <-----:  | board_power_off_s0() | PCH has left S0.
+//         <------:        | board_power_off_s5() | PCH has been in S5 for 7 seconds.
+//
+// The power button is asserted to the PCH after the S5 plane is powered on.
+// S3 and S5 use the same sequencing.  Entering S3 disables the S0 plane but
+// does not disable the S5 plane, since the system does not reach S5.
+//
+// The "default" state only occurs at power on, the system never returns to this
+// state.
 
 // Power on the DS5 plane - transition from default state to DS5.  The DS5 plane
 // is never powered off, instead the EC shuts off with SMC_SHUTDOWN_N.
