@@ -37,5 +37,5 @@ void gpio_wait_indefinite(struct Gpio *gpio, bool polarity,
         }
     }
 
-    TRACE("%s: up after %u ms\n", name, waited_time);
+    DEBUG("%s: up after %u ms\n", name, waited_time);
 }
