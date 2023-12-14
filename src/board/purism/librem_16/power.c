@@ -65,7 +65,6 @@ void board_power_on_s5(void) {
 
 // Power off the S5 plane - transition from S5 to DS5
 void board_power_off_s5(void) {
-    DEBUG("STUB: board_power_off_s5\n");
     // This is not really implemented, but assert RSMRST# so power_event() does
     // not call this constantly when it wants to power off
     // We're asserting RSMRST#; tell the EC that VCC is down.  That resets the
