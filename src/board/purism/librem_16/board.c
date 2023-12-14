@@ -5,15 +5,15 @@
 #include <common/debug.h>
 #include <ec/adc.h>
 #include <ec/espi.h>
-#include <ec/pwm.h>
 #include <ec/gpio.h>
+#include <ec/pwm.h>
 #include <ec/smbus.h>
 #include <librem_16/gpio.h>
 
 void board_console_init(void) {
-    // 400 kHz on SMbus design B.  The default speed (1 MHz) is too fast for the
+    // 100 kHz on SMbus design B.  The default speed (1 MHz) is too fast for the
     // long traces/wires to the I2C debugger.
-    SCLKTSB = 0b11;
+    SCLKTSB = 0b10;
 }
 
 void board_init(void) {
