@@ -61,7 +61,8 @@ uint8_t board_pl4_watts(bool ac);
 // is never powered off, instead the EC shuts off with SMC_SHUTDOWN_N.
 void board_power_on_ds5(void);
 
-// Power on the S5 plane - transition from DS5 to S5
+// Power on the S5 plane - transition from DS5 to S5.  The power button signal
+// will not be asserted until board_power_on_s5() returns.
 void board_power_on_s5(void);
 
 // Power off the S5 plane - transition from S5 to DS5

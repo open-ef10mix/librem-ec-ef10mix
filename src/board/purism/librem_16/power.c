@@ -5,6 +5,7 @@
 #include <board/gpio.h>
 #include <common/debug.h>
 #include <ec/adc.h>
+#include <ec/ec.h>
 
 // Power-good from V3P3A_DSW
 struct Gpio __code V3P3A_PGOOD =        GPIO(D, 5);
@@ -32,7 +33,12 @@ void board_power_on_ds5(void) {
     // else.
     gpio_wait_indefinite(&V3P3A_PGOOD, true, "V3P3A_PGOOD");
 
+    // Wait at least 20 ms before we could start powering on the S5 plane
     delay_ms(20);
+}
+
+// Power on the S5 plane - transition from DS5 to S5
+void board_power_on_s5(void) {
     // Deep sleep well is up
     gpio_set(&PCH_DPWROK_EC, true);
 
@@ -47,13 +53,13 @@ void board_power_on_ds5(void) {
     // Wait to ensure the rails have been stable long enough before we could
     // release RSMRST#.
     delay_ms(50);
-}
 
-// Power on the S5 plane - transition from DS5 to S5
-void board_power_on_s5(void) {
+    // Tell the EC that VCC is up, we're about to release RSMRST#, enable eSPI.
+    ec_vcc_power_status(true);
     // Deassert RSMRST#.  This SoC has a fully integrated voltage regular, there
     // are no other power rails to enable.
     gpio_set(&EC_RSMRST_N, true);
+    // Wait at least 200 ms before we could assert the power button signal.
     delay_ms(200);
 }
 
@@ -62,7 +68,12 @@ void board_power_off_s5(void) {
     DEBUG("STUB: board_power_off_s5\n");
     // This is not really implemented, but assert RSMRST# so power_event() does
     // not call this constantly when it wants to power off
+    // We're asserting RSMRST#; tell the EC that VCC is down.  That resets the
+    // enabled channels in the eSPI module, which is necessary for another boot;
+    // the SoC must enable them again during S5 exit.
+    ec_vcc_power_status(false);
     gpio_set(&EC_RSMRST_N, false);
+    gpio_set(&PCH_DPWROK_EC, false);
 }
 
 bool board_system_power_good(void) {
@@ -89,12 +100,14 @@ void board_power_on_s0(void) {
     // TODO: A timeout might be better than indefinite here
     gpio_wait_indefinite(&IMVP9_VR_READY, true, "IMVP9_VR_READY");
 
+    // EC_ME_LOCK, when high, straps the PCH's GPP_R2 low.
+    gpio_set(&EC_ME_LOCK, true);
+    delay_ms(1);
     gpio_set(&PCH_PWROK, true);
     delay_ms(1);
-    // EC_ME_LOCK, when high, straps the PCH's GPP_R2 low.  We must release it
-    // after straps are sampled on PCH_PWROK so this pin can be used for the
-    // audio codec.  GPP_R2 has an internal pull-down of 20K already during
-    // strap sampling, maybe it is not 100% reliable?
+    // We must release the strap on GPP_R2 after straps are sampled so this pin
+    // can be used for the audio codec.  GPP_R2 has an internal pull-down of 20K
+    // already during strap sampling, maybe it is not 100% reliable?
     gpio_set(&EC_ME_LOCK, false);
     delay_ms(99);
 
@@ -106,5 +119,11 @@ void board_power_on_s0(void) {
 // Power off the S0 plane.  This occurs when the SoC enters S3 or deeper from
 // S0, or if any power rail drops out.  The SoC may be entering S3 or S5.
 void board_power_off_s0(void) {
-    DEBUG("STUB: board_power_off_s0\n");
+    gpio_set(&SYS_PWROK, false);
+    gpio_set(&ALL_SYS_PWRGD, false);
+    delay_ms(5);
+
+    gpio_set(&PCH_PWROK, false);
+    gpio_set(&VCCST_PWRGD_OUT_EC, false);
+    gpio_set(&BKL_EN, false);
 }

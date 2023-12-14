@@ -22,8 +22,6 @@ static void set_pll_espi(void)
         // we don't need to restore prior values of EA/PLLCTRL, just restore
         // the defaults.
 
-        RSTS &= 0x3F;   // Force VCC detection to power-off
-
         // Disable interrupts
         EA = 0;
         __asm
@@ -60,7 +58,11 @@ static void set_pll_espi(void)
 }
 
 void ec_init(void) {
+    ec_vcc_power_status(false);
     set_pll_espi();
+}
 
-    RSTS = 0x44;
+void ec_vcc_power_status(bool on)
+{
+    RSTS = on ? 0x44 : 0x04;
 }

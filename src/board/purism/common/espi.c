@@ -41,6 +41,20 @@ void espi_event(void)
         DEBUG("%02X: %s: eSPI acknowledge SUS_WARN# deassertion\n", main_cycle, __func__);
         vw_set(&VW_SUS_ACK_N, VWS_HIGH);
     }
+
+    // Acknowledge HOST_RST_WARN (host shutting down; peripheral channel)
+    if(vw_get(&VW_HOST_RST_WARN) == VWS_HIGH && vw_get(&VW_HOST_RST_ACK) != VWS_HIGH)
+    {
+        DEBUG("%02X: %s: eSPI acknowledge HOST_RST_WARN assertion\n", main_cycle, __func__);
+        vw_set(&VW_HOST_RST_ACK, VWS_HIGH);
+    }
+
+    // Acknowledge OOB_RST_WARN (OOB processor down; OOB channel)
+    if(vw_get(&VW_OOB_RST_WARN) == VWS_HIGH && vw_get(&VW_OOB_RST_ACK) != VWS_HIGH)
+    {
+        DEBUG("%02X: %s: eSPI acknowledge OOB_RST_WARN assertion\n", main_cycle, __func__);
+        vw_set(&VW_OOB_RST_ACK, VWS_HIGH);
+    }
 }
 
 #endif  // EC_ESPI

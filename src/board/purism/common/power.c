@@ -477,9 +477,7 @@ void power_event(void) {
     #endif
 #endif // HAVE_SLP_SUS_N
 
-#if EC_ESPI
-    // TODO: Determine when to disable S5 power plane
-#elif HAVE_SUSWARN_N
+#if HAVE_SUSWARN_N
     // EC must keep VccPRIM powered if SUSPWRDNACK is de-asserted low or system
     // state is S3
     static bool ack_last = false;
