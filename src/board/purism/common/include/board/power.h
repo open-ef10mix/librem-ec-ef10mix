@@ -54,16 +54,28 @@ uint8_t board_pl4_watts(bool ac);
 // S3 and S5 use the same sequencing.  Entering S3 disables the S0 plane but
 // does not disable the S5 plane, since the system does not reach S5.
 //
+// board_power_on_{s5,s0}{} can potentially fail.  If a necessary signal isn't
+// asserted within some (board-specified) time limit, return a failure (false),
+// so we return to the prior state.  (Failure to power on is not ideal, but
+// better than freezing the EC indefinitely or proceeding to attempt a power-on
+// that will not work.)  An error sequence is shown on the RGB notification LED.
+//
+// If powering on a plane fails, the corresponding power-off is called to ensure
+// the plane is fully off again.
+//
 // The "default" state only occurs at power on, the system never returns to this
 // state.
 
 // Power on the DS5 plane - transition from default state to DS5.  The DS5 plane
 // is never powered off, instead the EC shuts off with SMC_SHUTDOWN_N.
+// This cannot fail - initialization that could fail should be part of the S5
+// plane instead.
 void board_power_on_ds5(void);
 
 // Power on the S5 plane - transition from DS5 to S5.  The power button signal
-// will not be asserted until board_power_on_s5() returns.
-void board_power_on_s5(void);
+// will not be asserted until board_power_on_s5() returns.  If this fails,
+// board_power_off_s5() is called to ensure the plane is fully off again.
+bool board_power_on_s5(void);
 
 // Power off the S5 plane - transition from S5 to DS5
 void board_power_off_s5(void);
@@ -76,7 +88,9 @@ bool board_system_power_good(void);
 
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_
 // the power rails are all up.  The SoC may have previously been in S5 or S3.
-void board_power_on_s0(void);
+// If this fails, board_power_off_s0() and board_power_off_s5() are called to
+// return to DS5.
+bool board_power_on_s0(void);
 
 // Power off the S0 plane.  This occurs when the SoC enters S3 or deeper from
 // S0, or if any power rail drops out.  The SoC may be entering S3 or S5.

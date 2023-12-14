@@ -21,7 +21,39 @@ void gpio_set(struct Gpio * gpio, bool value) {
 }
 
 
-void gpio_wait_indefinite(struct Gpio *gpio, bool polarity,
+bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout,
+    const char __code *name)
+{
+    // Values >64 would not work due to 16-bit time, limit to 60 seconds
+    if(timeout > 60)
+    {
+        WARN("%s: timeout %u exceeds maximum of 60 seconds\n", __func__,
+            timeout);
+        timeout = 60;
+    }
+
+    uint16_t waited_time = 0;
+    while(gpio_get(gpio) != polarity)
+    {
+        delay_ms(1);
+        if(waited_time / 1000 >= timeout)
+        {
+            WARN("Wait for %s == %u timed out after ~%u ms\n",
+                name, polarity, waited_time);
+            return false;
+        }
+        if(++waited_time % 1000 == 0)
+        {
+            WARN("Waiting for %s == %u, stuck for %u ms, timeout at %u s\n",
+                 name, polarity, waited_time, timeout);
+        }
+    }
+
+    DEBUG("%s: up after %u ms\n", name, waited_time);
+    return true;
+}
+
+void gpio_wait_indefinite(const struct Gpio __code *gpio, bool polarity,
     const char __code *name)
 {
     uint16_t waited_time = 0;
@@ -31,8 +63,9 @@ void gpio_wait_indefinite(struct Gpio *gpio, bool polarity,
         // If we're stuck here, we cannot do anything else, indicate why we're
         // stuck.  waited_time wraps after roughly a minute, that's fine.  This
         // time count is approximate, but it's just for diagnostics.
-        if(++waited_time % 1000 == 0) {
-            WARN("Waiting for %s == %u, stuck for approximately %u ms\n",
+        if(++waited_time % 1000 == 0)
+        {
+            WARN("Waiting for %s == %u, stuck for %u ms\n",
                  name, polarity, waited_time);
         }
     }

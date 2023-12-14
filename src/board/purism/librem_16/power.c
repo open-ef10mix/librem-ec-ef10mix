@@ -38,17 +38,19 @@ void board_power_on_ds5(void) {
 }
 
 // Power on the S5 plane - transition from DS5 to S5
-void board_power_on_s5(void) {
+bool board_power_on_s5(void) {
     // Deep sleep well is up
     gpio_set(&PCH_DPWROK_EC, true);
 
     // Wait for the PCH to deassert SLP_SUS#, indicating that it is ready to
     // power up.  This also enables many power rails (in hardware).
-    gpio_wait_indefinite(&SLP_SUS_N, true, "SLP_SUS_N");
+    if(!gpio_wait(&SLP_SUS_N, true, 10, "SLP_SUS_N"))
+        return false;   // Traced by gpio_wait() and power logic
 
     // Wait for RSMRST_PWRGD to assert - indicates that 5V is up and the SoC's
     // VCCIN_AUX regulator is enabled.
-    gpio_wait_indefinite(&RSMRST_PWRGD, true, "RSMRST_PWRGD");
+    if(!gpio_wait(&RSMRST_PWRGD, true, 10, "RSMRST_PWRGD"))
+        return false;
 
     // Wait to ensure the rails have been stable long enough before we could
     // release RSMRST#.
@@ -61,6 +63,8 @@ void board_power_on_s5(void) {
     gpio_set(&EC_RSMRST_N, true);
     // Wait at least 200 ms before we could assert the power button signal.
     delay_ms(200);
+
+    return true;
 }
 
 // Power off the S5 plane - transition from S5 to DS5
@@ -83,7 +87,7 @@ bool board_system_power_good(void) {
 
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_
 // the power rails are all up.  The SoC may have previously been in S5 or S3.
-void board_power_on_s0(void) {
+bool board_power_on_s0(void) {
     // Must wait 10 ms after V1P05S_VCCST_PWRGD comes up before proceeding
     delay_ms(10);
 
@@ -96,8 +100,8 @@ void board_power_on_s0(void) {
     delay_ms(20);
 
     // Wait for the ready signal from the VCCCORE/VCCGT regulator.
-    // TODO: A timeout might be better than indefinite here
-    gpio_wait_indefinite(&IMVP9_VR_READY, true, "IMVP9_VR_READY");
+    if(!gpio_wait(&IMVP9_VR_READY, true, 10, "IMVP9_VR_READY"))
+        return false;
 
     // EC_ME_LOCK, when high, straps the PCH's GPP_R2 low.
     gpio_set(&EC_ME_LOCK, true);
@@ -113,6 +117,8 @@ void board_power_on_s0(void) {
     gpio_set(&SYS_PWROK, true);
     gpio_set(&BKL_EN, true);
     gpio_set(&EC_USBPWR_EN, true);
+
+    return true;
 }
 
 // Power off the S0 plane.  This occurs when the SoC enters S3 or deeper from

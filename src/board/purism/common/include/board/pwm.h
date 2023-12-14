@@ -39,4 +39,10 @@ extern volatile uint8_t __xdata DCR_OSNOT_B;
 // The selected keyboard/power LED strategies may also require PWMs defined the
 // same way, check the selected strategy's source in kbled/ or leds/.
 
+// Blink the RGB notification LED with the specified color to show a critical
+// error, such as failure to power on.  Using colors to indicate these errors is
+// not ideal (poor accessibility), but outside of the debugger, we have few ways
+// to indicate errors if the system won't power on.
+void pwm_blink_rgb_error(uint8_t r, uint8_t g, uint8_t b);
+
 #endif // _BOARD_PWM_H

@@ -76,7 +76,7 @@ void board_power_on_ds5(void) {
 }
 
 // Power on the S5 plane - transition from DS5 to S5
-void board_power_on_s5(void) {
+bool board_power_on_s5(void) {
     // See Figure 12-19 in Whiskey Lake Platform Design Guide
     // TODO - signal timing graph
     // See Figure 12-25 in Whiskey Lake Platform Design Guide
@@ -127,6 +127,8 @@ void board_power_on_s5(void) {
         // Extra wait until SUSPWRDNACK is valid
         delay_ms(1);
     }
+
+    return true;
 }
 
 // Power off the S5 plane - transition from S5 to DS5
@@ -187,7 +189,7 @@ bool board_system_power_good(void) {
 
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_
 // the power rails are all up.  The SoC may have previously been in S5 or S3.
-void board_power_on_s0(void) {
+bool board_power_on_s0(void) {
     // 1ms delay before bringing up VCCST_PWRGD, per ITE fw
     delay_ms(1);
 
@@ -200,7 +202,7 @@ void board_power_on_s0(void) {
     // Set VR enable line (GPIO B5)
     GPIO_SET_DEBUG(ALL_SYS_PWRGD_VRON, true);
 
-    // Wait for VR_READY / PCH_PWROK_EC to be asserted
+    // Wait for VR_READY / PCH_PWROK_EC to be asserted.
     while (!gpio_get(&PCH_PWROK_EC)) {
         delay_ms(1);
         DEBUG("Waiting on PCH_PWROK to assert\n");
@@ -211,6 +213,8 @@ void board_power_on_s0(void) {
 
     // Assert SYS_PWROK (GPIO E5); PCH will de-assert PLT_RST#
     GPIO_SET_DEBUG(PM_PWROK, true);
+
+    return true;
 }
 
 // Power off the S0 plane.  This occurs when the SoC enters S3 or deeper from

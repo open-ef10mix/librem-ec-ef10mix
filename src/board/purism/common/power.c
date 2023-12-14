@@ -14,6 +14,7 @@
 #include <board/lid.h>
 #include <board/peci.h>
 #include <board/power.h>
+#include <board/pwm.h>
 #include <board/leds.h>
 #include <board/pmc.h>
 #include <board/pnp.h>
@@ -118,7 +119,16 @@ static void power_on_ds5(void) {
 static void power_on_s5(void) {
     INFO_EVENT(EventInfoPowerOnS5, "%02X: power_on_s5\n", main_cycle);
 
-    board_power_on_s5();
+    if(!board_power_on_s5())
+    {
+        WARN_EVENT(EventWarningPowerOnS5Failed,
+            "%02X: board_power_on_s5() failed, powering off again\n",
+            main_cycle);
+        board_power_off_s5();
+        // Blink red, failed to power on S5 plane
+        pwm_blink_rgb_error(0xFF, 0, 0);
+        return;
+    }
 
     update_power_state();
 }
@@ -144,7 +154,21 @@ static void power_off_s5(void) {
 
 static void power_on_s0(void) {
     INFO_EVENT(EventInfoPowerOnS0, "%02X: power_on_s0\n", main_cycle);
-    board_power_on_s0();
+    if(!board_power_on_s0())
+    {
+        WARN_EVENT(EventWarningPowerOnS0Failed,
+            "%02X: board_power_on_s0() failed, powering off again\n",
+            main_cycle);
+        // Power off to DS5.  Just disabling the S0 plane may not be sufficient.
+        // If PCH_PWROK, etc. were never asserted, they won't drop out by
+        // powering off S0, and we'll sit in S0 with the PCH waiting for us to
+        // assert them.
+        board_power_off_s0();
+        board_power_off_s5();
+        // Blink yellow, failed to power on S0 plane
+        pwm_blink_rgb_error(0xFF, 0xFF, 0);
+        return;
+    }
 
     // Power on touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
     // LCD backlight.  Unmute the audio class-D amp.

@@ -94,6 +94,8 @@ enum Event {
     EventWarningPeciPl4CheckError,  // Error when checking PL4
     EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
     EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
+    EventWarningPowerOnS5Failed,
+    EventWarningPowerOnS0Failed,
     EventWarning1sEventSlow,        // 1s events took longer than allowed
     EventWarningChargeParamFailed,  // Charge has many warnings due to important failure modes
     EventWarningChargeParamUnexpectedResult,
