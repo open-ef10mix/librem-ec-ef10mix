@@ -1,20 +1,19 @@
-# System76 EC
+# Librem-EC
 
-System76 EC is a GPLv3 licensed embedded controller firmware for System76
-laptops.
+Librem-EC is GPLv3-licensed embedded controller firmware for the Librem 14.
 
-## Documentation
+It is based on [System76 EC](https://github.com/system76/ec).
 
-- [Supported embedded controllers](./doc/controllers.md)
-- [Flashing firmware](./doc/flashing.md)
-- [Debugging](./doc/debugging.md)
-- [Creating a custom keyboard layout](./doc/keyboard-layout-customization.md)
-- [Adding a new board](./doc/adding-a-new-board.md)
+## What is an embedded controller?
 
-## Dependencies
+The embedded controller in a laptop handles a range of functions, such as:
 
-Install dependencies using the provided script:
+* Powering on the device
+* Battery charging
+* Thermal management and fan control
+* Lid state
+* LED indicators
+* Keyboard scanning
 
-```
-./scripts/deps.sh
-```
+For more information, and for instructions to update using Purism's firmware
+releases, see [Librem-EC](https://puri.sm/projects/librem-ec/).
