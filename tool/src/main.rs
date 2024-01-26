@@ -148,12 +148,9 @@ unsafe fn flash_inner(ec: &mut Ec<Box<dyn Access>>, firmware: &Firmware, target:
     Ok(())
 }
 
-unsafe fn flash(ec: &mut Ec<Box<dyn Access>>, path: &str, target: SpiTarget) -> Result<(), Error> {
-    let scratch = true;
-
-    //TODO: remove unwraps
-    let firmware_data = fs::read(path).unwrap();
-    let firmware = Firmware::new(&firmware_data).unwrap();
+/// Prepare to flash a firmware image.  Display the file board/version, EC
+/// board/version, make sure the boards match, and sync disks before flashing.
+unsafe fn flash_prepare(ec: &mut Ec<Box<dyn Access>>, firmware: &Firmware) -> Result<(), Error> {
     println!("file board: {:?}", str::from_utf8(firmware.board));
     println!("file version: {:?}", str::from_utf8(firmware.version));
 
@@ -179,30 +176,151 @@ unsafe fn flash(ec: &mut Ec<Box<dyn Access>>, path: &str, target: SpiTarget) -> 
         println!("ec version: {:?}", str::from_utf8(ec_version));
     }
 
-    if scratch {
-        // Wait for any key releases
-        eprintln!("Waiting 5 seconds for all keys to be released");
-        thread::sleep(Duration::new(5, 0));
-    }
+    // Wait for any key releases
+    eprintln!("Waiting 5 seconds for all keys to be released");
+    thread::sleep(Duration::new(5, 0));
 
     eprintln!("Sync");
     let _ = process::Command::new("sync").status();
 
-    let res = flash_inner(ec, &firmware, target, scratch);
+    Ok(())
+}
+
+/// Reset the system after flashing
+unsafe fn flash_reset(ec: &mut Ec<Box<dyn Access>>, mirror: bool) -> Result<(), Error> {
+    eprintln!("Sync");
+    let _ = process::Command::new("sync").status();
+
+    eprintln!("System will shut off in 5 seconds");
+    thread::sleep(Duration::new(5, 0));
+
+    eprintln!("Sync");
+    let _ = process::Command::new("sync").status();
+
+    ec.reset(mirror)
+}
+
+unsafe fn flash(ec: &mut Ec<Box<dyn Access>>, path: &str, target: SpiTarget) -> Result<(), Error> {
+    //TODO: remove unwraps
+    let firmware_data = fs::read(path).unwrap();
+    let firmware = Firmware::new(&firmware_data).unwrap();
+
+    flash_prepare(ec, &firmware)?;
+
+    let res = flash_inner(ec, &firmware, target, true);
     eprintln!("Result: {:X?}", res);
 
-    eprintln!("Sync");
-    let _ = process::Command::new("sync").status();
+    flash_reset(ec, false)?;
 
-    if scratch {
-        eprintln!("System will shut off in 5 seconds");
-        thread::sleep(Duration::new(5, 0));
+    res
+}
 
-        eprintln!("Sync");
-        let _ = process::Command::new("sync").status();
+unsafe fn flash_disable_mirror(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
+    let mut spi_bus = ec.spi(SpiTarget::Main, true)?;
+    let mut spi = SpiRom::new(
+        &mut spi_bus,
+        StdTimeout::new(Duration::new(1, 0))
+    );
+    let sector_size = spi.sector_size();
 
-        ec.reset()?;
+    // Read the signature sector - verify that the signature is where we expect
+    // before writing to it.  (We always put the signature at 0x40 now, but the
+    // EC supports other schemes, so we don't want to corrupt a future ROM that
+    // moved it somewhere else - a newer ectool would be needed.)
+    let mut sig_sector = vec![0xFF; sector_size];
+    let count = spi.read_at(0, &mut sig_sector)?;
+    if count != sector_size {
+        eprintln!("\ncount {} did not match sector size {}", count, sector_size);
+        return Err(Error::Verify);
     }
+
+    // Check the signature.  The 11th-12th and 14th-16th bytes are not checked
+    // (11th-12th: optional CRC, 14th: mirror size, 15th-16th: optional code
+    // address).
+    if ! (sig_sector[0x40] == 0xA5 && sig_sector[0x41] == 0xA5 &&
+        sig_sector[0x42] == 0xA5 && sig_sector[0x43] == 0xA5 &&
+        sig_sector[0x44] == 0xA5 && sig_sector[0x45] == 0xA5 &&
+        /* 7th byte lowest bit indicates eSPI/LPC, just check top 7 bits */
+        (sig_sector[0x46] & 0xFE == 0xA4) &&
+        /* 8th byte is flags.  Bit 5 (mirror) must be 0 */
+        (sig_sector[0x47] & 0x20 == 0x00) &&
+        sig_sector[0x48] == 0x85 && sig_sector[0x49] == 0x12 &&
+        sig_sector[0x4C] == 0xAA) {
+        // We don't understand the signature, a newer ectool is needed for a ROM
+        // doing something else with the signature.
+        eprintln!("\nCould not find existing ROM's signature");
+        eprintln!("Check if a newer ectool is available");
+        eprintln!("Signature: {:X?}", &sig_sector[0x40..0x4F]);
+        return Err(Error::Verify);
+    }
+
+    // Disable mirror by setting the mirror size to 0.  We don't have to erase
+    // the sector to write this, which is important so the firmware will
+    // continue to work even if this is interrupted.
+    sig_sector[0x4D] = 0;
+    let count = spi.write_at(0, &sig_sector)?;
+    if count != sector_size {
+        eprintln!("\nWrite count {} did not match sector size {}", count, sector_size);
+        return Err(Error::Verify);
+    }
+
+    // Verify the signature sector
+    let mut sig_verify = vec![0xFF; sector_size];
+    let count = spi.read_at(0, &mut sig_verify)?;
+    if count != sector_size {
+        eprintln!("\nRead count {} did not match sector size {}", count, sector_size);
+        return Err(Error::Verify);
+    }
+
+    for i in 0..sig_sector.len() {
+        if sig_sector[i] != sig_verify[i] {
+            eprintln!("Failed to disable mirror: {:X} is {:X} instead of {:X}", i, sig_sector[i], sig_verify[i]);
+            return Err(Error::Verify);
+        }
+    }
+
+    eprintln!("Successfully disabled mirror");
+
+    Ok(())
+}
+
+/// Flash a device with both e-flash and SPI backup flash, using the hardware
+/// mirror to copy the backup to e-flash after writing.  This method is
+/// resilient to interruptions during flash, the system won't be bricked.
+/// - If the write to disable hardware mirror is interrupted, the firmware on
+///   e-flash remains valid.  The backup hasn't been touched yet, so even if the
+///   mirror size gets an indeterminate value, both flashes are otherwise
+///   identical.
+/// - If the backup write is interrupted, the e-flash remains valid until
+///   another flash occurs.  (And the firmware on e-flash definitely works,
+///   since it had to be booted to do this.)
+/// - If the hardware mirror operation is interrupted, hardware mirror occurs
+///   again at the next POR.
+unsafe fn flash_mirror(ec: &mut Ec<Box<dyn Access>>, path: &str) -> Result<(), Error> {
+    let firmware_data = fs::read(path).unwrap();
+    let firmware = Firmware::new(&firmware_data).unwrap();
+
+    flash_prepare(ec, &firmware)?;
+
+    // Disable mirror on the e-flash signature, so if the backup flash is
+    // interrupted the EC will continue to use e-flash
+    let res = flash_disable_mirror(ec);
+    // At this point the EC has entered the scratch ROM, so even if
+    // flash_disable_mirror failed, we still have to reset.  The ectool can't
+    // connect to the EC again once it is already in the scratch ROM.
+
+    // Flash the backup ROM if disabling mirror succeeded
+    let res = match res {
+        Ok(()) => {
+            flash_inner(ec, &firmware, SpiTarget::Backup, true)
+        },
+        Err(_) => res
+    };
+    eprintln!("Result: {:X?}", res);
+
+    // Reset, and trigger a mirror from backup to e-flash.  This re-enables
+    // mirror by mirroring the new signature.
+    flash_reset(ec, true)?;
 
     res
 }
@@ -403,6 +521,11 @@ fn main() {
                 .required(true)
             )
         )
+        .subcommand(SubCommand::with_name("flash_mirror")
+            .arg(Arg::with_name("path")
+                .required(true)
+            )
+        )
         .subcommand(SubCommand::with_name("info"))
         .subcommand(SubCommand::with_name("keymap")
             .arg(Arg::with_name("layer")
@@ -567,6 +690,16 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         ("flash_backup", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
             match unsafe { flash(&mut ec, &path, SpiTarget::Backup) } {
+                Ok(()) => (),
+                Err(err) => {
+                    eprintln!("failed to flash '{}': {:X?}", path, err);
+                    process::exit(1);
+                },
+            }
+        },
+        ("flash_mirror", Some(sub_m)) => {
+            let path = sub_m.value_of("path").unwrap();
+            match unsafe { flash_mirror(&mut ec, &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);

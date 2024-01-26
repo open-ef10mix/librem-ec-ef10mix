@@ -54,6 +54,8 @@ const CMD_SPI_FLAG_DISABLE: u8 = 1 << 1;
 const CMD_SPI_FLAG_SCRATCH: u8 = 1 << 2;
 const CMD_SPI_FLAG_BACKUP: u8 = 1 << 3;
 
+const CMD_RESET_MIRROR: u8 = 1 << 0;
+
 /// Run EC commands using a provided access method
 pub struct Ec<A: Access> {
     access: A,
@@ -176,8 +178,17 @@ impl<A: Access> Ec<A> {
     }
 
     /// Reset EC. Will also power off computer.
-    pub unsafe fn reset(&mut self) -> Result<(), Error> {
-        self.command(Cmd::Reset, &mut [])
+    /// The mirror flag is forwarded to the EC.  ECs with both e-flash and SPI
+    /// backup trigger a hardware mirror from backup to e-flash when this is
+    /// set.
+    pub unsafe fn reset(&mut self, mirror: bool) -> Result<(), Error> {
+        let mut data = [
+            0
+        ];
+        if mirror {
+            data[0] |= CMD_RESET_MIRROR
+        }
+        self.command(Cmd::Reset, &mut data)
     }
 
     /// Read fan duty cycle by fan index
