@@ -3,4 +3,6 @@
 
 set -e
 cargo build --release --manifest-path tool/Cargo.toml
-sudo tool/target/release/system76_ectool "$@"
+if [ "$#" -gt 0 ]; then
+    sudo tool/target/release/purism_ectool "$@"
+fi
