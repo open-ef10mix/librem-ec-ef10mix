@@ -19,16 +19,16 @@
 
 // Bit 5: 0 == enable FSPI interface and compare e-flash to SPI at startup
 //
-// Define SIGNATURE_MIRROR_CHECK_KB to a value 1-128 to control the amount of flash
+// Define SIGNATURE_MIRROR_CHECK_KB to a value 2-128 to control the amount of flash
 // checked at startup.  0 or undefined disables hardware mirror.
 //
 // If the configured range differs, SPI is mirrored to e-flash before execution
 // begins.
 #if defined(SIGNATURE_MIRROR_CHECK_KB) && (SIGNATURE_MIRROR_CHECK_KB) > 0
 #define S8B5 0
-// The 14th byte specifies the bits 16:10 of check end address.  I think bits
-// 9:0 are always 0x3FF, so specifying 0 checks the first KB from 0x000-0x3FF,
-// etc.
+// The 14th byte specifies the bits 16:10 of check end address.  Bits 9:0 are
+// always 0x3FF, so specifying 1 checks the first 2 KB from 0x000-0x7FF, etc.
+// Value 0 is a special case meaning no mirror, so the minimum mirror size is 2.
 #define SIG_14TH ((SIGNATURE_MIRROR_CHECK_KB)-1)
 #else
 #define S8B5 1

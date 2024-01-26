@@ -71,6 +71,12 @@ enum CommandSpiFlag {
     CMD_SPI_FLAG_BACKUP = (1 << 3),
 };
 
+enum CommandResetFlag {
+    // Reset and trigger a mirror from backup flash to e-flash.  Only relevant
+    // for devices with mirroring (SIGNATURE_MIRROR_CHECK_KB)
+    CMD_RESET_MIRROR = (1 << 0),
+};
+
 #define CMD_LED_INDEX_ALL 0xFF
 
 #endif // _COMMON_COMMAND_H
