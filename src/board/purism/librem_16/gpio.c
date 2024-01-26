@@ -12,6 +12,7 @@ struct Gpio __code EC_RSMRST_N =        GPIO(H, 0);
 // TODO: M.2 socket is also connected to this, probably can work as open-drain
 // (either can light LED), is that OK?
 struct Gpio __code LED_AIRPLANE =       GPIO(H, 3);   // Open-drain
+struct Gpio __code LID_SW_N =           GPIO(F, 1);
 struct Gpio __code LED_BAT_FULL_N =     GPIO(G, 6);
 struct Gpio __code LED_BAT_CHG_N =      GPIO(A, 6);
 struct Gpio __code LED_BAT_WARN_N =     GPIO(C, 6);
