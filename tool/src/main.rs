@@ -197,6 +197,7 @@ unsafe fn flash_reset(ec: &mut Ec<Box<dyn Access>>, mirror: bool) -> Result<(), 
     eprintln!("Sync");
     let _ = process::Command::new("sync").status();
 
+    eprintln!("Resetting...");
     ec.reset(mirror)
 }
 
