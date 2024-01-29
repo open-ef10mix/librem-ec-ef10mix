@@ -349,7 +349,7 @@ static enum Result cmd_reset(void) {
 #if defined(SIGNATURE_MIRROR_CHECK_KB) && (SIGNATURE_MIRROR_CHECK_KB) > 0
     if (smfi_cmd[SMFI_CMD_DATA] & CMD_RESET_MIRROR) {
         // Mirror full 128 KB from SPI to e-flash on next reset
-        FLHCTRL3 = 0x48;
+        FLHCTRL3 = 0x18;
     }
 #endif
 
