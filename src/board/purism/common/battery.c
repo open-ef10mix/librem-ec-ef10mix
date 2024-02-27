@@ -127,6 +127,12 @@ static int battery_charger_configure(void) {
 }
 
 // set up defaults
+uint16_t battery_design_capacity = 0;
+uint16_t battery_design_voltage = 0;
+uint16_t battery_charge_voltage = 0;
+uint16_t battery_charge_max_current = 0;
+uint16_t battery_min_voltage = 0;
+uint16_t battery_manufacturing_date = 0;
 uint16_t battery_temp = 0;
 uint16_t battery_voltage = 0;
 uint16_t battery_current = 0;
@@ -134,14 +140,8 @@ uint16_t battery_charge = 100; // assume 100% for a start
 uint16_t battery_remaining_capacity = 0;
 uint16_t battery_full_capacity = 0;
 uint16_t battery_status = 0;
-uint16_t battery_design_capacity = 0;
-uint16_t battery_design_voltage = 0;
 uint16_t battery_cycle_count = 0;
-uint16_t battery_manufacturing_date = 0;
-uint16_t battery_charge_voltage = 0;
 uint16_t battery_charge_current = 0;
-uint16_t battery_charge_max_current = 0;
-uint16_t battery_min_voltage = 0;
 
 uint16_t charger_input_current = 0x00;
 uint16_t charger_min_system_voltage = 0x1600;

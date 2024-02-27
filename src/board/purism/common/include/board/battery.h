@@ -35,26 +35,45 @@
 #define BATTERY_BAD_SIZE                  (0x0006)
 #define BATTERY_UNKNOWN_ERROR             (0x0007)
 
-extern uint16_t battery_temp;
-extern uint16_t battery_voltage;
-extern uint16_t battery_current;
-extern uint16_t battery_charge;
-extern uint16_t battery_remaining_capacity;
-extern uint16_t battery_full_capacity;
-extern uint16_t battery_status;
-extern uint16_t battery_design_capacity;
-extern uint16_t battery_design_voltage;
-extern uint16_t battery_charge_voltage;
-extern uint16_t battery_charge_current;
-extern uint16_t battery_charge_max_current;
-extern uint16_t battery_min_voltage;
-extern uint16_t battery_cycle_count;
+// Mainboard logic must initialize these in board_init().  These never change.
+// - battery_present indicates whether a battery appears to be connected at all
+//   (using a sense pin on the battery connector).  Initialize this using the
+//   sense pin (even if the battery is not responding).
+// - The BATTERY_INITIALIZED bit of battery_status indicates that we got
+//   charge parameters from the battery.
+//
+// If the battery responds, set everything and then set the BATTERY_INITIALIZED
+// bit.  Otherwise, leave everything at 0 and ensure BATTERY_INITIALIZED is
+// clear.
+extern uint16_t battery_design_capacity;    // mAh
+extern uint16_t battery_design_voltage;     // mV
+extern uint16_t battery_charge_voltage;     // mV
+extern uint16_t battery_charge_max_current; // mA
+extern uint16_t battery_min_voltage;        // mV
 extern uint16_t battery_manufacturing_date;
-
 extern bool battery_present;
 
-extern uint16_t charger_input_current;
-extern uint16_t charger_min_system_voltage;
+// Mainboard logic must initialize these in board_init() (same as above).  If
+// the battery is responsive, update them in board_battery_update_state().
+extern uint16_t battery_temp;               // 1/10 deg C
+extern uint16_t battery_voltage;            // mV
+extern uint16_t battery_current;            // mA
+extern uint16_t battery_charge;             // % (state of charge)
+extern uint16_t battery_remaining_capacity; // mAh
+extern uint16_t battery_full_capacity;      // mAh
+extern uint16_t battery_status;
+extern uint16_t battery_cycle_count;
+
+// The current charger current is updated in battery_event() based on the
+// current state of charge when the battery is charging (see
+// battery_charger_configure().)  If board_init() needs to enable charging, set
+// this value first.
+extern uint16_t battery_charge_current;     // mA
+
+// Mainboard logic must initialize these in board_init() even if no battery is
+// detected.
+extern uint16_t charger_input_current;      // mA
+extern uint16_t charger_min_system_voltage; // mV
 
 uint8_t battery_get_start_threshold(void);
 bool battery_set_start_threshold(uint8_t value);
