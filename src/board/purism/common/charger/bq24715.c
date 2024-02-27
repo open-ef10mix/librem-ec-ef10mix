@@ -9,9 +9,16 @@
 
 #include <charger/bq24715.h>
 
-
-static bool charger_enabled = true; // charger is enable by default at POR
-static int last_current = 0;
+// The BQ24715 initial state at POR is charge enabled, but with current=0 mA.
+static bool charger_enabled = true;
+// The charge current can change while charging is active due to the state of
+// charge ramp.  To do this, set battery_charge_current and call
+// battery_charge_enable() again; it will just update the current.
+//
+// charger_current is the currently-configured charge rate when charge is
+// enabled, or 0 when charge is disabled (though the configured rate is not
+// necessarily cleared in BQ24715).
+static int charger_current = 0;
 
 int battery_charger_disable(void) {
     int res = 0;
@@ -36,7 +43,7 @@ int battery_charger_disable(void) {
     INFO_EVENT(EventInfoChargeDisabled, "CHG disabled\n");
 
     charger_enabled = false;
-    last_current = 0;
+    charger_current = 0;
 
     battery_charger_debug();
 
@@ -48,7 +55,7 @@ int battery_charger_set_charge_current(int current)
     int res;
 
     // Set charge current in mA,
-    if (current == last_current)
+    if (current == charger_current)
         return 0;
 
     // Set charge voltage in mV,
@@ -62,15 +69,15 @@ int battery_charger_set_charge_current(int current)
         goto error;
     } else {
         INFO_EVENT(EventInfoChargeCurrentChanged,
-            "CHG current changed from %dmA to %dmA\n", last_current,
+            "CHG current changed from %dmA to %dmA\n", charger_current,
             current);
-        last_current = current;
+        charger_current = current;
         return 0;
     }
 
 error:
     ERROR_EVENT(EventInfoChargeCurrentChangeFailed,
-        "CHG current change from %dmA to %dmA failed!\n", last_current,
+        "CHG current change from %dmA to %dmA failed!\n", charger_current,
         current);
     return res;
 }
@@ -79,7 +86,7 @@ int battery_charger_enable(void) {
     int res = 0;
 
     if (charger_enabled) {
-        if (battery_charge_current != last_current) {
+        if (battery_charge_current != charger_current) {
             res = battery_charger_set_charge_current(battery_charge_current);
             return res;
         } else
