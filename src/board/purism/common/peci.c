@@ -117,6 +117,58 @@ int peci_wr_pkg_config(uint8_t index, uint16_t param, uint32_t data) {
     }
 }
 
+// Returns positive completion code on success, negative completion code or
+// negative (0x1000 | status register) on PECI hardware error.  data is written
+// if the result is successful.
+int peci_rd_pkg_config(uint8_t index, uint16_t param, uint32_t *data) {
+    // Wait for completion
+    while (HOSTAR & HOBY) {}
+    // Clear status
+    HOSTAR = HOSTAR;
+
+    // Enable PECI, clearing data fifo's, enable AW_FCS
+    HOCTLR = FIFOCLR | PECIHEN | AWFCS_EN;
+    // Set address to default
+    HOTRADDR = 0x30;
+    // Set write length
+    HOWRLR = 5;
+    // Set read length
+    HORDLR = 5;
+    // Set command
+    HOCMDR = 0xA1;
+
+    // Write host ID
+    HOWRDR = 0;
+    // Write index
+    HOWRDR = index;
+    // Write param
+    HOWRDR = (uint8_t)param;
+    HOWRDR = (uint8_t)(param >> 8);
+
+    // Start transaction
+    HOCTLR |= START;
+
+    // Wait for completion
+    while (HOSTAR & HOBY) {}
+
+    int status = (int)HOSTAR;
+    if (!(status & FINISH)) {
+        return -(0x1000 | status);
+    }
+
+    int cc = (int)HORDDR;
+    if (cc & 0x80) {
+        return -cc;
+    }
+
+    // Completion code indicates success, return the data
+    *data = (uint32_t)HORDDR;
+    *data |= ((uint32_t)HORDDR << 8);
+    *data |= ((uint32_t)HORDDR << 16);
+    *data |= ((uint32_t)HORDDR << 24);
+    return cc;
+}
+
 #define PECI_INDEX_POWER_LIMITS_PL1             0x1A
 #define PECI_PARAMS_POWER_LIMITS_PL1            0x0000
 #define PECI_PL1_CONTROL_TIME_WINDOWS           ((uint32_t)0xDC) /* 28 seconds */
@@ -137,7 +189,10 @@ int peci_wr_pkg_config(uint8_t index, uint16_t param, uint32_t data) {
 
 #define PECI_INDEX_POWER_LIMITS_PL4             0x3C
 #define PECI_PARAMS_POWER_LIMITS_PL4            0x0000
+// Power limit from value in watts, for default power unit of 3
 #define PECI_PL4_POWER_LIMIT(x)                 (x << 3)
+// Watts from power limit, for default power unit of 3
+#define PECI_PL4_POWER_LIMIT_WATTS(x)           ((x & 0x3FFF) >> 3)
 
 int peci_update_PL1(int watt)
 {
@@ -204,6 +259,25 @@ int peci_update_PL4(int watt)
 
         rv = peci_wr_pkg_config(PECI_INDEX_POWER_LIMITS_PL4, PECI_PARAMS_POWER_LIMITS_PL4,
                 data);
+
+        return rv;
+}
+
+int peci_read_PL4(uint16_t *watt)
+{
+        int rv;
+        uint32_t data;
+
+        if (power_state != POWER_STATE_S0) {
+            ERROR("Can't read PL4 when not in S0\n");
+            return -1;
+        }
+
+        rv = peci_rd_pkg_config(PECI_INDEX_POWER_LIMITS_PL4, PECI_PARAMS_POWER_LIMITS_PL4,
+                &data);
+
+        if (rv >= 0)
+            *watt = PECI_PL4_POWER_LIMIT_WATTS(data);
 
         return rv;
 }

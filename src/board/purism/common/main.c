@@ -129,6 +129,8 @@ void main(void) {
                 // Updates fan status and temps
                 peci_event();
 
+                power_1s_event();
+
                 // Update LED blinking.  Do this before battery_event() - if we
                 // enter a blinking state now, it sets the initial state and we
                 // don't want to 'blink' to the next state immediately.

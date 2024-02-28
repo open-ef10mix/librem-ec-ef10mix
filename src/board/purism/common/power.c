@@ -28,6 +28,12 @@ extern uint8_t main_cycle;
 
 enum PowerState power_state = POWER_STATE_DEFAULT;
 
+// Last PL4 setting we sent, in watts.  It is updated after the CPU responds
+// successfully, so this should always match the CPU's PL4 setting.  The CPU
+// does not retain this setting in any sleep state, so power_event() resets it
+// to 0 if we are not in S0.
+uint8_t last_pl4_watts = 0;
+
 enum PowerState calculate_power_state(void) {
 
     if (get_slp_s3_n()) {
@@ -159,15 +165,14 @@ static void power_off_s0(void) {
 static void power_peci_limit(void) {
     bool ac;
     uint8_t watts;
-    static uint8_t last_watts = 0;
     int res;
 
-    // If not in S0, forget last_watts, because the SoC
+    // If not in S0, forget last_pl4_watts, because the SoC
     // does not retain PL4 in any sleep state.
     if (power_state != POWER_STATE_S0) {
-        if (last_watts) {
-            DEBUG("Not in S0, forget last PL4 of %d W\n", last_watts);
-            last_watts = 0;
+        if (last_pl4_watts) {
+            DEBUG("Not in S0, forget last PL4 of %d W\n", last_pl4_watts);
+            last_pl4_watts = 0;
         }
         return;
     }
@@ -186,17 +191,51 @@ static void power_peci_limit(void) {
         }
     }
 
-    if (watts == last_watts) {
+    if (watts == last_pl4_watts) {
         return;
     }
     res = peci_update_PL4(watts);
-    if (res < 0) {
+    if (res == -0x80 || res == -0x81) {
+        // This happens normally sometimes, the CPU cannot always accept a PECI
+        // command.  We will try again, this only indicates a problem if it
+        // happens constantly.
+        DEBUG("power_peci_limit retry later: 0x%02X\n", -res);
+    } else if (res < 0) {
         ERROR("power_peci_limit failed: 0x%02X\n", -res);
     } else if (res != 0x40) {
         ERROR("power_peci_limit unknown response: 0x%02X\n", res);
     } else {
-        last_watts = watts;
+        last_pl4_watts = watts;
         DEBUG("PL4 set to %d W\n", watts);
+    }
+}
+
+// Check that the CPU's PL4 has the value we expect.  This should never fail,
+// but since PL4 is critical for system stability, some resiliency is warranted.
+// This is performed every 1 second, so a failure could mean that we run with an
+// incorrect PL4 for 1 second (or longer if the CPU can't accept a PECI request
+// right now).  However, correcting it after few seconds is much better than
+// running with an incorrect PL4 indefinitely.
+static void power_check_pl4() {
+    if (power_state != POWER_STATE_S0 || last_pl4_watts == 0)
+        return; // Not in S0 or don't have a last PL4 setting yet
+
+    uint16_t watts;
+    int res;
+
+    res = peci_read_PL4(&watts);
+    if (res == -0x80 || res == -0x81) {
+        // Don't trace these when checking PL4, they're retriable
+    } else if (res < 0) {
+        ERROR("power_check_pl4 failed: 0x%02X\n", -res);
+    } else if (res != 0x40) {
+        ERROR("power_check_pl4 unknown response: 0x%02X\n", res);
+    } else if (last_pl4_watts != watts) {
+        ERROR("power_check_pl4: Expected CPU PL4 of %u W but got %u W\n",
+            last_pl4_watts, watts);
+        // Try to set PL4 again by forgetting last_pl4_watts.  The next
+        // loop will send it again.
+        last_pl4_watts = 0;
     }
 }
 
@@ -459,4 +498,8 @@ void power_event(void) {
         gpio_set(&XLP_OUT, 0);
 #endif // HAVE_XLP_OUT
     }
+}
+
+void power_1s_event(void) {
+    power_check_pl4();
 }
