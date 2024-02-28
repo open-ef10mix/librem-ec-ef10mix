@@ -27,14 +27,14 @@ static void pmc_sci_interrupt(void) {
     // Start SCI interrupt
     vw_set(&VW_SCI_N, VWS_LOW);
 
-    // Delay T_HOLD (value assumed)
-    delay_us(65);
+    // Must be asserted for 100 us - 600 series PCH datasheet, vol 1,
+    // sect 23.1.4 (table 51 note 9)
+    delay_us(100);
 
     // Stop SCI interrupt
     vw_set(&VW_SCI_N, VWS_HIGH);
 
-    // Delay T_HOLD (value assumed)
-    delay_us(65);
+    delay_us(100);
 #else // EC_ESPI
     // Start SCI interrupt
     gpio_set(&SCI_N, false);
