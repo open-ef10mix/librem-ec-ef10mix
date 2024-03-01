@@ -84,6 +84,8 @@ void init(void) {
 
     //TODO: INTC
 
+    INFO("\n\nPurism EC board '%s', version '%s'\n", board(), version());
+
     // Must happen last
     board_init();
 }
@@ -91,13 +93,9 @@ void init(void) {
 void main(void) {
     init();
 
-    INFO("\n");
-
 #if GPIO_DEBUG
     gpio_debug();
 #endif
-
-    INFO("Purism EC board '%s', version '%s'\n", board(), version());
 
     uint32_t last_time = 0;
     for(main_cycle = 0; ; main_cycle++) {
