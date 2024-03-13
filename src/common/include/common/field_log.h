@@ -30,17 +30,20 @@ enum Event {
     EventInfoPowerButtonSpurious,   // Spurious power button press/release, ignored
     EventInfoPowerButtonPress,      // Power button press (not spurious)
     EventInfoPowerButtonRelease,    // Power button release
-    EventInfoPowerOnDS5,            // Power on/off power planes
+    EventInfoPowerOnDs5,            // Power on/off power planes
     EventInfoPowerOnS5,
     EventInfoPowerOffS5,
     EventInfoPowerOnS0,
     EventInfoPowerOffS0,
-    EventInfoACPlugged,
-    EventInfoACUnplugged,
+    EventInfoAcPlugged,
+    EventInfoAcUnplugged,
     EventInfoPowerGoodAsserted,     // System power good is asserted (required to enter S0)
     EventInfoPowerGoodDeasserted,   // System power good is deasserted (forces leaving S0)
     EventInfoPltrstNAsserted,       // PLT_RST# is asserted
     EventInfoPltrstNDeasserted,     // PLT_RST# is deasserted
+    EventInfoPowerOffToDs5Delay,    // Reached S5, will power off to DS5 after a few seconds
+    EventInfoPowerOffToDs5Now,      // Delay elapsed, power off to DS5 now
+    EventInfoPowerOffToDs5Cancel,   // Returned to S3/S0, cancel power off to DS5
     EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
     EventInfoChargeDisabled,        // Battery charge is disabled
     EventInfoChargeCurrentChange,   // Battery charge current changes while enabled

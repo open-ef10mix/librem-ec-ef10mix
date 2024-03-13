@@ -92,7 +92,7 @@ void update_power_state(void) {
 
 // Enable deep sleep well power
 static void power_on_ds5(void) {
-    DEBUG("%02X: power_on_ds5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOnDs5, "%02X: power_on_ds5\n", main_cycle);
 
     board_power_on_ds5();
 
@@ -101,7 +101,7 @@ static void power_on_ds5(void) {
 
 // Enable S5 power
 static void power_on_s5(void) {
-    DEBUG("%02X: power_on_s5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOnS5, "%02X: power_on_s5\n", main_cycle);
 
     board_power_on_s5();
 
@@ -109,7 +109,7 @@ static void power_on_s5(void) {
 }
 
 static void power_off_s5(void) {
-    DEBUG("%02X: power_off_s5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOffS5, "%02X: power_off_s5\n", main_cycle);
 
     GPIO_SET_DEBUG(EC_MUTE_N, false);
 #if HAVE_POWER_TP_ON
@@ -128,6 +128,7 @@ static void power_off_s5(void) {
 }
 
 static void power_on_s0(void) {
+    INFO_EVENT(EventInfoPowerOnS0, "%02X: power_on_s0\n", main_cycle);
     board_power_on_s0();
 
     // Power on touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
@@ -146,6 +147,7 @@ static void power_on_s0(void) {
 }
 
 static void power_off_s0(void) {
+    INFO_EVENT(EventInfoPowerOffS0, "%02X: power_off_s0\n", main_cycle);
     board_power_off_s0();
 
     // Power down touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
@@ -276,9 +278,9 @@ void power_event(void) {
     if (ac_new != ac_last) {
         DEBUG("Power adapter ");
         if (ac_new) {
-            DEBUG("unplugged\n");
+            INFO_EVENT(EventInfoAcUnplugged, "unplugged\n");
         } else {
-            DEBUG("plugged in\n");
+            INFO_EVENT(EventInfoAcPlugged, "plugged in\n");
         }
 
         // Reset main loop cycle to force reading PECI and battery
@@ -309,7 +311,8 @@ void power_event(void) {
         for (int i = 0; i < 10/*100*/; i++) {
             delay_ms(1);
             if (gpio_get(&PWR_SW_N) != ps_new) {
-                DEBUG("%02X: Spurious press\n", main_cycle);
+                INFO_EVENT(EventInfoPowerButtonSpurious,
+                    "%02X: Spurious press\n", main_cycle);
                 ps_new = ps_last;
                 break;
             } else if (power_button_disabled()) {
@@ -320,7 +323,8 @@ void power_event(void) {
         }
 
         if (ps_new != ps_last) {
-            DEBUG("%02X: Power switch press\n", main_cycle);
+            INFO_EVENT(EventInfoPowerButtonPress, "%02X: Power switch press\n",
+                main_cycle);
 
             // Enable S5 power if necessary, before sending PWR_BTN
             update_power_state();
@@ -331,11 +335,10 @@ void power_event(void) {
             }
         }
     }
-    #if LEVEL >= LEVEL_DEBUG
-        else if (ps_new && !ps_last) {
-            DEBUG("%02X: Power switch release\n", main_cycle);
-        }
-    #endif
+    else if (ps_new && !ps_last) {
+        INFO_EVENT(EventInfoPowerButtonRelease, "%02X: Power switch release\n",
+            main_cycle);
+    }
     if (ps_last != ps_new) {
         // Send power signal to PCH
         //gpio_set(&PWR_BTN_N, ps_new);
@@ -364,7 +367,8 @@ void power_event(void) {
 
     // If system power is good, has changed
     if (pg_new && !pg_last) {
-        DEBUG("%02X: ALL_SYS_PWRGD asserted\n", main_cycle);
+        INFO_EVENT(EventInfoPowerGoodAsserted,
+            "%02X: ALL_SYS_PWRGD asserted\n", main_cycle);
 
         power_on_s0();
 
@@ -372,7 +376,8 @@ void power_event(void) {
         delay_ms(200);
         power_peci_limit();
     } else if(!pg_new && pg_last) {
-        DEBUG("%02X: ALL_SYS_PWRGD de-asserted\n", main_cycle);
+        INFO_EVENT(EventInfoPowerGoodDeasserted,
+            "%02X: ALL_SYS_PWRGD de-asserted\n", main_cycle);
 
         power_off_s0();
     }
@@ -380,13 +385,12 @@ void power_event(void) {
 
     static bool rst_last = false;
     bool rst_new = get_pltrst_n();
-    #if LEVEL >= LEVEL_DEBUG
-        if (!rst_new && rst_last) {
-            DEBUG("%02X: PLT_RST# asserted\n", main_cycle);
-        } else
-    #endif
-    if(rst_new && !rst_last) {
-        DEBUG("%02X: PLT_RST# de-asserted\n", main_cycle);
+    if (!rst_new && rst_last) {
+        INFO_EVENT(EventInfoPltrstNAsserted, "%02X: PLT_RST# asserted\n",
+            main_cycle);
+    } else if(rst_new && !rst_last) {
+        INFO_EVENT(EventInfoPltrstNDeasserted, "%02X: PLT_RST# de-asserted\n",
+            main_cycle);
 #if EC_ESPI
         espi_reset();
 #else // EC_ESPI
@@ -440,14 +444,17 @@ void power_event(void) {
     if (power_state == POWER_STATE_S5) {
         if (power_off_s5_start_time == 0) {
             power_off_s5_start_time = now ? now : 1;    // In case 'now' is 0
-            DEBUG("Power off to DS5 in 7 sec\n");
+            INFO_EVENT(EventInfoPowerOffToDs5Delay,
+                "Power off to DS5 in 7 sec\n");
         } else if (now - power_off_s5_start_time >= 7000) {
-            DEBUG("Power off to DS5 now\n");
+            INFO_EVENT(EventInfoPowerOffToDs5Now,
+                "Power off to DS5 now\n");
             power_off_s5();
             power_off_s5_start_time = 0;
         }
     } else if (power_off_s5_start_time != 0) {
-        DEBUG("Cancel power off to DS5 after %d ms\n",
+        INFO_EVENT(EventInfoPowerOffToDs5Cancel,
+            "Cancel power off to DS5 after %d ms\n",
             now - power_off_s5_start_time);
         power_off_s5_start_time = 0;
     }
@@ -493,6 +500,7 @@ void power_event(void) {
         leds_set_power_state(PowerLedOff);
 
         if (power_state == POWER_STATE_DS5) {
+            INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
             field_log_shutdown();
             GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX
         }

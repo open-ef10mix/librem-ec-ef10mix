@@ -33,7 +33,7 @@ int battery_charger_disable(void) {
         return res;
     }
 
-    DEBUG("CHG disabled\n");
+    INFO_EVENT(EventInfoChargeDisabled, "CHG disabled\n");
 
     charger_enabled = false;
     last_current = 0;
@@ -71,6 +71,9 @@ int battery_charger_enable(void) {
 
     if (charger_enabled) {
         if (battery_charge_current != last_current) {
+            INFO_EVENT(EventInfoChargeCurrentChange,
+                "CHG current change from %dmA to %dmA\n", last_current,
+                battery_charge_current);
             res = battery_charger_set_charge_current(battery_charge_current);
             return res;
         } else
@@ -113,7 +116,7 @@ int battery_charger_enable(void) {
         SBC_AUDIO_FREQ_LIM
     );
 
-    DEBUG("CHG enabled\n");
+    INFO_EVENT(EventInfoChargeEnabled, "CHG enabled\n");
     charger_enabled = true;
     battery_charger_debug();
 
