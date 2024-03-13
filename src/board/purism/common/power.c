@@ -17,6 +17,7 @@
 #include <board/pmc.h>
 #include <board/pnp.h>
 #include <common/debug.h>
+#include <common/field_log.h>
 #include <ec/pwm.h>
 
 #include <ec/espi.h>
@@ -491,8 +492,10 @@ void power_event(void) {
         // CPU off and AC adapter unplugged
         leds_set_power_state(PowerLedOff);
 
-        if (power_state == POWER_STATE_DS5)
+        if (power_state == POWER_STATE_DS5) {
+            field_log_shutdown();
             GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX
+        }
 #if HAVE_XLP_OUT
         // Power off VDD3 if system should be off
         gpio_set(&XLP_OUT, 0);

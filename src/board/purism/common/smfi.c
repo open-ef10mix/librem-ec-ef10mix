@@ -26,6 +26,7 @@
 #include <board/pwm.h>
 #include <board/smfi.h>
 #include <common/command.h>
+#include <common/field_log.h>
 #include <common/macro.h>
 #include <common/version.h>
 #include <common/debug.h>
@@ -248,6 +249,12 @@ static enum Result cmd_matrix_get(void) {
     return RES_OK;
 }
 
+static enum Result cmd_field_log_get(void) {
+    bool current = smfi_cmd[SMFI_CMD_DATA] ? true : false;
+    field_log_copy(current, &smfi_cmd[SMFI_CMD_DATA]);
+    return RES_OK;
+}
+
 #endif // !defined(__SCRATCH__)
 
 #if defined(__SCRATCH__)
@@ -293,6 +300,11 @@ static enum Result cmd_spi(void) {
     return cmd_spi_scratch();
 #else // defined(__SCRATCH__)
     if (smfi_cmd[SMFI_CMD_DATA] & CMD_SPI_FLAG_SCRATCH) {
+        // The scratch ROM will reset the EC to exit.  Indicate a clean shutdown
+        // in the field log before entering scratch.
+        INFO_EVENT(EventInfoEnterScratch, "Entering scratch ROM\n");
+        field_log_shutdown();
+
         scratch_trampoline();
     }
 
@@ -382,6 +394,9 @@ void smfi_event(void) {
                 break;
             case CMD_MATRIX_GET:
                 smfi_cmd[SMFI_CMD_RES] = cmd_matrix_get();
+                break;
+            case CMD_FIELD_LOG_GET:
+                smfi_cmd[SMFI_CMD_RES] = cmd_field_log_get();
                 break;
 #endif // !defined(__SCRATCH__)
             case CMD_SPI:

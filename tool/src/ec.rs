@@ -35,6 +35,7 @@ enum Cmd {
     LedSetMode = 16,
     MatrixGet = 17,
     LedSave = 18,
+    FieldLogGet = 19,
 }
 
 const CMD_SPI_FLAG_READ: u8 = 1 << 0;
@@ -279,6 +280,11 @@ impl<A: Access> Ec<A> {
 
     pub unsafe fn matrix_get(&mut self, matrix: &mut [u8]) -> Result<(), Error> {
         self.command(Cmd::MatrixGet, matrix)
+    }
+
+    pub unsafe fn field_log_get(&mut self, current: bool, field_log: &mut [u8]) -> Result<(), Error> {
+        field_log[0] = if current { 1 } else { 0 };
+        self.command(Cmd::FieldLogGet, field_log)
     }
 
     pub fn into_dyn(self) -> Ec<Box<dyn Access>>

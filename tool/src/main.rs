@@ -251,6 +251,24 @@ unsafe fn matrix(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
     Ok(())
 }
 
+unsafe fn field_log(ec: &mut Ec<Box<dyn Access>>, current: bool) -> Result<(), Error> {
+    let mut field_log = vec![0; 64];
+    ec.field_log_get(current, &mut field_log)?;
+
+    println!("raw:");
+    let mut line_bytes = 0;
+    for b in field_log {
+        print!(" {:02X?}", b);
+        line_bytes += 1;
+        if line_bytes == 16 {
+            println!();
+            line_bytes = 0;
+        }
+    }
+
+    Ok(())
+}
+
 unsafe fn print(ec: &mut Ec<Box<dyn Access>>, message: &[u8]) -> Result<(), Error> {
     ec.print(message)?;
 
@@ -373,6 +391,9 @@ fn main() {
         )
         .subcommand(SubCommand::with_name("led_save"))
         .subcommand(SubCommand::with_name("matrix"))
+        .subcommand(SubCommand::with_name("field_log")
+            .arg(Arg::with_name("current"))
+        )
         .subcommand(SubCommand::with_name("print")
             .arg(Arg::with_name("message")
                 .required(true)
@@ -583,6 +604,13 @@ fn main() {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read matrix: {:X?}", err);
+                process::exit(1);
+            },
+        },
+        ("field_log", Some(_sub_m)) => match unsafe { field_log(&mut ec, _sub_m.is_present("current")) } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to read field log: {:X?}", err);
                 process::exit(1);
             },
         },

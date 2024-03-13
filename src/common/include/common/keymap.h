@@ -87,6 +87,8 @@ uint16_t keymap_translate(uint16_t key);
 #define K_KBD_TOGGLE (KT_SCI_EXTRA | SCI_EXTRA_KBD_TOGGLE)
 #define SCI_EXTRA_FAN_TOGGLE (0xF2)
 #define K_FAN_TOGGLE (KT_SCI_EXTRA | SCI_EXTRA_FAN_TOGGLE)
+#define SCI_EXTRA_LOG_FAILURE (0xF3)
+#define K_LOG_FAILURE (KT_SCI_EXTRA | SCI_EXTRA_LOG_FAILURE)
 
 // See http://www.techtoys.com.hk/Downloads/Download/Microchip/PS2_driver/ScanCode.pdf
 

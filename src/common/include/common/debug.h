@@ -3,6 +3,9 @@
 #ifndef _COMMON_DEBUG_H
 #define _COMMON_DEBUG_H
 
+#ifndef __SCRATCH__
+    #include <common/field_log.h>
+#endif
 #include <stdio.h>
 #include <stdint.h>
 
@@ -18,34 +21,63 @@
     #define LEVEL LEVEL_INFO
 #endif
 
+#ifndef __SCRATCH__
+    // Silent implementation - when level is not high enough, the trace doesn't
+    // occur.  The field log event/location still occur, as that doesn't depend on
+    // the debug tracing level.
+    #define DEBUG_SILENT_IMPL() field_log_location(FILE_DBG_ID, __LINE__)
+    #define DEBUG_SILENT_IMPL_EVENT(event) field_log_event(event, FILE_DBG_ID, __LINE__)
+#else
+    // Field log support isn't included in the scratch ROM, instead we shut down
+    // the field log before entering scratch.  Stub these.
+    #define DEBUG_SILENT_IMPL()
+    #define DEBUG_SILENT_IMPL_EVENT(event)
+#endif
+
+// Output implementation - when level is high enough, the trace is written too.
+#define DEBUG_OUTPUT_IMPL(...) do { DEBUG_SILENT_IMPL(); printf(__VA_ARGS__); } while(0)
+#define DEBUG_OUTPUT_IMPL_EVENT(event, ...) do { DEBUG_SILENT_IMPL_EVENT(event); printf(__VA_ARGS__); } while (0)
+
 #if LEVEL >= LEVEL_TRACE
+    // Trace level statements don't log locations to the field log, they only
+    // go to the console when enabled (tracking a location deep in the
+    // implementation of some protocol is usually less informative than the
+    // call site, etc.).
     #define TRACE(...) printf(__VA_ARGS__)
 #else
     #define TRACE(...)
 #endif
 
 #if LEVEL >= LEVEL_DEBUG
-    #define DEBUG(...) printf(__VA_ARGS__)
+    #define DEBUG(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
 #else
-    #define DEBUG(...)
+    #define DEBUG(...) DEBUG_SILENT_IMPL()
 #endif
 
 #if LEVEL >= LEVEL_INFO
-    #define INFO(...) printf(__VA_ARGS__)
+    #define INFO(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    // At 'info' level or below, the event can appear in the field debug log
+    // by including an event ID (enum Event value, see field_log.h).
+    #define INFO_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define INFO(...)
+    #define INFO(...) DEBUG_SILENT_IMPL()
+    #define INFO_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 #if LEVEL >= LEVEL_WARN
-    #define WARN(...) printf(__VA_ARGS__)
+    #define WARN(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    #define WARN_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define WARN(...)
+    #define WARN(...) DEBUG_SILENT_IMPL()
+    #define WARN_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 #if LEVEL >= LEVEL_ERROR
-    #define ERROR(...) printf(__VA_ARGS__)
+    #define ERROR(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    #define ERROR_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define ERROR(...)
+    #define ERROR(...) DEBUG_SILENT_IMPL()
+    #define ERROR_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 // Dump a range of xdata at DEBUG level.  'end' is exclusive.
