@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <common/debug.h>
+#include <ec/gpio.h>
 
 const char *true_str = "true";
 const char *false_str = "false";
@@ -31,4 +32,30 @@ void debug_hexdump_xdata(const uint8_t __xdata *start,
         while(start < end && ((uint16_t)start & 0x0F));
         DEBUG("\n");
     }
+}
+
+bool has_gpio_assertion_changed(const char __code *trace_name,
+    const struct Gpio __code *gpio, bool __xdata *last_state, bool sense,
+    uint8_t assert_event, uint8_t deassert_event)
+{
+    return has_assertion_changed(trace_name, gpio_get(gpio), last_state, sense,
+        assert_event, deassert_event);
+}
+
+extern uint8_t main_cycle;
+
+bool has_assertion_changed(const char __code *trace_name, bool input,
+    bool __xdata *last_state, bool sense, uint8_t assert_event,
+    uint8_t deassert_event)
+{
+    if (input == *last_state)
+        return false;
+
+    INFO("%02X: %s ", main_cycle, trace_name);
+    if (input == sense)
+        INFO_EVENT(assert_event, "asserted\n");
+    else
+        INFO_EVENT(deassert_event, "deasserted\n");
+    *last_state = input;
+    return true;
 }

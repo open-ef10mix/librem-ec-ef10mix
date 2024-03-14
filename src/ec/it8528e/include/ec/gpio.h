@@ -20,7 +20,7 @@ struct Gpio {
     .value = (1 << NUMBER), \
 }
 
-bool gpio_get(struct Gpio * gpio);
+bool gpio_get(const struct Gpio * gpio);
 void gpio_set(struct Gpio * gpio, bool value);
 
 volatile uint8_t __xdata __at(0x1600) GCR;

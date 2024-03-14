@@ -99,4 +99,36 @@ extern const char *gpio_set_debug_format;
     gpio_set(&G, V); \
 }
 
+struct Gpio;
+
+// Check if a GPIO assertion has changed, and trace changes.
+// Parameters:
+// * trace_name: Name used to trace assertion changes (name of the GPIO signal)
+// * gpio: Input GPIO checked for the current assertion state
+// * last_state: Holds the last state of the GPIO (to detect changes) and is
+//   updated when it changes.  Typically this has static storage duration (file
+//   scope static, or function local static).
+// * sense: Whether the assertion is active-high or active-low (default
+//   active-high).  Impacts the tracing, the last_state still reflects the GPIO
+//   input level.
+// * assert_event: Field log event when asserted
+// * deassert_event: Field log event when deasserted
+//
+// The return value indicates whether the assertion has changed.  If it has,
+// check the new value of last_state to see the current state, and take any
+// needed actions.
+bool has_gpio_assertion_changed(const char __code *trace_name,
+    const struct Gpio __code *gpio, bool __xdata *last_state, bool sense,
+    uint8_t assert_event, uint8_t deassert_event);
+
+// Check if an assertion has changed.  The assertion input is given directly
+// (bool) instead of checking a GPIO.  Use this if the assertion doesn't come
+// from a GPIO (rare) or if there is particular time sensitivity checking
+// several GPIOs (also rare, e.g. we must read all GPIOs quickly then trace
+// later).
+bool has_assertion_changed(const char __code *trace_name, bool input,
+    bool __xdata *last_state, bool sense, uint8_t assert_event,
+    uint8_t deassert_event);
+
+
 #endif // _COMMON_DEBUG_H
