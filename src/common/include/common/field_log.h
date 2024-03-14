@@ -56,8 +56,11 @@ enum Event {
     EventInfoPowerOffToDs5Now,      // Delay elapsed, power off to DS5 now
     EventInfoPowerOffToDs5Cancel,   // Returned to S3/S0, cancel power off to DS5
     EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
+    EventInfoChargeEnableFailed,    // Failed to enable battery charge
     EventInfoChargeDisabled,        // Battery charge is disabled
-    EventInfoChargeCurrentChange,   // Battery charge current changes while enabled
+    EventInfoChargeDisableFailed,   // Failed to disable battery charge
+    EventInfoChargeCurrentChanged,  // Battery charge current changes while enabled
+    EventInfoChargeCurrentChangeFailed, // Failed to change charge current
     EventInfoShutdown,              // The EC is shutting down normally
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
     EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
