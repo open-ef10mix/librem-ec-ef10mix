@@ -382,6 +382,17 @@ void power_event(void) {
             delay_ms(200);
             power_peci_limit();
         } else {
+            // If the power button is held, and we have left S0, assume this is
+            // a force-off and capture a failure log.  This is a bit imprecise,
+            // but it is pretty close.  For example, if the OS is shutting down
+            // normally, and the OS starts pressing power just as it's shutting
+            // off, we'd still trigger this failure.  But for diagnostic
+            // purposes, it's close enough.
+            if (!ps_new) {
+                ERROR_EVENT(EventFailureForceOff,
+                    "Power button pressed, appears to be a forced S5 transition\n");
+                field_log_failure();
+            }
             power_off_s0();
         }
     }
