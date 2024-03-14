@@ -51,10 +51,16 @@ enum Event {
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
     EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
     EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
+    EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
+    EventInfoPeciPl4Set,            // PL4 set successfully
 
     // Warnings (likely indicative of a problem)
-    EventWarningPeciPl4Error = 128, // Non-retriable error occurs while setting PL4
-    EventWarningPeciPl4Incorrect,   // PL4 had the wrong value during a check
+    EventWarningPeciPl4Error = 0x80, // Could not set PL4 due to non-retriable error
+    EventWarningPeciPl4Unknown,     // Unknown result when setting PL4
+    EventWarningPeciPl4CheckUnset,  // PL4 isn't set yet while in S0 during PL4 check
+    EventWarningPeciPl4CheckError,  // Error when checking PL4
+    EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
+    EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
 
     // Failures
     // Force off with power button.  This detection is a little imprecise,

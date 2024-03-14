@@ -202,14 +202,17 @@ static void power_peci_limit(void) {
         // This happens normally sometimes, the CPU cannot always accept a PECI
         // command.  We will try again, this only indicates a problem if it
         // happens constantly.
-        DEBUG("power_peci_limit retry later: 0x%02X\n", -res);
+        INFO_EVENT(EventInfoPeciPl4Retry,
+            "power_peci_limit retry later: 0x%02X\n", -res);
     } else if (res < 0) {
-        ERROR("power_peci_limit failed: 0x%02X\n", -res);
+        ERROR_EVENT(EventWarningPeciPl4Error,
+            "power_peci_limit failed: 0x%02X\n", -res);
     } else if (res != 0x40) {
-        ERROR("power_peci_limit unknown response: 0x%02X\n", res);
+        ERROR_EVENT(EventWarningPeciPl4Unknown,
+            "power_peci_limit unknown response: 0x%02X\n", res);
     } else {
         last_pl4_watts = watts;
-        DEBUG("PL4 set to %d W\n", watts);
+        INFO_EVENT(EventInfoPeciPl4Set, "PL4 set to %d W\n", watts);
     }
 }
 
@@ -220,8 +223,13 @@ static void power_peci_limit(void) {
 // right now).  However, correcting it after few seconds is much better than
 // running with an incorrect PL4 indefinitely.
 static void power_check_pl4() {
-    if (power_state != POWER_STATE_S0 || last_pl4_watts == 0)
-        return; // Not in S0 or don't have a last PL4 setting yet
+    if (power_state != POWER_STATE_S0)
+        return; // Not in S0
+
+    if (last_pl4_watts == 0) {
+        ERROR_EVENT(EventWarningPeciPl4CheckUnset, "PL4 is not set yet in S0\n");
+        return;
+    }
 
     uint16_t watts;
     int res;
@@ -230,11 +238,14 @@ static void power_check_pl4() {
     if (res == -0x80 || res == -0x81) {
         // Don't trace these when checking PL4, they're retriable
     } else if (res < 0) {
-        ERROR("power_check_pl4 failed: 0x%02X\n", -res);
+        ERROR_EVENT(EventWarningPeciPl4CheckError,
+            "power_check_pl4 failed: 0x%02X\n", -res);
     } else if (res != 0x40) {
-        ERROR("power_check_pl4 unknown response: 0x%02X\n", res);
+        ERROR_EVENT(EventWarningPeciPl4CheckUnknown,
+            "power_check_pl4 unknown response: 0x%02X\n", res);
     } else if (last_pl4_watts != watts) {
-        ERROR("power_check_pl4: Expected CPU PL4 of %u W but got %u W\n",
+        ERROR_EVENT(EventWarningPeciPl4CheckIncorrect,
+            "power_check_pl4: Expected CPU PL4 of %u W but got %u W\n",
             last_pl4_watts, watts);
         // Try to set PL4 again by forgetting last_pl4_watts.  The next
         // loop will send it again.
