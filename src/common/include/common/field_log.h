@@ -26,6 +26,13 @@ enum Event {
     EventNone = 0, // The event log is initially cleared to all-0
 
     // Informational events
+    // NOTE: Many events relate to assertion/deassertion of signals.
+    // - Use 'Asserted'/'Deasserted' for inputs to the EC.  (The EC observes
+    //   that the signal has (de)asserted.)
+    // - Use 'Assert'/'Deassert' for outputs from the EC and typically trace
+    //   before asserting/deasserting.  (The EC will (de)assert the signal.)
+    // - Use the logical sense of the signal, and include N in the name for an
+    //   active-low signal (for example, EventInfoSlpS3NAsserted.)
     EventInfoPowerOn,               // EC has powered on
     EventInfoPowerButtonSpurious,   // Spurious power button press/release, ignored
     EventInfoPowerButtonPress,      // Power button press (not spurious)
@@ -37,6 +44,10 @@ enum Event {
     EventInfoPowerOffS0,
     EventInfoAcPlugged,
     EventInfoAcUnplugged,
+    EventInfoBoardPgAsserted,       // board_system_power_good() is asserted
+    EventInfoBoardPgDeasserted,     // board_system_power_good() is deasserted
+    EventInfoSlpS3NAsserted,        // SLP_S3# is asserted
+    EventInfoSlpS3NDeasserted,      // SLP_S3# is deasserted
     EventInfoPowerGoodAsserted,     // System power good is asserted (required to enter S0)
     EventInfoPowerGoodDeasserted,   // System power good is deasserted (forces leaving S0)
     EventInfoPltrstNAsserted,       // PLT_RST# is asserted

@@ -361,54 +361,40 @@ void power_event(void) {
     // Update power state before determining actions
     update_power_state();
 
-    static bool pg_board_last = false, slp_s3_last = false;
-    bool pg_board = board_system_power_good();
-    if(pg_board != pg_board_last) {
-        DEBUG("%02X: board_system_power_good: %u -> %u\n", main_cycle,
-            pg_board_last, pg_board);
-        pg_board_last = pg_board;
-    }
-    bool slp_s3 = get_slp_s3_n();
-    if(slp_s3 != slp_s3_last) {
-        DEBUG("%02X: SLP_S3#: %u -> %u\n", main_cycle, slp_s3_last, slp_s3);
-        slp_s3_last = slp_s3;
-    }
-    static bool pg_last = false;
-    bool pg_new = pg_board && slp_s3;
+    static bool pg_board = false, slp_s3 = false;
+    // Check these for debug tracing only, ignore result
+    has_assertion_changed("board_system_power_good", board_system_power_good(),
+        &pg_board, true, EventInfoBoardPgAsserted,
+        EventInfoBoardPgDeasserted);
+    has_assertion_changed("SLP_S3#", get_slp_s3_n(),
+        &slp_s3, false, EventInfoSlpS3NAsserted,
+        EventInfoSlpS3NDeasserted);
+    static bool all_sys_pwrgd = false;
 
     // If system power is good, has changed
-    if (pg_new && !pg_last) {
-        INFO_EVENT(EventInfoPowerGoodAsserted,
-            "%02X: ALL_SYS_PWRGD asserted\n", main_cycle);
+    if (has_assertion_changed("ALL_SYS_PWRGD", pg_board && slp_s3,
+        &all_sys_pwrgd, true, EventInfoPowerGoodAsserted,
+        EventInfoPowerGoodDeasserted)) {
+        if (all_sys_pwrgd) {
+            power_on_s0();
 
-        power_on_s0();
-
-        // Set PL4 as soon as possible after transitioning to S0
-        delay_ms(200);
-        power_peci_limit();
-    } else if(!pg_new && pg_last) {
-        INFO_EVENT(EventInfoPowerGoodDeasserted,
-            "%02X: ALL_SYS_PWRGD de-asserted\n", main_cycle);
-
-        power_off_s0();
+            // Set PL4 as soon as possible after transitioning to S0
+            delay_ms(200);
+            power_peci_limit();
+        } else {
+            power_off_s0();
+        }
     }
-    pg_last = pg_new;
 
-    static bool rst_last = false;
-    bool rst_new = get_pltrst_n();
-    if (!rst_new && rst_last) {
-        INFO_EVENT(EventInfoPltrstNAsserted, "%02X: PLT_RST# asserted\n",
-            main_cycle);
-    } else if(rst_new && !rst_last) {
-        INFO_EVENT(EventInfoPltrstNDeasserted, "%02X: PLT_RST# de-asserted\n",
-            main_cycle);
+    static bool pltrst_n = false;
+    if (has_assertion_changed("PLT_RST#", get_pltrst_n(), &pltrst_n, false,
+        EventInfoPltrstNAsserted, EventInfoPltrstNDeasserted) && pltrst_n) {
 #if EC_ESPI
         espi_reset();
 #else // EC_ESPI
         power_cpu_reset();
 #endif // EC_ESPI
     }
-    rst_last = rst_new;
 
 #if HAVE_SLP_SUS_N
     #if LEVEL >= LEVEL_DEBUG
