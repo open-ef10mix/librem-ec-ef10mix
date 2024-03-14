@@ -92,7 +92,7 @@ enum Event {
     EventFailureUser,
 
     // Board-specific failures can be defined in this range [F0-FF]
-    EVentFailureBoard = 0xF0,
+    EventFailureBoard = 0xF0,
 };
 
 // Initialize the field debug log.  This must occur before any logging (either
