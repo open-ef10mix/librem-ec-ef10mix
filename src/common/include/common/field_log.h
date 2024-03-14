@@ -49,6 +49,8 @@ enum Event {
     EventInfoChargeCurrentChange,   // Battery charge current changes while enabled
     EventInfoShutdown,              // The EC is shutting down normally
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
+    EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
+    EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
 
     // Warnings (likely indicative of a problem)
     EventWarningPeciPl4Error = 128, // Non-retriable error occurs while setting PL4

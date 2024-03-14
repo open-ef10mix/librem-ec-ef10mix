@@ -26,7 +26,7 @@ static void set_jack_detect(bool state)
 
     jack_detect_state.last_jack_det = state;
     if (jack_detect_state.last_jack_det) {
-        DEBUG("Jack detect: plug inserted\n");
+        INFO_EVENT(EventInfoJackDetectAssert, "Jack detect: plug inserted\n");
         // Tri-state, plug present
         *(MIC_SELECT.data) |= MIC_SELECT.value;
         // Though there are pull-ups on this net, we have to briefly push high
@@ -42,6 +42,7 @@ static void set_jack_detect(bool state)
         // seconds).  The codec will stay in this state until we actively pull
         // low again.
         GPOTF |= 1;     // back to open drain
+        INFO_EVENT(EventInfoJackDetectAssertDone, "Jack detect: done asserting\n");
     } else {
         DEBUG("Jack detect: plug removed\n");
         // Pull low, no plug
