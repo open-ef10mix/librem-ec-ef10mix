@@ -74,7 +74,7 @@ void field_log_location(uint16_t file, uint16_t line) {
     current_log->cur_line = line;
 }
 
-void field_log_event(enum Event event, uint16_t file, uint16_t line) {
+void field_log_event(uint8_t event, uint16_t file, uint16_t line) {
     field_log_location(file, line);
     current_log->events[current_log->next_event] = event;
     ++current_log->next_event;

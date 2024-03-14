@@ -65,6 +65,9 @@ enum Event {
     EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
     EventInfoPeciPl4Set,            // PL4 set successfully
 
+    // Board-specific informational events can be defined in this range [60-7F]
+    EventInfoBoard = 0x60,
+
     // Warnings (likely indicative of a problem)
     EventWarningPeciPl4Error = 0x80, // Could not set PL4 due to non-retriable error
     EventWarningPeciPl4Unknown,     // Unknown result when setting PL4
@@ -73,6 +76,9 @@ enum Event {
     EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
     EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
 
+    // Board-specific warnings can be defined in this range [B0-CF]
+    EventWarningBoard = 0xB0,
+
     // Failures
     // Force off with power button.  This detection is a little imprecise,
     // technically this is any event entering S5 while the power button is down,
@@ -80,10 +86,13 @@ enum Event {
     // shutting down, and the user holds power just as we're entering S5, it'll
     // still trigger this even though it was actually a clean shut down.  This
     // is close enough for diagnostic purposes though.
-    EventFailureForceOff = 224,
+    EventFailureForceOff = 0xD0,
     // User signaled a failure with Fn+X.  Used to capture diagnostics for
     // events the EC cannot detect, like a freeze.
     EventFailureUser,
+
+    // Board-specific failures can be defined in this range [F0-FF]
+    EVentFailureBoard = 0xF0,
 };
 
 // Initialize the field debug log.  This must occur before any logging (either
@@ -100,9 +109,9 @@ void field_log_shutdown(void);
 // Log a location.  Debug tracing calls this to log the file/line of the trace.
 void field_log_location(uint16_t file, uint16_t line);
 
-// Log an event from the Event enum above, as well as a location.  Debug tracing
-// calls this when an event is provided.
-void field_log_event(enum Event event, uint16_t file, uint16_t line);
+// Log an event (from the Event enum above, or a board-specific event), as well
+// as a location.  Debug tracing calls this when an event is provided.
+void field_log_event(uint8_t event, uint16_t file, uint16_t line);
 
 // Log a failure - capture the current log as the failed log.  Use this to
 // diagnose failures that can be identified from the EC but that do not reset
