@@ -26,6 +26,7 @@ struct Gpio __code SWI_N =              GPIO(D, 4);
 struct Gpio __code WLAN_PWR_EN =        GPIO(E, 3);
 struct Gpio __code SMC_SHUTDOWN_N =     GPIO(H, 5);
 struct Gpio __code EC_MUTE_N =          GPIO(D, 7);
+struct Gpio __code CYP_BCRHPI_INTR_N =  GPIO(C, 3);
 struct Gpio __code BAT_DETECT_N =       GPIO(H, 6);
 
 void gpio_init(void) {

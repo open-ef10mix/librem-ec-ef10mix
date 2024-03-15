@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <arch/delay.h>
+#include <board/battery.h>
 #include <board/board.h>
+#include <board/cyp_bcrhpi.h>
 #include <common/debug.h>
 #include <ec/adc.h>
 #include <ec/espi.h>
 #include <ec/gpio.h>
+#include <ec/i2c.h>
 #include <ec/pwm.h>
 #include <ec/smbus.h>
 #include <librem_16/gpio.h>
+
+static int8_t ac_pd_watts = 0;
 
 void board_console_init(void) {
     // 100 kHz on SMbus design B.  The default speed (1 MHz) is too fast for the
@@ -46,13 +51,123 @@ void board_init(void) {
     // Enable VCMP1 output to GPJ4.  We don't actually use GPJ4, but VCMPSTS is
     // only updated if the GPIO output is enabled.
     GCR15 |= 0x02;
+
+    i2c_reset(&I2C_0, true);
+    cyp_bcrhpi_init(&I2C_0);
 }
 
-void board_event(void) {
+static int8_t get_ac_pd_watts() {
+    // Check which ports have a PD sink contract and the available power
+    int8_t p1_watts = -1, p2_watts = -1;
+    cyp_bcrhpi_current_port_sink_watts(&p1_watts, &p2_watts);
+
+    // If only one port is a sink, use its available power.
+    if (p1_watts >= 0 && p2_watts < 0) {
+        DEBUG("PD sink port 1: %d W\n", p1_watts);
+        return p1_watts;
+    }
+    if (p1_watts < 0 && p2_watts >= 0) {
+        DEBUG("PD sink port 2: %d W\n", p2_watts);
+        return p2_watts;
+    }
+
+    // If both ports are sinks, use the smaller power.  In practice the PD
+    // controller won't do this on its own.  If a second PD supply is plugged
+    // while one is active, it will not negotiate a contract with the second
+    // (even if the first is later removed).
+    //
+    // If it does happen, there is no way to control which adapter we draw
+    // power from.  We would need to tell the smaller port to change roles or
+    // stop sinking, then only the larger power would be available.
+    //
+    // This is correct even if one of the ports returns a PD power of 0 (it is a
+    // sink, but it can't determine the available power).  In that case we don't
+    // know how much power we can draw, because we could be drawing from the
+    // unknown PD supply.
+    if(p1_watts >= 0 && p2_watts >= 0) {
+        int8_t power_min = (p1_watts < p2_watts) ? p1_watts : p2_watts;
+        DEBUG("Both ports are PD sinks (p1: %d W, p2: %d W), use %d W\n",
+            p1_watts, p2_watts, power_min);
+        return power_min;
+    }
+
+    // Neither port is a sink
+    DEBUG("Neither port is a PD sink, 0 W\n");
+    return 0;
+}
+
+// Battery thresholds for "low" and "high" power available from battery.  In
+// between, the battery power limit is interpolated in 1% increments, to avoid
+// a situtation where the battery could oscillate between charging/discharging
+// around a threshold.
+#define BATTERY_LOW_POWER_THRESHOLD 10
+#define BATTERY_HIGH_POWER_THRESHOLD 30
+// Minimum PL4 value in watts, applies if the PD power limit is low.  This might
+// mean the battery must supplement to cover peaks, but it is still better than
+// nothing when only a low-wattage adapter is available.
+#define PL4_MINIMUM_WATTS 10
+// Maximum PL4 value in watts, applies for large PD power limits.  The SoC's
+// limit is 55 W.
+#define PL4_MAXIMUM_WATTS 45
+
+// Calculate a battery power limit - 'low' is the limit at or below the low
+// threshold, 'high' is the limit at or above the high threshold, and levels in
+// between are interpolated at 5% increments.
+static uint8_t battery_power_threshold(uint8_t low, uint8_t high) {
+    if(battery_charge <= BATTERY_LOW_POWER_THRESHOLD)
+        return low;
+    if(battery_charge >= BATTERY_HIGH_POWER_THRESHOLD)
+        return high;
+
+    static const int threshold_difference =
+        BATTERY_HIGH_POWER_THRESHOLD - BATTERY_LOW_POWER_THRESHOLD;
+    int charge_above_low = battery_charge - BATTERY_LOW_POWER_THRESHOLD;
+    int value_difference = (int)high - (int)low;
+
+    // Since low and high are both 8 bits, value_difference is at most 255.
+    // charge_above_low is at most 99 even if low and high are 0/100, so this
+    // does not overflow in a signed 16-bit integer.
+    return low + (value_difference*charge_above_low) / threshold_difference;
 }
 
 uint8_t board_pl4_watts(bool ac) {
-    return 20;
+    // Power budget:
+    // * System power (non-CPU) on  - typ. 20 W, normal peaks 40 W
+    // * Battery source - 25 W at "low" threshold, 45 W at "high" threshold
+
+    int8_t pl4_watts = 0;
+    // If AC is plugged in, but we don't know the power yet, continue using the
+    // battery PL4 until the available AC power is known.
+    if(ac && ac_pd_watts > 0) {
+        // On AC, system power normally peaks to 40 W, but is typically below
+        // 20 W.
+        int8_t system_power_watts = 40;
+        // If the battery can supplement to cover peaks, we can allow PL4 to
+        // increase.  The battery can supplement if it is sufficiently charged,
+        // so ramp the supplement power down to 0 if the battery charge is low.
+        // Budget for the battery to supplement up to 20 W normally when
+        // charged.
+        system_power_watts -= battery_power_threshold(0, 20);
+        pl4_watts = ac_pd_watts - system_power_watts;
+    }
+    else {
+        // On battery, system power is typically below 20 W.
+        uint8_t battery_watts = battery_power_threshold(30, 45);
+        pl4_watts = battery_watts - 20;
+    }
+
+    // Limit to the allowed range
+    if (pl4_watts < PL4_MINIMUM_WATTS)
+        pl4_watts = PL4_MINIMUM_WATTS;
+    if (pl4_watts > PL4_MAXIMUM_WATTS)
+        pl4_watts = PL4_MAXIMUM_WATTS;
+    return pl4_watts;
+}
+
+void board_event(void) {
+    if (cyp_bcrhpi_event(&I2C_0)) {
+        ac_pd_watts = get_ac_pd_watts();
+    }
 }
 
 void board_1s_event(void) {
