@@ -165,8 +165,7 @@ static void power_off_s0(void) {
     GPIO_SET_DEBUG(BKL_EN, false);
 }
 
-static void power_peci_limit(void) {
-    bool ac;
+static void power_peci_limit(bool ac) {
     uint8_t watts;
     int res;
 
@@ -180,19 +179,7 @@ static void power_peci_limit(void) {
         return;
     }
 
-    ac = !gpio_get(&ACIN_N);
-    if (ac) {
-        if (battery_charger_is_enabled())
-            watts = POWER_LIMIT_DC;
-        else
-            watts = POWER_LIMIT_AC;
-    } else {
-        if (battery_charge > 20) {
-            watts = POWER_LIMIT_DC;
-        } else {
-            watts = POWER_LIMIT_DC_LOW;
-        }
-    }
+    watts = board_pl4_watts(ac);
 
     if (watts == last_pl4_watts) {
         return;
@@ -300,7 +287,7 @@ void power_event(void) {
         // Send SCI to update AC and battery information
         ac_send_sci = true;
 
-        power_peci_limit();
+        power_peci_limit(!ac_new);
     }
     if (ac_send_sci) {
         // Send SCI 0x16 for AC detect event if ACPI OS is loaded
@@ -380,7 +367,7 @@ void power_event(void) {
 
             // Set PL4 as soon as possible after transitioning to S0
             delay_ms(200);
-            power_peci_limit();
+            power_peci_limit(!ac_new);
         } else {
             // If the power button is held, and we have left S0, assume this is
             // a force-off and capture a failure log.  This is a bit imprecise,
@@ -486,7 +473,7 @@ void power_event(void) {
     wake_last = wake_new;
 #endif // HAVE_LAN_WAKEUP_N
 
-    power_peci_limit();
+    power_peci_limit(!ac_new);
     if (power_state == POWER_STATE_S0) {
 #if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {

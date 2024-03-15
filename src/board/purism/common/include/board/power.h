@@ -22,6 +22,10 @@ void power_event(void);
 
 void power_1s_event(void);
 
+// The board must decide the current PL4 limit based on the system state.  This
+// is called in a fast event task, so it should be fast.
+uint8_t board_pl4_watts(bool ac);
+
 // Common code manages most of the power state transitions.  Board code must
 // implement the appropriate SoC power sequencing for the transitions outlined
 // below.

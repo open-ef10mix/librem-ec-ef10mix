@@ -107,6 +107,22 @@ void board_event(void) {
     }
 }
 
+uint8_t board_pl4_watts(bool ac)
+{
+    if (ac) {
+        if (battery_charger_is_enabled())
+            return POWER_LIMIT_DC;
+        else
+            return POWER_LIMIT_AC;
+    } else {
+        if (battery_charge > 20) {
+            return POWER_LIMIT_DC;
+        } else {
+            return POWER_LIMIT_DC_LOW;
+        }
+    }
+}
+
 bool board_jack_detect_sense(bool last_sense)
 {
     // The new measurement is normally ready by now.  If it is not, we will
