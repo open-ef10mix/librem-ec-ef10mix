@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include <board/sbs_battery.h>
+
+#include <arch/delay.h>
+#include <board/battery.h>
+#include <common/debug.h>
+#include <stdbool.h>
+
+#define BAT_GAS_GAUGE_ADDR (0x16 >> 1)
+
+// Read a 16-bit battery parameter from I2C addr BAT_GAS_GAUGE_ADDR into *value,
+// with retries and an expected value range.  *value is not modified if the
+// value can't be read or is invalid.
+static bool i2c_get_safe(struct I2C *i2c, uint8_t index, int16_t *value,
+    int16_t min, int16_t max, uint8_t tries)
+{
+    int res;
+    int16_t tval;
+
+    tval = -1;
+    res=-1;
+
+    while (tries--) {
+        res = i2c_get(i2c, BAT_GAS_GAUGE_ADDR, index, &tval, 2);
+        if (res < 0)
+            WARN("SBS: get 0x%02x unexpected result %d\n", index, res);
+        else if (res != 2)
+            WARN("SBS: get 0x%02x incorrect length %d\n", index, res);
+        else if (tval < min || tval > max)
+            WARN("SBS: get 0x%02x value %d out of range [%d, %d]\n", index,
+                tval, min, max);
+        else {
+            *value = tval;
+            return true;
+        }
+        delay_ms(1);
+    }
+
+    ERROR("SBS: get %02x giving up, result %d\n", index, res);
+    return false;
+}
+
+bool sbs_battery_probe(struct I2C *i2c)
+{
+    int16_t battery_mode = 0, serial = 0;
+
+    // We'll set this bit if probe succeeds
+    battery_status &= ~BATTERY_INITIALIZED;
+
+    if (!i2c_get_safe(i2c, 0x03, &battery_mode, 0xffff, 0x7fff, 3)) {
+        ERROR("SBS probe - failure\n");
+        return false;
+    }
+
+    DEBUG("SBS probe - is SBS\n");
+    if (battery_mode & 0x0001)
+        DEBUG("  has internal chg-ctl sup\n");
+    if (battery_mode & 0x0100)
+        DEBUG("  internal chg-ctl en\n");
+    if (battery_mode & 0x0002)
+        DEBUG("  primary bat sup\n");
+    if (battery_mode & 0x0200)
+        DEBUG("  bat is primary\n");
+    if (battery_mode & 0x0080)
+        DEBUG("  cond req\n");
+    else
+        DEBUG("  bat OK\n");
+
+    i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0x0000, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x19, &battery_design_voltage, 0x0000, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x1b, &battery_manufacturing_date, 0xffff, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x1c, &serial, 0xffff, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x15, &battery_charge_voltage, 7000, 14000, 3);
+
+    i2c_get_safe(i2c, 0x14, &battery_charge_max_current, 1000, 5000, 3);
+
+    // If the SBS didn't report a maximum current for some reason, but the
+    // voltage was given, use a default value.  If the voltage wasn't given
+    // or isn't reasonable for a 3S or 2S2P battery, the battery probe fails.
+    if (battery_charge_max_current == 0) {
+        // 3-cell
+        if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
+            battery_charge_max_current = 3000;
+            WARN("SBS: Invalid charge current, use 3S default %d mA for %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
+        // 4-cell
+        } else if ((battery_charge_voltage > 7000) && (battery_charge_voltage < 9000)) {
+            battery_charge_max_current = 4000;
+            WARN("SBS: Invalid charge current, use 2S2P default %d mA for %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
+        } else {
+            ERROR("SBS: Can't enable charger, battery reported max current %d mA and voltage %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
+
+            return false;
+        }
+    }
+    // 50% of max. current is a good start,
+    // it will get fine tuned in common/battery.c
+    battery_charge_current = battery_charge_max_current / 2;
+
+    INFO("SBS: bat found\n");
+
+    battery_status |= BATTERY_INITIALIZED;
+
+    // Also read all parameters we read for an update
+    sbs_battery_update(i2c);
+
+    // Print the initial battery state
+    battery_print_batinfo();
+
+    return true;
+}
+
+void sbs_battery_update(struct I2C *i2c)
+{
+    if(!(battery_status & BATTERY_INITIALIZED))
+        return; // No battery, nothing to do
+
+    i2c_get_safe(i2c, 0x16, &battery_status, 0xffff, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x09, &battery_voltage, 5500, 14000, 3);
+
+    i2c_get_safe(i2c, 0x0a, &battery_current, -15000, 15000, 3);
+
+    i2c_get_safe(i2c, 0x0d, &battery_charge, 0, 100, 3);
+
+    i2c_get_safe(i2c, 0x0f, &battery_remaining_capacity, 0, 12000, 3);
+
+    i2c_get_safe(i2c, 0x10, &battery_full_capacity, 0, 12000, 3);
+
+    i2c_get_safe(i2c, 0x17, &battery_cycle_count, 0x000, 0x7fff, 3);
+
+    i2c_get_safe(i2c, 0x08, &battery_temp, 0x0000, 0x7fff, 3);
+}

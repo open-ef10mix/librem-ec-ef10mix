@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+#ifndef _COMMON_SBS_BATTERY_H
+#define _COMMON_SBS_BATTERY_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include <ec/i2c.h>
+
+// Check for an SBS battery, and if found, read all of its parameters.  If
+// successful, this initializes all the battery parameters in battery.h and
+// sets the BATTERY_INITIALIZED bit.  Otherwise, the BATTERY_INITIALIZED bit is
+// cleared.
+bool sbs_battery_probe(struct I2C *i2c);
+// Update the battery parameters that must be updated periodically, if the
+// battery was initialized.  (If not, does nothing.)
+void sbs_battery_update(struct I2C *i2c);
+
+#endif // _COMMON_SBS_BATTERY_H

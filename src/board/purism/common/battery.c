@@ -171,3 +171,20 @@ void battery_reset(void) {
     battery_set_start_threshold(BATTERY_START_DEFAULT);
     battery_set_end_threshold(BATTERY_END_DEFAULT);
 }
+
+void battery_print_batinfo(void)
+{
+    DEBUG(" man date    : 0x%04x\n", battery_manufacturing_date);
+    DEBUG(" cycle#      : %d\n", battery_cycle_count);
+    DEBUG(" voltage     : %d mV\n", battery_voltage);
+    DEBUG(" temp        : %d.%d °C\n", (battery_temp/10), (battery_temp%10));
+    DEBUG(" current     : %d mA\n", battery_current);
+    DEBUG(" charge      : %d%%\n", battery_charge);
+    DEBUG(" rem cap     : %d mAh\n", battery_remaining_capacity);
+    DEBUG(" full cap    : %d mAh\n", battery_full_capacity);
+    DEBUG(" chg volt    : %d mV\n", battery_charge_voltage);
+    DEBUG(" chg max cur : %d mA\n", battery_charge_max_current);
+    DEBUG(" chg cur     : %d mA\n", battery_charge_current);
+    DEBUG(" des-volt    : %d mV\n", battery_design_voltage);
+    DEBUG(" des-cap     : %d mAh\n", battery_design_capacity);
+}

@@ -84,6 +84,9 @@ bool battery_set_end_threshold(uint8_t value);
 void battery_event(void);
 void battery_reset(void);
 
+// Print the battery information above to the debug console
+void battery_print_batinfo(void);
+
 // Defined by charger/*.c
 int battery_charger_disable(void);
 int battery_charger_set_charge_current(int current);
