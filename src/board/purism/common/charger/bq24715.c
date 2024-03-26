@@ -63,7 +63,7 @@ int battery_charger_set_charge_current(int current)
     } else {
         INFO_EVENT(EventInfoChargeCurrentChanged,
             "CHG current changed from %dmA to %dmA\n", last_current,
-            battery_charge_current);
+            current);
         last_current = current;
         return 0;
     }
@@ -71,7 +71,7 @@ int battery_charger_set_charge_current(int current)
 error:
     ERROR_EVENT(EventInfoChargeCurrentChangeFailed,
         "CHG current change from %dmA to %dmA failed!\n", last_current,
-        battery_charge_current);
+        current);
     return res;
 }
 
