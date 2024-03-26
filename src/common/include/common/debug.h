@@ -3,6 +3,9 @@
 #ifndef _COMMON_DEBUG_H
 #define _COMMON_DEBUG_H
 
+#ifndef __SCRATCH__
+    #include <common/field_log.h>
+#endif
 #include <stdio.h>
 #include <stdint.h>
 
@@ -18,34 +21,63 @@
     #define LEVEL LEVEL_INFO
 #endif
 
+#ifndef __SCRATCH__
+    // Silent implementation - when level is not high enough, the trace doesn't
+    // occur.  The field log event/location still occur, as that doesn't depend on
+    // the debug tracing level.
+    #define DEBUG_SILENT_IMPL() field_log_location(FILE_DBG_ID, __LINE__)
+    #define DEBUG_SILENT_IMPL_EVENT(event) field_log_event(event, FILE_DBG_ID, __LINE__)
+#else
+    // Field log support isn't included in the scratch ROM, instead we shut down
+    // the field log before entering scratch.  Stub these.
+    #define DEBUG_SILENT_IMPL()
+    #define DEBUG_SILENT_IMPL_EVENT(event)
+#endif
+
+// Output implementation - when level is high enough, the trace is written too.
+#define DEBUG_OUTPUT_IMPL(...) do { DEBUG_SILENT_IMPL(); printf(__VA_ARGS__); } while(0)
+#define DEBUG_OUTPUT_IMPL_EVENT(event, ...) do { DEBUG_SILENT_IMPL_EVENT(event); printf(__VA_ARGS__); } while (0)
+
 #if LEVEL >= LEVEL_TRACE
+    // Trace level statements don't log locations to the field log, they only
+    // go to the console when enabled (tracking a location deep in the
+    // implementation of some protocol is usually less informative than the
+    // call site, etc.).
     #define TRACE(...) printf(__VA_ARGS__)
 #else
     #define TRACE(...)
 #endif
 
 #if LEVEL >= LEVEL_DEBUG
-    #define DEBUG(...) printf(__VA_ARGS__)
+    #define DEBUG(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
 #else
-    #define DEBUG(...)
+    #define DEBUG(...) DEBUG_SILENT_IMPL()
 #endif
 
 #if LEVEL >= LEVEL_INFO
-    #define INFO(...) printf(__VA_ARGS__)
+    #define INFO(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    // At 'info' level or below, the event can appear in the field debug log
+    // by including an event ID (enum Event value, see field_log.h).
+    #define INFO_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define INFO(...)
+    #define INFO(...) DEBUG_SILENT_IMPL()
+    #define INFO_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 #if LEVEL >= LEVEL_WARN
-    #define WARN(...) printf(__VA_ARGS__)
+    #define WARN(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    #define WARN_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define WARN(...)
+    #define WARN(...) DEBUG_SILENT_IMPL()
+    #define WARN_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 #if LEVEL >= LEVEL_ERROR
-    #define ERROR(...) printf(__VA_ARGS__)
+    #define ERROR(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    #define ERROR_EVENT(event, ...) DEBUG_OUTPUT_IMPL_EVENT(event, __VA_ARGS__)
 #else
-    #define ERROR(...)
+    #define ERROR(...) DEBUG_SILENT_IMPL()
+    #define ERROR_EVENT(event, ...) DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
 // Dump a range of xdata at DEBUG level.  'end' is exclusive.
@@ -66,5 +98,37 @@ extern const char *gpio_set_debug_format;
     DEBUG(gpio_set_debug_format, #G, (V ? true_str : false_str)); \
     gpio_set(&G, V); \
 }
+
+struct Gpio;
+
+// Check if a GPIO assertion has changed, and trace changes.
+// Parameters:
+// * trace_name: Name used to trace assertion changes (name of the GPIO signal)
+// * gpio: Input GPIO checked for the current assertion state
+// * last_state: Holds the last state of the GPIO (to detect changes) and is
+//   updated when it changes.  Typically this has static storage duration (file
+//   scope static, or function local static).
+// * sense: Whether the assertion is active-high or active-low (default
+//   active-high).  Impacts the tracing, the last_state still reflects the GPIO
+//   input level.
+// * assert_event: Field log event when asserted
+// * deassert_event: Field log event when deasserted
+//
+// The return value indicates whether the assertion has changed.  If it has,
+// check the new value of last_state to see the current state, and take any
+// needed actions.
+bool has_gpio_assertion_changed(const char __code *trace_name,
+    const struct Gpio __code *gpio, bool __xdata *last_state, bool sense,
+    uint8_t assert_event, uint8_t deassert_event);
+
+// Check if an assertion has changed.  The assertion input is given directly
+// (bool) instead of checking a GPIO.  Use this if the assertion doesn't come
+// from a GPIO (rare) or if there is particular time sensitivity checking
+// several GPIOs (also rare, e.g. we must read all GPIOs quickly then trace
+// later).
+bool has_assertion_changed(const char __code *trace_name, bool input,
+    bool __xdata *last_state, bool sense, uint8_t assert_event,
+    uint8_t deassert_event);
+
 
 #endif // _COMMON_DEBUG_H

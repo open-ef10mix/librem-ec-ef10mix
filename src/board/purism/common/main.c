@@ -26,6 +26,7 @@
 #include <board/smbus.h>
 #include <board/smfi.h>
 #include <common/debug.h>
+#include <common/field_log.h>
 #include <common/macro.h>
 #include <common/version.h>
 #include <ec/ec.h>
@@ -52,6 +53,7 @@ void init(void) {
     arch_init();
     ec_init();
     gctrl_init();
+    field_log_init(); // No logging can occur before this point
     board_console_init();
     gpio_init();
 
@@ -128,6 +130,8 @@ void main(void) {
 
                 // Updates fan status and temps
                 peci_event();
+
+                power_1s_event();
 
                 // Update LED blinking.  Do this before battery_event() - if we
                 // enter a blinking state now, it sets the initial state and we

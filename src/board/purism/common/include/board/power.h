@@ -20,6 +20,8 @@ void update_power_state(void);
 
 void power_event(void);
 
+void power_1s_event(void);
+
 // Common code manages most of the power state transitions.  Board code must
 // implement the appropriate SoC power sequencing for the transitions outlined
 // below.

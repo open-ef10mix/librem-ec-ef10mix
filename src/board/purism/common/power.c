@@ -17,6 +17,7 @@
 #include <board/pmc.h>
 #include <board/pnp.h>
 #include <common/debug.h>
+#include <common/field_log.h>
 #include <ec/pwm.h>
 
 #include <ec/espi.h>
@@ -27,6 +28,12 @@
 extern uint8_t main_cycle;
 
 enum PowerState power_state = POWER_STATE_DEFAULT;
+
+// Last PL4 setting we sent, in watts.  It is updated after the CPU responds
+// successfully, so this should always match the CPU's PL4 setting.  The CPU
+// does not retain this setting in any sleep state, so power_event() resets it
+// to 0 if we are not in S0.
+uint8_t last_pl4_watts = 0;
 
 enum PowerState calculate_power_state(void) {
 
@@ -85,7 +92,7 @@ void update_power_state(void) {
 
 // Enable deep sleep well power
 static void power_on_ds5(void) {
-    DEBUG("%02X: power_on_ds5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOnDs5, "%02X: power_on_ds5\n", main_cycle);
 
     board_power_on_ds5();
 
@@ -94,7 +101,7 @@ static void power_on_ds5(void) {
 
 // Enable S5 power
 static void power_on_s5(void) {
-    DEBUG("%02X: power_on_s5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOnS5, "%02X: power_on_s5\n", main_cycle);
 
     board_power_on_s5();
 
@@ -102,7 +109,7 @@ static void power_on_s5(void) {
 }
 
 static void power_off_s5(void) {
-    DEBUG("%02X: power_off_s5\n", main_cycle);
+    INFO_EVENT(EventInfoPowerOffS5, "%02X: power_off_s5\n", main_cycle);
 
     GPIO_SET_DEBUG(EC_MUTE_N, false);
 #if HAVE_POWER_TP_ON
@@ -121,6 +128,7 @@ static void power_off_s5(void) {
 }
 
 static void power_on_s0(void) {
+    INFO_EVENT(EventInfoPowerOnS0, "%02X: power_on_s0\n", main_cycle);
     board_power_on_s0();
 
     // Power on touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
@@ -139,6 +147,7 @@ static void power_on_s0(void) {
 }
 
 static void power_off_s0(void) {
+    INFO_EVENT(EventInfoPowerOffS0, "%02X: power_off_s0\n", main_cycle);
     board_power_off_s0();
 
     // Power down touchpad, camera, wifi/BT, ethernet, killswitch LEDs,
@@ -159,15 +168,14 @@ static void power_off_s0(void) {
 static void power_peci_limit(void) {
     bool ac;
     uint8_t watts;
-    static uint8_t last_watts = 0;
     int res;
 
-    // If not in S0, forget last_watts, because the SoC
+    // If not in S0, forget last_pl4_watts, because the SoC
     // does not retain PL4 in any sleep state.
     if (power_state != POWER_STATE_S0) {
-        if (last_watts) {
-            DEBUG("Not in S0, forget last PL4 of %d W\n", last_watts);
-            last_watts = 0;
+        if (last_pl4_watts) {
+            DEBUG("Not in S0, forget last PL4 of %d W\n", last_pl4_watts);
+            last_pl4_watts = 0;
         }
         return;
     }
@@ -186,17 +194,62 @@ static void power_peci_limit(void) {
         }
     }
 
-    if (watts == last_watts) {
+    if (watts == last_pl4_watts) {
         return;
     }
     res = peci_update_PL4(watts);
-    if (res < 0) {
-        ERROR("power_peci_limit failed: 0x%02X\n", -res);
+    if (res == -0x80 || res == -0x81) {
+        // This happens normally sometimes, the CPU cannot always accept a PECI
+        // command.  We will try again, this only indicates a problem if it
+        // happens constantly.
+        INFO_EVENT(EventInfoPeciPl4Retry,
+            "power_peci_limit retry later: 0x%02X\n", -res);
+    } else if (res < 0) {
+        ERROR_EVENT(EventWarningPeciPl4Error,
+            "power_peci_limit failed: 0x%02X\n", -res);
     } else if (res != 0x40) {
-        ERROR("power_peci_limit unknown response: 0x%02X\n", res);
+        ERROR_EVENT(EventWarningPeciPl4Unknown,
+            "power_peci_limit unknown response: 0x%02X\n", res);
     } else {
-        last_watts = watts;
-        DEBUG("PL4 set to %d W\n", watts);
+        last_pl4_watts = watts;
+        INFO_EVENT(EventInfoPeciPl4Set, "PL4 set to %d W\n", watts);
+    }
+}
+
+// Check that the CPU's PL4 has the value we expect.  This should never fail,
+// but since PL4 is critical for system stability, some resiliency is warranted.
+// This is performed every 1 second, so a failure could mean that we run with an
+// incorrect PL4 for 1 second (or longer if the CPU can't accept a PECI request
+// right now).  However, correcting it after few seconds is much better than
+// running with an incorrect PL4 indefinitely.
+static void power_check_pl4() {
+    if (power_state != POWER_STATE_S0)
+        return; // Not in S0
+
+    if (last_pl4_watts == 0) {
+        ERROR_EVENT(EventWarningPeciPl4CheckUnset, "PL4 is not set yet in S0\n");
+        return;
+    }
+
+    uint16_t watts;
+    int res;
+
+    res = peci_read_PL4(&watts);
+    if (res == -0x80 || res == -0x81) {
+        // Don't trace these when checking PL4, they're retriable
+    } else if (res < 0) {
+        ERROR_EVENT(EventWarningPeciPl4CheckError,
+            "power_check_pl4 failed: 0x%02X\n", -res);
+    } else if (res != 0x40) {
+        ERROR_EVENT(EventWarningPeciPl4CheckUnknown,
+            "power_check_pl4 unknown response: 0x%02X\n", res);
+    } else if (last_pl4_watts != watts) {
+        ERROR_EVENT(EventWarningPeciPl4CheckIncorrect,
+            "power_check_pl4: Expected CPU PL4 of %u W but got %u W\n",
+            last_pl4_watts, watts);
+        // Try to set PL4 again by forgetting last_pl4_watts.  The next
+        // loop will send it again.
+        last_pl4_watts = 0;
     }
 }
 
@@ -236,9 +289,9 @@ void power_event(void) {
     if (ac_new != ac_last) {
         DEBUG("Power adapter ");
         if (ac_new) {
-            DEBUG("unplugged\n");
+            INFO_EVENT(EventInfoAcUnplugged, "unplugged\n");
         } else {
-            DEBUG("plugged in\n");
+            INFO_EVENT(EventInfoAcPlugged, "plugged in\n");
         }
 
         // Reset main loop cycle to force reading PECI and battery
@@ -269,7 +322,8 @@ void power_event(void) {
         for (int i = 0; i < 10/*100*/; i++) {
             delay_ms(1);
             if (gpio_get(&PWR_SW_N) != ps_new) {
-                DEBUG("%02X: Spurious press\n", main_cycle);
+                INFO_EVENT(EventInfoPowerButtonSpurious,
+                    "%02X: Spurious press\n", main_cycle);
                 ps_new = ps_last;
                 break;
             } else if (power_button_disabled()) {
@@ -280,7 +334,8 @@ void power_event(void) {
         }
 
         if (ps_new != ps_last) {
-            DEBUG("%02X: Power switch press\n", main_cycle);
+            INFO_EVENT(EventInfoPowerButtonPress, "%02X: Power switch press\n",
+                main_cycle);
 
             // Enable S5 power if necessary, before sending PWR_BTN
             update_power_state();
@@ -291,11 +346,10 @@ void power_event(void) {
             }
         }
     }
-    #if LEVEL >= LEVEL_DEBUG
-        else if (ps_new && !ps_last) {
-            DEBUG("%02X: Power switch release\n", main_cycle);
-        }
-    #endif
+    else if (ps_new && !ps_last) {
+        INFO_EVENT(EventInfoPowerButtonRelease, "%02X: Power switch release\n",
+            main_cycle);
+    }
     if (ps_last != ps_new) {
         // Send power signal to PCH
         //gpio_set(&PWR_BTN_N, ps_new);
@@ -307,53 +361,51 @@ void power_event(void) {
     // Update power state before determining actions
     update_power_state();
 
-    static bool pg_board_last = false, slp_s3_last = false;
-    bool pg_board = board_system_power_good();
-    if(pg_board != pg_board_last) {
-        DEBUG("%02X: board_system_power_good: %u -> %u\n", main_cycle,
-            pg_board_last, pg_board);
-        pg_board_last = pg_board;
-    }
-    bool slp_s3 = get_slp_s3_n();
-    if(slp_s3 != slp_s3_last) {
-        DEBUG("%02X: SLP_S3#: %u -> %u\n", main_cycle, slp_s3_last, slp_s3);
-        slp_s3_last = slp_s3;
-    }
-    static bool pg_last = false;
-    bool pg_new = pg_board && slp_s3;
+    static bool pg_board = false, slp_s3 = false;
+    // Check these for debug tracing only, ignore result
+    has_assertion_changed("board_system_power_good", board_system_power_good(),
+        &pg_board, true, EventInfoBoardPgAsserted,
+        EventInfoBoardPgDeasserted);
+    has_assertion_changed("SLP_S3#", get_slp_s3_n(),
+        &slp_s3, false, EventInfoSlpS3NAsserted,
+        EventInfoSlpS3NDeasserted);
+    static bool all_sys_pwrgd = false;
 
     // If system power is good, has changed
-    if (pg_new && !pg_last) {
-        DEBUG("%02X: ALL_SYS_PWRGD asserted\n", main_cycle);
+    if (has_assertion_changed("ALL_SYS_PWRGD", pg_board && slp_s3,
+        &all_sys_pwrgd, true, EventInfoPowerGoodAsserted,
+        EventInfoPowerGoodDeasserted)) {
+        if (all_sys_pwrgd) {
+            power_on_s0();
 
-        power_on_s0();
-
-        // Set PL4 as soon as possible after transitioning to S0
-        delay_ms(200);
-        power_peci_limit();
-    } else if(!pg_new && pg_last) {
-        DEBUG("%02X: ALL_SYS_PWRGD de-asserted\n", main_cycle);
-
-        power_off_s0();
+            // Set PL4 as soon as possible after transitioning to S0
+            delay_ms(200);
+            power_peci_limit();
+        } else {
+            // If the power button is held, and we have left S0, assume this is
+            // a force-off and capture a failure log.  This is a bit imprecise,
+            // but it is pretty close.  For example, if the OS is shutting down
+            // normally, and the OS starts pressing power just as it's shutting
+            // off, we'd still trigger this failure.  But for diagnostic
+            // purposes, it's close enough.
+            if (!ps_new) {
+                ERROR_EVENT(EventFailureForceOff,
+                    "Power button pressed, appears to be a forced S5 transition\n");
+                field_log_failure();
+            }
+            power_off_s0();
+        }
     }
-    pg_last = pg_new;
 
-    static bool rst_last = false;
-    bool rst_new = get_pltrst_n();
-    #if LEVEL >= LEVEL_DEBUG
-        if (!rst_new && rst_last) {
-            DEBUG("%02X: PLT_RST# asserted\n", main_cycle);
-        } else
-    #endif
-    if(rst_new && !rst_last) {
-        DEBUG("%02X: PLT_RST# de-asserted\n", main_cycle);
+    static bool pltrst_n = false;
+    if (has_assertion_changed("PLT_RST#", get_pltrst_n(), &pltrst_n, false,
+        EventInfoPltrstNAsserted, EventInfoPltrstNDeasserted) && pltrst_n) {
 #if EC_ESPI
         espi_reset();
 #else // EC_ESPI
         power_cpu_reset();
 #endif // EC_ESPI
     }
-    rst_last = rst_new;
 
 #if HAVE_SLP_SUS_N
     #if LEVEL >= LEVEL_DEBUG
@@ -400,14 +452,17 @@ void power_event(void) {
     if (power_state == POWER_STATE_S5) {
         if (power_off_s5_start_time == 0) {
             power_off_s5_start_time = now ? now : 1;    // In case 'now' is 0
-            DEBUG("Power off to DS5 in 7 sec\n");
+            INFO_EVENT(EventInfoPowerOffToDs5Delay,
+                "Power off to DS5 in 7 sec\n");
         } else if (now - power_off_s5_start_time >= 7000) {
-            DEBUG("Power off to DS5 now\n");
+            INFO_EVENT(EventInfoPowerOffToDs5Now,
+                "Power off to DS5 now\n");
             power_off_s5();
             power_off_s5_start_time = 0;
         }
     } else if (power_off_s5_start_time != 0) {
-        DEBUG("Cancel power off to DS5 after %d ms\n",
+        INFO_EVENT(EventInfoPowerOffToDs5Cancel,
+            "Cancel power off to DS5 after %d ms\n",
             now - power_off_s5_start_time);
         power_off_s5_start_time = 0;
     }
@@ -452,11 +507,18 @@ void power_event(void) {
         // CPU off and AC adapter unplugged
         leds_set_power_state(PowerLedOff);
 
-        if (power_state == POWER_STATE_DS5)
+        if (power_state == POWER_STATE_DS5) {
+            INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
+            field_log_shutdown();
             GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX
+        }
 #if HAVE_XLP_OUT
         // Power off VDD3 if system should be off
         gpio_set(&XLP_OUT, 0);
 #endif // HAVE_XLP_OUT
     }
+}
+
+void power_1s_event(void) {
+    power_check_pl4();
 }

@@ -42,6 +42,8 @@ enum Command {
     CMD_MATRIX_GET = 17,
     // Save LED settings to ROM
     CMD_LED_SAVE = 18,
+    // Get the field debug log
+    CMD_FIELD_LOG_GET = 19,
     //TODO
 };
 

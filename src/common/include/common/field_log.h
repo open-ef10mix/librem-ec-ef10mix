@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+#ifndef _COMMON_FIELD_LOG_H
+#define _COMMON_FIELD_LOG_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+// A 64-byte field debug log is maintained in BRAM for postmortem debugging in
+// the field, in the event of a sudden shutoff or other issue.  The log tracks:
+// * significant events (power transitions, warnings, errors)
+// * the last trace or event location (file and line)
+//
+// In the event of a failure, the failure log is preserved so it can be
+// collected from the OS.  Failures include EC unexpected resets (resetting the
+// entire system) and failure events, such as an unexpected transition from S0
+// to S5.
+//
+// Events must be assigned with care, as only 58 events can be tracked, and only
+// 255 events can be described.
+//
+// The values don't necessarily have to remain stable over time, but it
+// simplifies troubleshooting if they remain relatively stable, so empty space
+// is left in each group.
+enum Event {
+    EventNone = 0, // The event log is initially cleared to all-0
+
+    // Informational events
+    // NOTE: Many events relate to assertion/deassertion of signals.
+    // - Use 'Asserted'/'Deasserted' for inputs to the EC.  (The EC observes
+    //   that the signal has (de)asserted.)
+    // - Use 'Assert'/'Deassert' for outputs from the EC and typically trace
+    //   before asserting/deasserting.  (The EC will (de)assert the signal.)
+    // - Use the logical sense of the signal, and include N in the name for an
+    //   active-low signal (for example, EventInfoSlpS3NAsserted.)
+    EventInfoPowerOn,               // EC has powered on
+    EventInfoPowerButtonSpurious,   // Spurious power button press/release, ignored
+    EventInfoPowerButtonPress,      // Power button press (not spurious)
+    EventInfoPowerButtonRelease,    // Power button release
+    EventInfoPowerOnDs5,            // Power on/off power planes
+    EventInfoPowerOnS5,
+    EventInfoPowerOffS5,
+    EventInfoPowerOnS0,
+    EventInfoPowerOffS0,
+    EventInfoAcPlugged,
+    EventInfoAcUnplugged,
+    EventInfoBoardPgAsserted,       // board_system_power_good() is asserted
+    EventInfoBoardPgDeasserted,     // board_system_power_good() is deasserted
+    EventInfoSlpS3NAsserted,        // SLP_S3# is asserted
+    EventInfoSlpS3NDeasserted,      // SLP_S3# is deasserted
+    EventInfoPowerGoodAsserted,     // System power good is asserted (required to enter S0)
+    EventInfoPowerGoodDeasserted,   // System power good is deasserted (forces leaving S0)
+    EventInfoPltrstNAsserted,       // PLT_RST# is asserted
+    EventInfoPltrstNDeasserted,     // PLT_RST# is deasserted
+    EventInfoPowerOffToDs5Delay,    // Reached S5, will power off to DS5 after a few seconds
+    EventInfoPowerOffToDs5Now,      // Delay elapsed, power off to DS5 now
+    EventInfoPowerOffToDs5Cancel,   // Returned to S3/S0, cancel power off to DS5
+    EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
+    EventInfoChargeEnableFailed,    // Failed to enable battery charge
+    EventInfoChargeDisabled,        // Battery charge is disabled
+    EventInfoChargeDisableFailed,   // Failed to disable battery charge
+    EventInfoChargeCurrentChanged,  // Battery charge current changes while enabled
+    EventInfoChargeCurrentChangeFailed, // Failed to change charge current
+    EventInfoShutdown,              // The EC is shutting down normally
+    EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
+    EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
+    EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
+    EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
+    EventInfoPeciPl4Set,            // PL4 set successfully
+
+    // Board-specific informational events can be defined in this range [60-7F]
+    EventInfoBoard = 0x60,
+
+    // Warnings (likely indicative of a problem)
+    EventWarningPeciPl4Error = 0x80, // Could not set PL4 due to non-retriable error
+    EventWarningPeciPl4Unknown,     // Unknown result when setting PL4
+    EventWarningPeciPl4CheckUnset,  // PL4 isn't set yet while in S0 during PL4 check
+    EventWarningPeciPl4CheckError,  // Error when checking PL4
+    EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
+    EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
+
+    // Board-specific warnings can be defined in this range [B0-CF]
+    EventWarningBoard = 0xB0,
+
+    // Failures
+    // Force off with power button.  This detection is a little imprecise,
+    // technically this is any event entering S5 while the power button is down,
+    // we can't actually tell that it was a force off.  For example if the OS is
+    // shutting down, and the user holds power just as we're entering S5, it'll
+    // still trigger this even though it was actually a clean shut down.  This
+    // is close enough for diagnostic purposes though.
+    EventFailureForceOff = 0xD0,
+    // User signaled a failure with Fn+X.  Used to capture diagnostics for
+    // events the EC cannot detect, like a freeze.
+    EventFailureUser,
+
+    // Board-specific failures can be defined in this range [F0-FF]
+    EventFailureBoard = 0xF0,
+};
+
+// Initialize the field debug log.  This must occur before any logging (either
+// events or console tracing, which captures file/line).  If the current log
+// indicates that the system had reset unexpectedly, it will be captured as the
+// failure log.
+void field_log_init(void);
+
+// Indicate that we're ready to shut off the EC, so the log won't be captured as
+// a failure.  The caller should also indicate the reason for the shutdown with
+// INFO_EVENT().
+void field_log_shutdown(void);
+
+// Log a location.  Debug tracing calls this to log the file/line of the trace.
+void field_log_location(uint16_t file, uint16_t line);
+
+// Log an event (from the Event enum above, or a board-specific event), as well
+// as a location.  Debug tracing calls this when an event is provided.
+void field_log_event(uint8_t event, uint16_t file, uint16_t line);
+
+// Log a failure - capture the current log as the failed log.  Use this to
+// diagnose failures that can be identified from the EC but that do not reset
+// the EC itself.  Indicate why the failure is being diagnosed with
+// ERROR_EVENT() or another debug event before calling this.
+void field_log_failure();
+
+// Copy a log to a buffer to provide to the OS.  Copies the failed log if
+// current is false, or the current log if it is true (usually only useful for
+// debugging the log itself).
+#define FIELD_LOG_SIZE 64
+void field_log_copy(bool current, uint8_t __xdata *buffer);
+
+#endif // _COMMON_FIELD_LOG_H

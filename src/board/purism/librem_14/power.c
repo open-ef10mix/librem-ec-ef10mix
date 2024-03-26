@@ -5,6 +5,7 @@
 #include <board/pwm.h>
 #include <common/debug.h>
 #include <librem_14/gpio.h>
+#include <librem_14/events.h>
 
 // VccRTC stable (55%) to RTCRST# high
 #define tPCH01 delay_ms(9)
@@ -159,9 +160,29 @@ void board_power_off_s5(void) {
 }
 
 bool board_system_power_good(void) {
+    // Keep track of the last state just so we can indicate events when they
+    // change.
+    static bool ddr3vr_pwrgd = false;
+    static bool v105a_pwrgd = false;
+    static bool v095a_pwrgd = false;
+
+    // We don't need to know when these assertions change, we just want the
+    // debug tracing for changes, ignore the results.
+    has_gpio_assertion_changed("DDR3VR_PWRGD", &DDR3VR_PWRGD,
+        &ddr3vr_pwrgd, true, L14EventInfoDdr3vrPgAsserted,
+        L14EventInfoDdr3vrPgDeasserted);
+    has_gpio_assertion_changed("V105A_PWRGD", &V105A_PWRGD,
+        &v105a_pwrgd, true, L14EventInfoV105aPgAsserted,
+        L14EventInfoV105aPgDeasserted);
+    // V095A_PWRGD isn't actually checked, for historical reasons.  But we still
+    // want to trace its changes.
+    has_gpio_assertion_changed("V095A_PWRGD", &V095A_PWRGD,
+        &v095a_pwrgd, true, L14EventInfoV095aPgAsserted,
+        L14EventInfoV095aPgDeasserted);
+
     // No ALL_SYS_PWRGD available, so derive best we can
     // Use same GPIOs to detect as ITE fw
-    return gpio_get(&DDR3VR_PWRGD) && gpio_get(&V105A_PWRGD);
+    return ddr3vr_pwrgd && v105a_pwrgd;
 }
 
 // Power on the S0 plane.  This occurs when the SoC leaves S3 or deeper, _and_

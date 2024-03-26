@@ -183,6 +183,10 @@ static void hardware_hotkey(uint16_t key) {
         case K_KBD_TOGGLE:
             if (acpi_ecos != EC_OS_FULL) kbled_hotkey_toggle();
             break;
+        case K_LOG_FAILURE:
+            INFO_EVENT(EventFailureUser, "User indicated failure with key combination\n");
+            field_log_failure();
+            break;
     }
 }
 

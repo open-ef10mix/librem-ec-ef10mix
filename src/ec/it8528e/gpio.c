@@ -2,7 +2,7 @@
 
 #include <ec/gpio.h>
 
-bool gpio_get(struct Gpio * gpio) {
+bool gpio_get(const struct Gpio * gpio) {
     if (*(gpio->data) & gpio->value) {
         return true;
     } else {

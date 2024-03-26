@@ -560,11 +560,15 @@ void board_battery_init(void)
                 if (battery_design_voltage > 9000) {
                     // 3-cell, 3S
                     battery_min_voltage = 9000;
-                    charger_min_system_voltage = 0x1E00;
+                    // BQ24715's default minimum system voltage for 3-cell is
+                    // 9.216 V.  Lowest 8 bits are unused, so 256 mV increments.
+                    charger_min_system_voltage = 7680;
                 } else {
                     // 4-cell, 2S2P
                     battery_min_voltage = 6000;
-                    charger_min_system_voltage = 0x1600;
+                    // BQ24715's default minimum system voltage for 2-cell is
+                    // 6.144 V.  Again, 256 mV increments.
+                    charger_min_system_voltage = 5632;
                 }
                 DEBUG(" min volt: %d mV\n", battery_min_voltage);
 

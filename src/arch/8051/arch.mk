@@ -24,4 +24,4 @@ $(BUILD)/ec.ihx: $(OBJ)
 # Compile C files into object files
 $(OBJ): $(BUILD)/%.rel: src/%.c $(INCLUDE)
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -o $@ -c $<
+	$(CC) $(CFLAGS) -DFILE_DBG_ID=0x$$(echo -n $< | sha256sum | head -c 4) -o $@ -c $<
