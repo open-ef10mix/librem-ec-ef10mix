@@ -11,6 +11,51 @@
 
 #define BAT_GAS_GAUGE_ADDR (0x16 >> 1)
 
+enum SbsReg
+{
+    SbsRegManufacturerAccess,
+    SbsRegRemainingCapacityAlarm,
+    SbsRegRemainingTimeAlarm,
+    SbsRegBatteryMode,
+    SbsRegAtRate,
+    SbsRegAtRateTimeToFull,
+    SbsRegAtRateTimeToEmpty,
+    SbsRegAtRateOK,
+    SbsRegTemperature,
+    SbsRegVoltage,
+    SbsRegCurrent,
+    SbsRegAverageCurrent,
+    SbsRegMaxError,
+    SbsRegRelativeStateOfCharge,
+    SbsRegAbsoluteStateOfCharge,
+    SbsRegRemainingCapacity,
+    SbsRegFullChargeCapacity,
+    SbsRegRunTimeToEmpty,
+    SbsRegAverageTimeToEmpty,
+    SbsRegAverageTimeToFull,
+    SbsRegChargingCurrent,
+    SbsRegChargingVoltage,
+    SbsRegBatteryStatus,
+    SbsRegCycleCount,
+    SbsRegDesignCapacity,
+    SbsRegDesignVoltage,
+    SbsRegSpecificationInfo,
+    SbsRegManufactureDate,
+    SbsRegSerialNumber,
+    // Reserved: 0x1d - 0x1f
+    SbsRegManufacturerName = 0x20,
+    SbsRegDeviceName,
+    SbsRegDeviceChemistry,
+    SbsRegManufacturerData,
+    // Reserved: 0x25 - 0x2e
+    SbsRegOptionalMfgFunction5 = 0x2f,
+    // Reserved: 0x30 - 0x3b
+    SbsRegOptionalMfgFunction4 = 0x3c,
+    SbsRegOptionalMfgFunction3,
+    SbsRegOptionalMfgFunction2,
+    SbsRegOptionalMfgFunction1,
+};
+
 // Flags in SbsRegBatteryMode
 enum SbsBatteryMode
 {
@@ -88,7 +133,7 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
     uint16_t initial_mode = 0;
 
     // Read the current battery mode
-    if (!i2c_get_safe(i2c, 0x03, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
+    if (!i2c_get_safe(i2c, SbsRegBatteryMode, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
         ERROR("SBS set mode - failure reading mode\n");
         return false;
     }
@@ -99,14 +144,14 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
     desired_mode |= set_mask & set_value;
 
     // Write the mode
-    if (!i2c_write_safe(i2c, 0x03, desired_mode, 3)) {
+    if (!i2c_write_safe(i2c, SbsRegBatteryMode, desired_mode, 3)) {
         ERROR("SBS set mode - failure writing mode\n");
         return false;
     }
 
     // Verify the mode is now correct
     uint16_t verify_mode = 0;
-    if (!i2c_get_safe(i2c, 0x03, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
+    if (!i2c_get_safe(i2c, SbsRegBatteryMode, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
         ERROR("SBS set mode - failure verifying mode\n");
         return false;
     }
@@ -170,17 +215,17 @@ bool sbs_battery_probe(struct I2C *i2c)
         return false;
     }
 
-    i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegDesignCapacity, &battery_design_capacity, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x19, &battery_design_voltage, 0, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegDesignVoltage, &battery_design_voltage, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x1b, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegManufactureDate, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x1c, &serial, INT16_MIN, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegSerialNumber, &serial, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x15, &battery_charge_voltage, 7000, 14000, 3);
+    i2c_get_safe(i2c, SbsRegChargingVoltage, &battery_charge_voltage, 7000, 14000, 3);
 
-    i2c_get_safe(i2c, 0x14, &battery_charge_max_current, 1000, 5000, 3);
+    i2c_get_safe(i2c, SbsRegChargingCurrent, &battery_charge_max_current, 1000, 5000, 3);
 
     // If the SBS didn't report a maximum current for some reason, but the
     // voltage was given, use a default value.  If the voltage wasn't given
@@ -225,19 +270,19 @@ void sbs_battery_update(struct I2C *i2c)
     if(!(battery_status & BATTERY_INITIALIZED))
         return; // No battery, nothing to do
 
-    i2c_get_safe(i2c, 0x16, &battery_status, INT16_MIN, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegBatteryStatus, &battery_status, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x09, &battery_voltage, 5500, 14000, 3);
+    i2c_get_safe(i2c, SbsRegVoltage, &battery_voltage, 5500, 14000, 3);
 
-    i2c_get_safe(i2c, 0x0a, &battery_current, -15000, 15000, 3);
+    i2c_get_safe(i2c, SbsRegCurrent, &battery_current, -15000, 15000, 3);
 
-    i2c_get_safe(i2c, 0x0d, &battery_charge, 0, 100, 3);
+    i2c_get_safe(i2c, SbsRegRelativeStateOfCharge, &battery_charge, 0, 100, 3);
 
-    i2c_get_safe(i2c, 0x0f, &battery_remaining_capacity, 0, 12000, 3);
+    i2c_get_safe(i2c, SbsRegRemainingCapacity, &battery_remaining_capacity, 0, 12000, 3);
 
-    i2c_get_safe(i2c, 0x10, &battery_full_capacity, 0, 12000, 3);
+    i2c_get_safe(i2c, SbsRegFullChargeCapacity, &battery_full_capacity, 0, 12000, 3);
 
-    i2c_get_safe(i2c, 0x17, &battery_cycle_count, 0, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegCycleCount, &battery_cycle_count, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x08, &battery_temp, 0, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegTemperature, &battery_temp, 0, INT16_MAX, 3);
 }
