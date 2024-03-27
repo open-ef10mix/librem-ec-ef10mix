@@ -55,7 +55,7 @@ extern bool battery_present;
 
 // Mainboard logic must initialize these in board_init() (same as above).  If
 // the battery is responsive, update them in board_battery_update_state().
-extern uint16_t battery_temp;               // 1/10 deg C
+extern uint16_t battery_temp;               // 1/10 kelvin
 extern uint16_t battery_voltage;            // mV
 extern uint16_t battery_current;            // mA
 extern uint16_t battery_charge;             // % (state of charge)

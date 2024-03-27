@@ -174,10 +174,13 @@ void battery_reset(void) {
 
 void battery_print_batinfo(void)
 {
+    // The battery reports temperature in 1/10 K
+    int16_t temp_celsius = (int16_t)battery_temp - 2732;
+
     DEBUG(" man date    : 0x%04x\n", battery_manufacturing_date);
     DEBUG(" cycle#      : %d\n", battery_cycle_count);
     DEBUG(" voltage     : %d mV\n", battery_voltage);
-    DEBUG(" temp        : %d.%d °C\n", (battery_temp/10), (battery_temp%10));
+    DEBUG(" temp        : %d.%d °C\n", (temp_celsius/10), (temp_celsius%10));
     DEBUG(" current     : %d mA\n", battery_current);
     DEBUG(" charge      : %d%%\n", battery_charge);
     DEBUG(" rem cap     : %d mAh\n", battery_remaining_capacity);
