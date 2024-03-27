@@ -11,6 +11,21 @@
 
 #define BAT_GAS_GAUGE_ADDR (0x16 >> 1)
 
+// Flags in SbsRegBatteryMode
+enum SbsBatteryMode
+{
+    SbsBatteryModeInternalChargeController = 1<<0,
+    SbsBatteryModePrimaryBatterySupport = 1<<1,
+    SbsBatteryModeConditionFlag = 1<<7,
+    SbsBatteryModeChargeControllerEnabled = 1<<8,
+    SbsBatteryModePrimaryBattery = 1<<9,
+    SbsBatteryModeAlarmMode = 1<<13,
+    SbsBatteryModeChargerMode = 1<<14,
+    SbsBatteryModeCapacityMode = 1<<15,
+    // All reserved bits:
+    SbsBatteryModeReserved = 0b0001110001111100,
+};
+
 // Read a 16-bit battery parameter from I2C addr BAT_GAS_GAUGE_ADDR into *value,
 // with retries and an expected value range.  *value is not modified if the
 // value can't be read or is invalid.
@@ -67,19 +82,26 @@ bool sbs_battery_probe(struct I2C *i2c)
         return false;
     }
 
-    DEBUG("SBS probe - is SBS\n");
-    if (battery_mode & 0x0001)
-        DEBUG("  has internal chg-ctl sup\n");
-    if (battery_mode & 0x0100)
-        DEBUG("  internal chg-ctl en\n");
-    if (battery_mode & 0x0002)
-        DEBUG("  primary bat sup\n");
-    if (battery_mode & 0x0200)
-        DEBUG("  bat is primary\n");
-    if (battery_mode & 0x0080)
-        DEBUG("  cond req\n");
-    else
-        DEBUG("  bat OK\n");
+    DEBUG("SBS probe - is SBS, current mode %04X\n", battery_mode);
+    if (battery_mode & SbsBatteryModeInternalChargeController)
+        DEBUG("  has internal chg-ctl support\n");
+    if (battery_mode & SbsBatteryModePrimaryBatterySupport)
+        DEBUG("  has primary battery support\n");
+    if (battery_mode & SbsBatteryModeConditionFlag)
+        DEBUG("  condition cycle requested\n");
+    if (battery_mode & SbsBatteryModeChargeControllerEnabled)
+        DEBUG("  internal chg-ctl enabled\n");
+    if (battery_mode & SbsBatteryModePrimaryBattery)
+        DEBUG("  is primary\n");
+    // Both of these bits _disable_ broadcasts - 1=disabled, 0=enabled
+    DEBUG("  alarm warning broadcasts: %sabled\n",
+        (battery_mode & SbsBatteryModeAlarmMode) ? "dis" : "en");
+    DEBUG("  charge param broadcasts %sabled\n",
+        (battery_mode & SbsBatteryModeChargerMode) ? "dis" : "en");
+    if (battery_mode & SbsBatteryModeCapacityMode)
+        DEBUG("  capacity 10 mW mode active\n");
+    if (battery_mode & SbsBatteryModeReserved)
+        DEBUG("  mode reserved bits: %04X\n", battery_mode & SbsBatteryModeReserved);
 
     i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0, INT16_MAX, 3);
 
