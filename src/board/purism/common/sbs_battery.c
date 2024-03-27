@@ -58,9 +58,97 @@ static bool i2c_get_safe(struct I2C *i2c, uint8_t index, int16_t *value,
     return false;
 }
 
+// Write a 16-bit battery parameter, with retries.
+static bool i2c_write_safe(struct I2C *i2c, uint8_t index, int16_t value,
+    uint8_t tries)
+{
+    int res = -1;
+
+    while (tries--) {
+        res = i2c_set(i2c, BAT_GAS_GAUGE_ADDR, index, &value, 2);
+        if (res < 0)
+            WARN("SBS: set 0x%02x unexpected result %d\n", index, res);
+        else if (res != 2)
+            WARN("SBS: set 0x%02x incorrect length %d\n", index, res);
+        else
+            return true;
+        delay_ms(1);
+    }
+
+    ERROR("SBS: set %02x giving up, result %d\n", index, res);
+    return false;
+}
+
+// Update the battery mode by performing a read-modify-write of the battery mode
+// register, with validation.  Fill set_mask with the bits to set, and set_value
+// with the new values of those bits.
+static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
+    uint16_t set_value)
+{
+    uint16_t initial_mode = 0;
+
+    // Read the current battery mode
+    if (!i2c_get_safe(i2c, 0x03, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
+        ERROR("SBS set mode - failure reading mode\n");
+        return false;
+    }
+
+    // Alter the mode
+    uint16_t desired_mode = initial_mode;
+    desired_mode &= ~set_mask;
+    desired_mode |= set_mask & set_value;
+
+    // Write the mode
+    if (!i2c_write_safe(i2c, 0x03, desired_mode, 3)) {
+        ERROR("SBS set mode - failure writing mode\n");
+        return false;
+    }
+
+    // Verify the mode is now correct
+    uint16_t verify_mode = 0;
+    if (!i2c_get_safe(i2c, 0x03, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
+        ERROR("SBS set mode - failure verifying mode\n");
+        return false;
+    }
+
+    if (verify_mode != desired_mode) {
+        ERROR("SBS set mode - changed mode from %04X to %04X, but got %04X\n",
+            initial_mode, desired_mode, verify_mode);
+        return false;
+    }
+
+    if (initial_mode != verify_mode) {
+        INFO("SBS set mode - changed mode from %04X to %04X\n",
+            initial_mode, verify_mode);
+    }
+
+    DEBUG("SBS probe - is SBS, current mode %04X\n", verify_mode);
+    if (verify_mode & SbsBatteryModeInternalChargeController)
+        DEBUG("  has internal chg-ctl support\n");
+    if (verify_mode & SbsBatteryModePrimaryBatterySupport)
+        DEBUG("  has primary battery support\n");
+    if (verify_mode & SbsBatteryModeConditionFlag)
+        DEBUG("  condition cycle requested\n");
+    if (verify_mode & SbsBatteryModeChargeControllerEnabled)
+        DEBUG("  internal chg-ctl enabled\n");
+    if (verify_mode & SbsBatteryModePrimaryBattery)
+        DEBUG("  is primary\n");
+    // Both of these bits _disable_ broadcasts - 1=disabled, 0=enabled
+    DEBUG("  alarm warning broadcasts: %sabled\n",
+        (verify_mode & SbsBatteryModeAlarmMode) ? "dis" : "en");
+    DEBUG("  charge param broadcasts %sabled\n",
+        (verify_mode & SbsBatteryModeChargerMode) ? "dis" : "en");
+    if (verify_mode & SbsBatteryModeCapacityMode)
+        DEBUG("  capacity 10 mW mode active\n");
+    if (verify_mode & SbsBatteryModeReserved)
+        DEBUG("  mode reserved bits: %04X\n", verify_mode & SbsBatteryModeReserved);
+
+    return true;
+}
+
 bool sbs_battery_probe(struct I2C *i2c)
 {
-    int16_t battery_mode = 0, serial = 0;
+    uint16_t serial = 0;
 
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
@@ -72,36 +160,15 @@ bool sbs_battery_probe(struct I2C *i2c)
         return false;
     }
 
-    // Probe by reading the battery mode.
-    // This is actually a bit flag value, and bit 15 could be set.  The
-    // -1 minimum effectively excludes batteries with the capacity mode in 10 mW
-    // mode.  We should not exclude these batteries and set the capacity mode
-    // to the mode we want, but this logic must remain until that is done.
-    if (!i2c_get_safe(i2c, 0x03, &battery_mode, -1, INT16_MAX, 3)) {
+    // Probe by configuring the needed battery mode.  We need the charger mode
+    // set (do not broadcast charge params, EC will manage it), and the
+    // capacity mode must be clear (mA/mAh reporting)
+    if (!sbs_battery_mode_write(i2c,
+        SbsBatteryModeChargerMode | SbsBatteryModeCapacityMode,
+        SbsBatteryModeChargerMode)) {
         ERROR("SBS probe - failure\n");
         return false;
     }
-
-    DEBUG("SBS probe - is SBS, current mode %04X\n", battery_mode);
-    if (battery_mode & SbsBatteryModeInternalChargeController)
-        DEBUG("  has internal chg-ctl support\n");
-    if (battery_mode & SbsBatteryModePrimaryBatterySupport)
-        DEBUG("  has primary battery support\n");
-    if (battery_mode & SbsBatteryModeConditionFlag)
-        DEBUG("  condition cycle requested\n");
-    if (battery_mode & SbsBatteryModeChargeControllerEnabled)
-        DEBUG("  internal chg-ctl enabled\n");
-    if (battery_mode & SbsBatteryModePrimaryBattery)
-        DEBUG("  is primary\n");
-    // Both of these bits _disable_ broadcasts - 1=disabled, 0=enabled
-    DEBUG("  alarm warning broadcasts: %sabled\n",
-        (battery_mode & SbsBatteryModeAlarmMode) ? "dis" : "en");
-    DEBUG("  charge param broadcasts %sabled\n",
-        (battery_mode & SbsBatteryModeChargerMode) ? "dis" : "en");
-    if (battery_mode & SbsBatteryModeCapacityMode)
-        DEBUG("  capacity 10 mW mode active\n");
-    if (battery_mode & SbsBatteryModeReserved)
-        DEBUG("  mode reserved bits: %04X\n", battery_mode & SbsBatteryModeReserved);
 
     i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0, INT16_MAX, 3);
 
