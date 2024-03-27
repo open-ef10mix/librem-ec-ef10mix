@@ -14,35 +14,34 @@
 
 #define BAT_GAS_GAUGE_ADDR (0x16 >> 1)
 
-// this should return the total currently consumed power
-uint16_t board_get_current(void)
+// Trace the system current indicated by the BQ24715 while on AC power.  It's
+// measured with an ADC input.
+void board_trace_sys_current(void)
 {
-uint8_t to=0;
-uint16_t adcval;
+    if (gpio_get(&ACIN_N))
+        return; // AC isn't present, do nothing
 
-    if (!gpio_get(&ACIN_N)) { // running from charger
-        // we may have to wait for ADC to finish
-        while (to++ < 100 && !(VCH1CTL & (1L << 7)))
-            delay_us(100);
+    uint8_t to=0;
+    uint16_t adcval;
 
-        if (!(VCH1CTL & (1L << 7)))
-            DEBUG("CUR !adc sts=0x%02x ctl=0x%02x\n", ADCSTS, VCH1CTL);
+    // we may have to wait for ADC to finish
+    while (to++ < 100 && !(VCH1CTL & (1L << 7)))
+        delay_us(100);
 
-        adcval = (((uint16_t)VCH1DATM & 0x03) << 8) | VCH1DATL;
+    if (!(VCH1CTL & (1L << 7)))
+        DEBUG("CUR !adc sts=0x%02x ctl=0x%02x\n", ADCSTS, VCH1CTL);
 
-        DEBUG("cur raw: %d (0x%02x 0x%02x) ", adcval, VCH1DATM, VCH1DATL);
+    adcval = (((uint16_t)VCH1DATM & 0x03) << 8) | VCH1DATL;
 
-        // clear ADC to start new cycle
-        VCH1CTL |= (1L << 7);
+    DEBUG("cur raw: %d (0x%02x 0x%02x) ", adcval, VCH1DATM, VCH1DATL);
 
-        adcval = adcval * (30000 / 0x3ff); // = sense voltage (3V ADC ref)
-        adcval = adcval / (4);		   // primary current from charger
+    // clear ADC to start new cycle
+    VCH1CTL |= (1L << 7);
 
-        DEBUG("sys %dmA\n", adcval);
-        return adcval;
-    } else {
-        return battery_current;
-    }
+    adcval = adcval * (30000 / 0x3ff); // = sense voltage (3V ADC ref)
+    adcval = adcval / (4);		   // primary current from charger
+
+    DEBUG("sys %dmA\n", adcval);
 }
 
 //
@@ -265,7 +264,7 @@ void board_battery_update_state(void)
     if (battery_status & BATTERY_INITIALIZED) {
         update_gas_gauge();
     }
-    board_get_current();
+    board_trace_sys_current();
 }
 
 void board_battery_print_batinfo(void)
