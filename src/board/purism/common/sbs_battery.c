@@ -81,9 +81,9 @@ bool sbs_battery_probe(struct I2C *i2c)
     else
         DEBUG("  bat OK\n");
 
-    i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0x0000, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x18, &battery_design_capacity, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x19, &battery_design_voltage, 0x0000, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x19, &battery_design_voltage, 0, INT16_MAX, 3);
 
     i2c_get_safe(i2c, 0x1b, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
 
@@ -148,7 +148,7 @@ void sbs_battery_update(struct I2C *i2c)
 
     i2c_get_safe(i2c, 0x10, &battery_full_capacity, 0, 12000, 3);
 
-    i2c_get_safe(i2c, 0x17, &battery_cycle_count, 0x000, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x17, &battery_cycle_count, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x08, &battery_temp, 0x0000, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x08, &battery_temp, 0, INT16_MAX, 3);
 }
