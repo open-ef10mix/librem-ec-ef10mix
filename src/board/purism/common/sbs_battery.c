@@ -57,8 +57,12 @@ bool sbs_battery_probe(struct I2C *i2c)
         return false;
     }
 
-    // Probe by reading the battery mode
-    if (!i2c_get_safe(i2c, 0x03, &battery_mode, 0xffff, 0x7fff, 3)) {
+    // Probe by reading the battery mode.
+    // This is actually a bit flag value, and bit 15 could be set.  The
+    // -1 minimum effectively excludes batteries with the capacity mode in 10 mW
+    // mode.  We should not exclude these batteries and set the capacity mode
+    // to the mode we want, but this logic must remain until that is done.
+    if (!i2c_get_safe(i2c, 0x03, &battery_mode, -1, INT16_MAX, 3)) {
         ERROR("SBS probe - failure\n");
         return false;
     }
@@ -81,9 +85,9 @@ bool sbs_battery_probe(struct I2C *i2c)
 
     i2c_get_safe(i2c, 0x19, &battery_design_voltage, 0x0000, 0x7fff, 3);
 
-    i2c_get_safe(i2c, 0x1b, &battery_manufacturing_date, 0xffff, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x1b, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, 0x1c, &serial, 0xffff, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x1c, &serial, INT16_MIN, INT16_MAX, 3);
 
     i2c_get_safe(i2c, 0x15, &battery_charge_voltage, 7000, 14000, 3);
 
@@ -132,7 +136,7 @@ void sbs_battery_update(struct I2C *i2c)
     if(!(battery_status & BATTERY_INITIALIZED))
         return; // No battery, nothing to do
 
-    i2c_get_safe(i2c, 0x16, &battery_status, 0xffff, 0x7fff, 3);
+    i2c_get_safe(i2c, 0x16, &battery_status, INT16_MIN, INT16_MAX, 3);
 
     i2c_get_safe(i2c, 0x09, &battery_voltage, 5500, 14000, 3);
 
