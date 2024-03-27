@@ -34,7 +34,6 @@ extern struct Gpio __code ROP_VCCST_PWRGD;
 // Power-good input from memory power rail
 extern struct Gpio __code DDR3VR_PWRGD;
 extern struct Gpio __code PM_SLP_S0_N;
-extern struct Gpio __code BAT_DETECT_N;
 extern struct Gpio __code CHG_CELL_CFG;
 extern struct Gpio __code BAT_CELL_SEL;
 

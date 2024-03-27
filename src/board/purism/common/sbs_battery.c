@@ -4,7 +4,9 @@
 
 #include <arch/delay.h>
 #include <board/battery.h>
+#include <board/gpio.h>
 #include <common/debug.h>
+#include <ec/gpio.h>
 #include <stdbool.h>
 
 #define BAT_GAS_GAUGE_ADDR (0x16 >> 1)
@@ -48,6 +50,14 @@ bool sbs_battery_probe(struct I2C *i2c)
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
 
+    // Check whether the battery is sensed at all first
+    battery_present = !gpio_get(&BAT_DETECT_N);
+    if (!battery_present) {
+        ERROR("SBS: no battery sensed, not probing\n");
+        return false;
+    }
+
+    // Probe by reading the battery mode
     if (!i2c_get_safe(i2c, 0x03, &battery_mode, 0xffff, 0x7fff, 3)) {
         ERROR("SBS probe - failure\n");
         return false;

@@ -111,6 +111,9 @@ extern struct Gpio __code MIC_SELECT;
 #endif
 // Output muting audio amplifier
 extern struct Gpio __code EC_MUTE_N;
+// Battery sense - connected directly to a grounded pin on the battery
+// connector, pulled high if no battery is connected.
+extern struct Gpio __code BAT_DETECT_N;
 
 // Getters/setters for signals that are virtual wires for eSPI or GPIOs
 // otherwise.  Invalid virtual wires are treated as their reset states (see

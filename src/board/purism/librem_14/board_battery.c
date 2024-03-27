@@ -97,30 +97,24 @@ void board_battery_init(void)
     // charger_input_current = 3420; // max current of 65W charger
     charger_input_current = 4700; // max current of 90W charger
 
-    battery_present = !gpio_get(&BAT_DETECT_N);
-
-    if (battery_present) {
-        if (sbs_battery_probe(&I2C_0)) {
-            // min voltage is not reported by SBS
-            if (battery_design_voltage > 9000) {
-                // 3-cell, 3S
-                battery_min_voltage = 9000;
-                // BQ24715's default minimum system voltage for 3-cell is
-                // 9.216 V.  Lowest 8 bits are unused, so 256 mV increments.
-                charger_min_system_voltage = 7680;
-            } else {
-                // 4-cell, 2S2P
-                battery_min_voltage = 6000;
-                // BQ24715's default minimum system voltage for 2-cell is
-                // 6.144 V.  Again, 256 mV increments.
-                charger_min_system_voltage = 5632;
-            }
-            DEBUG(" min volt: %d mV\n", battery_min_voltage);
-
-            battery_charger_enable(); // enable briefly to program the settings
-            battery_charger_disable();
+    if (sbs_battery_probe(&I2C_0)) {
+        // min voltage is not reported by SBS
+        if (battery_design_voltage > 9000) {
+            // 3-cell, 3S
+            battery_min_voltage = 9000;
+            // BQ24715's default minimum system voltage for 3-cell is
+            // 9.216 V.  Lowest 8 bits are unused, so 256 mV increments.
+            charger_min_system_voltage = 7680;
         } else {
-            DEBUG("E: unknown bat, keeping charger off!\n");
+            // 4-cell, 2S2P
+            battery_min_voltage = 6000;
+            // BQ24715's default minimum system voltage for 2-cell is
+            // 6.144 V.  Again, 256 mV increments.
+            charger_min_system_voltage = 5632;
         }
+        DEBUG(" min volt: %d mV\n", battery_min_voltage);
+
+        battery_charger_enable(); // enable briefly to program the settings
+        battery_charger_disable();
     }
 }
