@@ -45,30 +45,35 @@ void board_trace_sys_current(void)
 }
 
 //
-// read from I2C addr BAT_GAS_GAUGE_ADDR len bytes (max 2) into tval,
+// read from I2C addr BAT_GAS_GAUGE_ADDR into tval,
 // if an error occurs or if the result value is less than 'min' or more than 'max'
 // then retry up to 'tries' times,
 // return the result or the return value of the last I2C read try (in case of error will be negative)
 //
 // ...apparently sometimes we get false values which can be a problem for charging
 //
-static int i2c_get_safe(uint8_t index, int16_t *tval, uint8_t len, int16_t min, int16_t max, uint8_t tries)
+static int i2c_get_safe(uint8_t index, int16_t *tval, int16_t min, int16_t max, uint8_t tries)
 {
-int res;
+    int res;
 
     *tval = -1;
     res=-1;
 
     while (tries--) {
-        res = i2c_get(&I2C_0, BAT_GAS_GAUGE_ADDR, index, tval, len);
-        if ((res >= 0) && (*tval >= min) && (*tval <= max)) {
+        res = i2c_get(&I2C_0, BAT_GAS_GAUGE_ADDR, index, tval, 2);
+        if (res < 0)
+            WARN("sbs bat get 0x%02x unexpected result %d\n", index, res);
+        else if (res != 2)
+            WARN("sbs bat get 0x%02x incorrect length %d\n", index, res);
+        else if (*tval < min || *tval > max)
+            WARN("sbs bat get 0x%02x value %d out of range [%d, %d]\n", index,
+                *tval, min, max);
+        else
             return res;
-        }
-        DEBUG("sbs bat get 0x%02x failed %d once\n", index, res);
         delay_ms(1);
     }
 
-    DEBUG("sbs bat get giving up\n");
+    ERROR("sbs bat get %02x giving up\n", index);
     return -1;
 }
 
@@ -102,56 +107,56 @@ static void update_gas_gauge(void)
     int res;
     int16_t tval;
 
-    res = i2c_get_safe(0x16, &tval, 2, 0xffff, 0x7fff, 3);
+    res = i2c_get_safe(0x16, &tval, 0xffff, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x16 r=%d\n", res);
     } else {
         battery_status = tval;
     }
 
-    res = i2c_get_safe(0x09, &tval, 2, 5500, 14000, 3);
+    res = i2c_get_safe(0x09, &tval, 5500, 14000, 3);
     if (res < 0) {
         DEBUG(" 0x09 r=%d\n", res);
     } else {
         battery_voltage = tval;
     }
 
-    res = i2c_get_safe(0x0a, &tval, 2, -15000, 15000, 3);
+    res = i2c_get_safe(0x0a, &tval, -15000, 15000, 3);
     if (res < 0) {
         DEBUG(" 0x0A r=%d\n", res);
     } else {
         battery_current = tval;
     }
 
-    res = i2c_get_safe(0x0d, &tval, 2, 0, 100, 3);
+    res = i2c_get_safe(0x0d, &tval, 0, 100, 3);
     if (res < 0) {
         DEBUG(" 0x0D r=%d\n", res);
     } else {
         battery_charge = tval;
     }
 
-    res = i2c_get_safe(0x0f, &tval, 2, 0, 12000, 3);
+    res = i2c_get_safe(0x0f, &tval, 0, 12000, 3);
     if (res < 0) {
         DEBUG(" 0x0F r=%d\n", res);
     } else {
         battery_remaining_capacity = tval;
     }
 
-    res = i2c_get_safe(0x10, &tval, 2, 0, 12000, 3);
+    res = i2c_get_safe(0x10, &tval, 0, 12000, 3);
     if (res < 0) {
         DEBUG(" 0x10 r=%d\n", res);
     } else {
         battery_full_capacity = tval;
     }
 
-    res = i2c_get_safe(0x17, &tval, 2, 0x000, 0x7fff, 3);
+    res = i2c_get_safe(0x17, &tval, 0x000, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x17 r=%d\n", res);
     } else {
         battery_cycle_count = tval;
     }
 
-    res = i2c_get_safe(0x08, &tval, 2, 0x0000, 0x7fff, 3);
+    res = i2c_get_safe(0x08, &tval, 0x0000, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x08 r=%d\n", res);
     } else {
@@ -166,7 +171,7 @@ int16_t tval;
 
     DEBUG("bat probe - ");
 
-    res = i2c_get_safe(0x03, &tval, 2, 0xffff, 0x7fff, 3);
+    res = i2c_get_safe(0x03, &tval, 0xffff, 0x7fff, 3);
     if (res < 0) {
         DEBUG("bat gauge r=%d\n", res);
         return false;
@@ -186,7 +191,7 @@ int16_t tval;
             DEBUG("  bat OK\n");
     }
 
-    res = i2c_get_safe(0x18, &tval, 2, 0x0000, 0x7fff, 3);
+    res = i2c_get_safe(0x18, &tval, 0x0000, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x18 r=%d\n", res);
     } else {
@@ -194,7 +199,7 @@ int16_t tval;
         battery_design_capacity = tval;
     }
 
-    res = i2c_get_safe(0x19, &tval, 2, 0x0000, 0x7fff, 3);
+    res = i2c_get_safe(0x19, &tval, 0x0000, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x19 r=%d\n", res);
     } else {
@@ -202,7 +207,7 @@ int16_t tval;
         battery_design_voltage = tval;
     }
 
-    res = i2c_get_safe(0x1b, &tval, 2, 0xffff, 0x7fff, 3);
+    res = i2c_get_safe(0x1b, &tval, 0xffff, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x1b r=%d\n", res);
     } else {
@@ -210,21 +215,21 @@ int16_t tval;
         battery_manufacturing_date = tval;
     }
 
-    res = i2c_get_safe(0x1c, &tval, 2, 0xffff, 0x7fff, 3);
+    res = i2c_get_safe(0x1c, &tval, 0xffff, 0x7fff, 3);
     if (res < 0) {
         DEBUG(" 0x1c r=%d\n", res);
     } else {
         DEBUG(" serial#: %d\n", tval);
     }
 
-    res = i2c_get_safe(0x15, &tval, 2, 7000, 14000, 3);
+    res = i2c_get_safe(0x15, &tval, 7000, 14000, 3);
     if (res < 0) {
         DEBUG(" 0x15 r=%d\n", res);
     } else {
         battery_charge_voltage = tval;
     }
 
-    res = i2c_get_safe(0x14, &tval, 2, 1000, 5000, 3);
+    res = i2c_get_safe(0x14, &tval, 1000, 5000, 3);
     if (res < 0) {
         DEBUG(" 0x14 r=%d\n", res);
     } else {
