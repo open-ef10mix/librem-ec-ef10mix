@@ -44,32 +44,30 @@ void board_trace_sys_current(void)
     DEBUG("sys %dmA\n", adcval);
 }
 
-//
-// read from I2C addr BAT_GAS_GAUGE_ADDR into tval,
-// if an error occurs or if the result value is less than 'min' or more than 'max'
-// then retry up to 'tries' times,
-// return the result or the return value of the last I2C read try (in case of error will be negative)
-//
-// ...apparently sometimes we get false values which can be a problem for charging
-//
-static bool i2c_get_safe(uint8_t index, int16_t *tval, int16_t min, int16_t max, uint8_t tries)
+// Read a 16-bit battery parameter from I2C addr BAT_GAS_GAUGE_ADDR into *value,
+// with retries and an expected value range.  *value is not modified if the
+// value can't be read or is invalid.
+static bool i2c_get_safe(uint8_t index, int16_t *value, int16_t min, int16_t max, uint8_t tries)
 {
     int res;
+    int16_t tval;
 
-    *tval = -1;
+    tval = -1;
     res=-1;
 
     while (tries--) {
-        res = i2c_get(&I2C_0, BAT_GAS_GAUGE_ADDR, index, tval, 2);
+        res = i2c_get(&I2C_0, BAT_GAS_GAUGE_ADDR, index, &tval, 2);
         if (res < 0)
             WARN("sbs bat get 0x%02x unexpected result %d\n", index, res);
         else if (res != 2)
             WARN("sbs bat get 0x%02x incorrect length %d\n", index, res);
-        else if (*tval < min || *tval > max)
+        else if (tval < min || tval > max)
             WARN("sbs bat get 0x%02x value %d out of range [%d, %d]\n", index,
-                *tval, min, max);
-        else
+                tval, min, max);
+        else {
+            *value = tval;
             return true;
+        }
         delay_ms(1);
     }
 
@@ -104,98 +102,82 @@ static bool i2c_get_safe(uint8_t index, int16_t *tval, int16_t min, int16_t max,
 
 static void update_gas_gauge(void)
 {
-    int16_t tval;
+    i2c_get_safe(0x16, &battery_status, 0xffff, 0x7fff, 3);
 
-    if (i2c_get_safe(0x16, &tval, 0xffff, 0x7fff, 3))
-        battery_status = tval;
+    i2c_get_safe(0x09, &battery_voltage, 5500, 14000, 3);
 
-    if (i2c_get_safe(0x09, &tval, 5500, 14000, 3))
-        battery_voltage = tval;
+    i2c_get_safe(0x0a, &battery_current, -15000, 15000, 3);
 
-    if (i2c_get_safe(0x0a, &tval, -15000, 15000, 3))
-        battery_current = tval;
+    i2c_get_safe(0x0d, &battery_charge, 0, 100, 3);
 
-    if (i2c_get_safe(0x0d, &tval, 0, 100, 3))
-        battery_charge = tval;
+    i2c_get_safe(0x0f, &battery_remaining_capacity, 0, 12000, 3);
 
-    if (i2c_get_safe(0x0f, &tval, 0, 12000, 3))
-        battery_remaining_capacity = tval;
+    i2c_get_safe(0x10, &battery_full_capacity, 0, 12000, 3);
 
-    if (i2c_get_safe(0x10, &tval, 0, 12000, 3))
-        battery_full_capacity = tval;
+    i2c_get_safe(0x17, &battery_cycle_count, 0x000, 0x7fff, 3);
 
-    if (i2c_get_safe(0x17, &tval, 0x000, 0x7fff, 3))
-        battery_cycle_count = tval;
-
-    if (i2c_get_safe(0x08, &tval, 0x0000, 0x7fff, 3))
-        battery_temp = (tval - 2731);
+    i2c_get_safe(0x08, &battery_temp, 0x0000, 0x7fff, 3);
 }
 
 static bool probe_gas_gauge(void)
 {
-    int16_t tval;
+    int16_t battery_mode = 0, serial = 0;
 
-    if (!i2c_get_safe(0x03, &tval, 0xffff, 0x7fff, 3)) {
+    if (!i2c_get_safe(0x03, &battery_mode, 0xffff, 0x7fff, 3)) {
         ERROR("bat probe - failure\n");
         return false;
     }
 
     DEBUG("bat probe - is SBS\n");
-    if (tval & 0x0001)
+    if (battery_mode & 0x0001)
         DEBUG("  has internal chg-ctl sup\n");
-    if (tval & 0x0100)
+    if (battery_mode & 0x0100)
         DEBUG("  internal chg-ctl en\n");
-    if (tval & 0x0002)
+    if (battery_mode & 0x0002)
         DEBUG("  primary bat sup\n");
-    if (tval & 0x0200)
+    if (battery_mode & 0x0200)
         DEBUG("  bat is primary\n");
-    if (tval & 0x0080)
+    if (battery_mode & 0x0080)
         DEBUG("  cond req\n");
     else
         DEBUG("  bat OK\n");
 
-    if (i2c_get_safe(0x18, &tval, 0x0000, 0x7fff, 3))
-        battery_design_capacity = tval;
+    i2c_get_safe(0x18, &battery_design_capacity, 0x0000, 0x7fff, 3);
 
-    if (i2c_get_safe(0x19, &tval, 0x0000, 0x7fff, 3))
-        battery_design_voltage = tval;
+    i2c_get_safe(0x19, &battery_design_voltage, 0x0000, 0x7fff, 3);
 
-    if (i2c_get_safe(0x1b, &tval, 0xffff, 0x7fff, 3))
-        battery_manufacturing_date = tval;
+    i2c_get_safe(0x1b, &battery_manufacturing_date, 0xffff, 0x7fff, 3);
 
-    if (i2c_get_safe(0x1c, &tval, 0xffff, 0x7fff, 3))
-        DEBUG(" serial#: %d\n", tval);
+    i2c_get_safe(0x1c, &serial, 0xffff, 0x7fff, 3);
 
-    if (i2c_get_safe(0x15, &tval, 7000, 14000, 3))
-        battery_charge_voltage = tval;
+    i2c_get_safe(0x15, &battery_charge_voltage, 7000, 14000, 3);
 
-    if (i2c_get_safe(0x14, &tval, 1000, 5000, 3))
-        battery_charge_max_current = tval;
+    i2c_get_safe(0x14, &battery_charge_max_current, 1000, 5000, 3);
 
-    if (tval >= 0) {
-        // the SBS reports the max charge current,
-        // normal charge current is about 50% of that
-        if (battery_charge_max_current < 100) {
-            // something went wrong reading the charge current
-            if (battery_charge_voltage != 0) {
-                // 3-cell
-                if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
-                    battery_charge_max_current = 3000;
-                }
-                // 4-cell
-                if ((battery_charge_voltage > 7000) && (battery_charge_voltage < 9000)) {
-                    battery_charge_max_current = 4000;
-                }
-            } else {
-                DEBUG("no valid charge voltage, must disable charger\n");
+    // If the SBS didn't report a maximum current for some reason, but the
+    // voltage was given, use a default value.  If the voltage wasn't given
+    // or isn't reasonable for a 3S or 2S2P battery, the battery probe fails.
+    if (battery_charge_max_current == 0) {
+        // 3-cell
+        if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
+            battery_charge_max_current = 3000;
+            WARN("Invalid charge current, use 3S default %d mA for %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
+        // 4-cell
+        } else if ((battery_charge_voltage > 7000) && (battery_charge_voltage < 9000)) {
+            battery_charge_max_current = 4000;
+            WARN("Invalid charge current, use 2S2P default %d mA for %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
+        } else {
+            ERROR("Can't enable charger, battery reported max current %d mA and voltage %d mV\n",
+                battery_charge_max_current, battery_charge_voltage);
 
-                return false;
-            }
+            return false;
         }
-        // 50% of max. current is a good start,
-        // it will get fine tuned in common/battery.c
-        battery_charge_current = battery_charge_max_current / 2;
     }
+    // 50% of max. current is a good start,
+    // it will get fine tuned in common/battery.c
+    battery_charge_current = battery_charge_max_current / 2;
 
     return true;
 }
