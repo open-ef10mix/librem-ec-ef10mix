@@ -150,7 +150,7 @@ uint16_t charger_min_system_voltage = 0x1600;
 // default to false, will be updated when GPIO state checked in board_battery.c
 bool battery_present = false;
 
-void battery_event(void) {
+void battery_1s_event(void) {
     if (battery_present) {
         board_battery_update_state(); // this will update all available runtime values
         DEBUG("BAT %04x %dmV %dmA %d%%\n", battery_status, battery_voltage, battery_current, battery_charge);
@@ -164,7 +164,7 @@ void battery_event(void) {
     } else {
         battery_charger_configure();
     }
-    battery_charger_event();
+    battery_charger_1s_event();
 }
 
 void battery_reset(void) {

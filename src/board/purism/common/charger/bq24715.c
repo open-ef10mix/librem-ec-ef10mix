@@ -180,7 +180,7 @@ void battery_charger_debug(void) {
     #undef command
 }
 
-void battery_charger_event(void) {
+void battery_charger_1s_event(void) {
     //TODO: watchdog
     //DEBUG("CHG event\n");
     //battery_charger_debug();

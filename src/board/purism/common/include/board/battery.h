@@ -82,7 +82,7 @@ bool battery_set_start_threshold(uint8_t value);
 uint8_t battery_get_end_threshold(void);
 bool battery_set_end_threshold(uint8_t value);
 
-void battery_event(void);
+void battery_1s_event(void);
 void battery_reset(void);
 
 // Print the battery information above to the debug console
@@ -93,7 +93,7 @@ int battery_charger_disable(void);
 int battery_charger_set_charge_current(int current);
 int battery_charger_enable(void);
 bool battery_charger_is_enabled(void);
-void battery_charger_event(void);
+void battery_charger_1s_event(void);
 void battery_charger_debug(void);
 
 #endif // _BOARD_BATTERY_H

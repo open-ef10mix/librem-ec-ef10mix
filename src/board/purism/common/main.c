@@ -137,7 +137,7 @@ void main(void) {
                 leds_1s_event();
 
                 // Updates battery status
-                battery_event();
+                battery_1s_event();
 
 #if HAVE_JACK_DETECT
                 jack_detect_1s_event();
