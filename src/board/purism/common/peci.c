@@ -283,7 +283,7 @@ int peci_read_PL4(uint16_t *watt)
 }
 
 // PECI information can be found here: https://www.intel.com/content/dam/www/public/us/en/documents/design-guides/core-i7-lga-2011-guide.pdf
-void peci_event(void) {
+void peci_1s_event(void) {
     uint8_t duty;
 
 #if EC_MODERN_STANDBY

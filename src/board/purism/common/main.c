@@ -127,7 +127,7 @@ void main(void) {
                 last_time = time;
 
                 // Updates fan status and temps
-                peci_event();
+                peci_1s_event();
 
                 power_1s_event();
 

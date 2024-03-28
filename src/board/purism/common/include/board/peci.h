@@ -15,6 +15,6 @@ int peci_update_PL2(int watt);
 int peci_update_PsysPL2(int watt);
 int peci_update_PL4(int watt);
 int peci_read_PL4(uint16_t *watt);
-void peci_event(void);
+void peci_1s_event(void);
 
 #endif // _BOARD_PECI_H
