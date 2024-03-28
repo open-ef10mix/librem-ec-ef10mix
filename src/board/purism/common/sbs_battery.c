@@ -193,8 +193,6 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
 
 bool sbs_battery_probe(struct I2C *i2c)
 {
-    uint16_t serial = 0;
-
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
 
@@ -221,7 +219,7 @@ bool sbs_battery_probe(struct I2C *i2c)
 
     i2c_get_safe(i2c, SbsRegManufactureDate, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegSerialNumber, &serial, INT16_MIN, INT16_MAX, 3);
+    i2c_get_safe(i2c, SbsRegSerialNumber, &battery_serial, INT16_MIN, INT16_MAX, 3);
 
     i2c_get_safe(i2c, SbsRegChargingVoltage, &battery_charge_voltage, 7000, 14000, 3);
 

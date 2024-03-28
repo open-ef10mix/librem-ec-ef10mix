@@ -51,6 +51,7 @@ extern uint16_t battery_charge_voltage;     // mV
 extern uint16_t battery_charge_max_current; // mA
 extern uint16_t battery_min_voltage;        // mV
 extern uint16_t battery_manufacturing_date;
+extern uint16_t battery_serial;
 extern bool battery_present;
 
 // Mainboard logic must initialize these in board_init() (same as above).  If

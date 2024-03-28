@@ -133,6 +133,7 @@ uint16_t battery_charge_voltage = 0;
 uint16_t battery_charge_max_current = 0;
 uint16_t battery_min_voltage = 0;
 uint16_t battery_manufacturing_date = 0;
+uint16_t battery_serial = 0;
 uint16_t battery_temp = 0;
 uint16_t battery_voltage = 0;
 uint16_t battery_current = 0;
@@ -178,16 +179,17 @@ void battery_print_batinfo(void)
     int16_t temp_celsius = (int16_t)battery_temp - 2732;
 
     DEBUG(" man date    : 0x%04x\n", battery_manufacturing_date);
-    DEBUG(" cycle#      : %d\n", battery_cycle_count);
-    DEBUG(" voltage     : %d mV\n", battery_voltage);
-    DEBUG(" temp        : %d.%d °C\n", (temp_celsius/10), (temp_celsius%10));
-    DEBUG(" current     : %d mA\n", battery_current);
-    DEBUG(" charge      : %d%%\n", battery_charge);
-    DEBUG(" rem cap     : %d mAh\n", battery_remaining_capacity);
-    DEBUG(" full cap    : %d mAh\n", battery_full_capacity);
-    DEBUG(" chg volt    : %d mV\n", battery_charge_voltage);
-    DEBUG(" chg max cur : %d mA\n", battery_charge_max_current);
-    DEBUG(" chg cur     : %d mA\n", battery_charge_current);
-    DEBUG(" des-volt    : %d mV\n", battery_design_voltage);
-    DEBUG(" des-cap     : %d mAh\n", battery_design_capacity);
+    DEBUG(" serial      : %u\n", battery_serial);
+    DEBUG(" cycle#      : %u\n", battery_cycle_count);
+    DEBUG(" voltage     : %u mV\n", battery_voltage);
+    DEBUG(" temp        : %u.%u °C\n", (temp_celsius/10), (temp_celsius%10));
+    DEBUG(" current     : %u mA\n", battery_current);
+    DEBUG(" charge      : %u%%\n", battery_charge);
+    DEBUG(" rem cap     : %u mAh\n", battery_remaining_capacity);
+    DEBUG(" full cap    : %u mAh\n", battery_full_capacity);
+    DEBUG(" chg volt    : %u mV\n", battery_charge_voltage);
+    DEBUG(" chg max cur : %u mA\n", battery_charge_max_current);
+    DEBUG(" chg cur     : %u mA\n", battery_charge_current);
+    DEBUG(" des-volt    : %u mV\n", battery_design_voltage);
+    DEBUG(" des-cap     : %u mAh\n", battery_design_capacity);
 }
