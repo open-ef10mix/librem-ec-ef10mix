@@ -88,10 +88,10 @@ void debug_hexdump_xdata(const uint8_t __xdata *start,
 // (printf("%s = %s\n", "name", false ? "true" : "false") actually emits
 // printf("false", "name", "false"), where params 1/3 are the same string data,
 // seems to lose track of the string literals).
-extern const char *true_str;
-extern const char *false_str;
+extern const char __code *true_str;
+extern const char __code *false_str;
 // Might as well emit this just once too.
-extern const char *gpio_set_debug_format;
+extern const char __code *gpio_set_debug_format;
 
 // Set a GPIO, and print new state on debug output
 #define GPIO_SET_DEBUG(G, V) { \

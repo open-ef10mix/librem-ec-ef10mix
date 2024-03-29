@@ -3,9 +3,9 @@
 #include <common/debug.h>
 #include <ec/gpio.h>
 
-const char *true_str = "true";
-const char *false_str = "false";
-const char *gpio_set_debug_format = "%s = %s\n";
+const char __code *true_str = "true";
+const char __code *false_str = "false";
+const char __code *gpio_set_debug_format = "%s = %s\n";
 
 void debug_hexdump_xdata(const uint8_t __xdata *start,
     const uint8_t __xdata *end)
