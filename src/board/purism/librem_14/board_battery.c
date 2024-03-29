@@ -32,7 +32,7 @@ void board_trace_sys_current(void)
 
     adcval = (((uint16_t)VCH1DATM & 0x03) << 8) | VCH1DATL;
 
-    DEBUG("cur raw: %d (0x%02x 0x%02x) ", adcval, VCH1DATM, VCH1DATL);
+    TRACE("cur raw: %d (0x%02x 0x%02x) ", adcval, VCH1DATM, VCH1DATL);
 
     // clear ADC to start new cycle
     VCH1CTL |= (1L << 7);
