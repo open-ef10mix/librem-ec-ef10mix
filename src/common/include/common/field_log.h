@@ -56,11 +56,8 @@ enum Event {
     EventInfoPowerOffToDs5Now,      // Delay elapsed, power off to DS5 now
     EventInfoPowerOffToDs5Cancel,   // Returned to S3/S0, cancel power off to DS5
     EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
-    EventInfoChargeEnableFailed,    // Failed to enable battery charge
     EventInfoChargeDisabled,        // Battery charge is disabled
-    EventInfoChargeDisableFailed,   // Failed to disable battery charge
     EventInfoChargeCurrentChanged,  // Battery charge current changes while enabled
-    EventInfoChargeCurrentChangeFailed, // Failed to change charge current
     EventInfoShutdown,              // The EC is shutting down normally
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
     EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
@@ -79,6 +76,18 @@ enum Event {
     EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
     EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
     EventWarning1sEventSlow,        // 1s events took longer than allowed
+    EventWarningChargeParamFailed,  // Charge has many warnings due to important failure modes
+    EventWarningChargeParamUnexpectedResult,
+    EventWarningChargeParamReadFailed,
+    EventWarningChargeParamReadUnexpectedResult,
+    EventWarningChargeInitFailed,
+    EventWarningChargePrepareFailed,
+    EventWarningChargeEnableFailed,
+    EventWarningChargeCurrentChangeFailed,
+    EventWarningChargeDisableFailed,
+    EventWarningChargeParamValidate,
+    EventWarningChargeUnexpectedInhibit,
+    EventWarningChargeUnexpectedEnable,
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

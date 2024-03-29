@@ -89,13 +89,7 @@ void board_battery_init(void)
     battery_min_voltage = 0;
     battery_status &= ~BATTERY_INITIALIZED;
 
-    battery_charger_disable();
-
-    // charger voltage
-    // 19V for barrel connector,
-    // 20V for type-C PD
-    // charger_input_current = 3420; // max current of 65W charger
-    charger_input_current = 4700; // max current of 90W charger
+    uint16_t charger_min_system_voltage = 0;
 
     if (sbs_battery_probe(&I2C_0)) {
         // min voltage is not reported by SBS
@@ -113,8 +107,8 @@ void board_battery_init(void)
             charger_min_system_voltage = 5632;
         }
         DEBUG(" min volt: %d mV\n", battery_min_voltage);
-
-        battery_charger_enable(); // enable briefly to program the settings
-        battery_charger_disable();
     }
+
+    battery_charger_init(charger_min_system_voltage, battery_charge_voltage,
+        4700 /* mA, max current of 90 W charger */);
 }

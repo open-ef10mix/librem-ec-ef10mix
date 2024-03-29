@@ -246,9 +246,6 @@ bool sbs_battery_probe(struct I2C *i2c)
             return false;
         }
     }
-    // 50% of max. current is a good start,
-    // it will get fine tuned in common/battery.c
-    battery_charge_current = battery_charge_max_current / 2;
 
     INFO("SBS: bat found\n");
 

@@ -65,17 +65,6 @@ extern uint16_t battery_full_capacity;      // mAh
 extern uint16_t battery_status;
 extern uint16_t battery_cycle_count;
 
-// The current charger current is updated in battery_event() based on the
-// current state of charge when the battery is charging (see
-// battery_charger_configure().)  If board_init() needs to enable charging, set
-// this value first.
-extern uint16_t battery_charge_current;     // mA
-
-// Mainboard logic must initialize these in board_init() even if no battery is
-// detected.
-extern uint16_t charger_input_current;      // mA
-extern uint16_t charger_min_system_voltage; // mV
-
 uint8_t battery_get_start_threshold(void);
 bool battery_set_start_threshold(uint8_t value);
 
@@ -89,11 +78,55 @@ void battery_reset(void);
 void battery_print_batinfo(void);
 
 // Defined by charger/*.c
-int battery_charger_disable(void);
-int battery_charger_set_charge_current(int current);
-int battery_charger_enable(void);
+
+// Initialize the battery charger.  The mainboard must call this before charging
+// is possible, and must initialize even if no battery is present.
+//
+// * min_system_voltage_mV applies when charging a very low battery - the
+//   BQ24715 will limit charge in order to keep the system voltage above the
+//   minimum.  If 0, the charger default is used.
+// * max_charge_voltage_mV is the maximum charge voltage used to charge the
+//   battery.  While the SBS spec allows the battery to change the charge
+//   voltage over time, none of our shipped batteries do this, so we use a
+//   single constant voltage.  If 0, the charger default is used.
+// * input_current_mA is the initial AC input current limit.  See
+//   battery_charger_set_input_current_mA().  This should not be 0, use a
+//   minimum value if AC is not present or the input power is not yet known.
+void battery_charger_init(uint16_t min_system_voltage_mV,
+    uint16_t max_charge_voltage_mV, uint16_t input_current_mA);
+
+// Set the input current limit for input DPM (Dynamic Power Management).
+// The charger limits battery charge in response to system load to ensure we do
+// not overcurrent the adapter; this allows us to charge fast but also provide
+// high system performance with a compact adapter.  If system load alone exceeds
+// the input current limit, the charger can supplement from the battery.
+//
+// If we used AC overcurrent protection, this limit would also control the ACOC
+// threshold (3.33x the set value), but we do not currently enable this.
+//
+// The charger defaults to a positive value defined by the charger, and
+// battery_charger_init() initializes this to a board value.  The board should
+// update it if the input power changes.  Do not set 0 A, instead use an
+// appropriate minimum value if the input power is not known (say, default to a
+// low value of 1.5 A ~= 30 W for 19-20 V).
+void battery_charger_set_input_current_mA(uint16_t input_current_mA);
+
+// Disable charge.  Does nothing if we already inhibited charge.
+void battery_charger_disable(void);
+
+// Enable charge with the given current limit.  If charge is disabled, charge
+// begins.  If charge is enabled and the current has changed, the current limit
+// is updated without interrupting charge.  If charge is enabled and the current
+// has not changed, nothing happens.
+void battery_charger_enable(uint16_t charge_current_mA);
+
+// Check if we have enabled charge right now.
 bool battery_charger_is_enabled(void);
+
+// 1-second event.
 void battery_charger_1s_event(void);
+
+// Get and trace the state of the charger.
 void battery_charger_debug(void);
 
 #endif // _BOARD_BATTERY_H

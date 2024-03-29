@@ -79,6 +79,7 @@ static int battery_charger_configure(void) {
     if (battery_present && should_charge && charger_present) {
         leds_set_charge_state(ChargeLedCharge);
 
+        uint16_t battery_charge_current;
         if (battery_charge < 10)
             battery_charge_current = (battery_charge_max_current / 8);
         else if (battery_charge < 20)
@@ -94,7 +95,7 @@ static int battery_charger_configure(void) {
         else
             battery_charge_current = (battery_charge_max_current / 8);
 
-        battery_charger_enable();
+        battery_charger_enable(battery_charge_current);
         return 0;
     } else {
         battery_charger_disable();
@@ -142,10 +143,6 @@ uint16_t battery_remaining_capacity = 0;
 uint16_t battery_full_capacity = 0;
 uint16_t battery_status = 0;
 uint16_t battery_cycle_count = 0;
-uint16_t battery_charge_current = 0;
-
-uint16_t charger_input_current = 0x00;
-uint16_t charger_min_system_voltage = 0x1600;
 
 // default to false, will be updated when GPIO state checked in board_battery.c
 bool battery_present = false;
@@ -189,7 +186,6 @@ void battery_print_batinfo(void)
     DEBUG(" full cap    : %u mAh\n", battery_full_capacity);
     DEBUG(" chg volt    : %u mV\n", battery_charge_voltage);
     DEBUG(" chg max cur : %u mA\n", battery_charge_max_current);
-    DEBUG(" chg cur     : %u mA\n", battery_charge_current);
     DEBUG(" des-volt    : %u mV\n", battery_design_voltage);
     DEBUG(" des-cap     : %u mAh\n", battery_design_capacity);
 }

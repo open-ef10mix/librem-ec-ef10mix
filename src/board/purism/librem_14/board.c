@@ -83,7 +83,6 @@ void board_init(void) {
     // I2C3 enable
     GCR2 |= (1 << 5); // SMB3E
 
-    battery_charger_disable();
     board_battery_init();
 
     if (bram_init()) {
