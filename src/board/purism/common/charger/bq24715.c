@@ -20,6 +20,17 @@ static bool charger_enabled = true;
 // necessarily cleared in BQ24715).
 static int charger_current = 0;
 
+enum Bq24715Reg
+{
+    Bq24715RegChargeOption = 0x12,
+    Bq24715RegChargeCurrent = 0x14,
+    Bq24715RegChargeVoltage = 0x15,
+    Bq24715RegMinSysVoltage = 0x3E,
+    Bq24715RegInputCurrent = 0x3F,
+    Bq24715RegManufacturerID = 0xFE,    // Datasheet spells it "ManufactureID"
+    Bq24715RegDeviceID = 0xFF,
+};
+
 int battery_charger_disable(void) {
     int res = 0;
 
@@ -32,7 +43,7 @@ int battery_charger_disable(void) {
     // Set charge option 0 with 175s watchdog
     res = smbus_write(
         CHARGER_ADDRESS,
-        0x12,
+        Bq24715RegChargeOption,
         SBC_CHARGE_INHIBIT | SBC_LSFET_OCP_THR | SBC_PWM_FREQ_1MHZ | SBC_FIX_IOUT
     );
     if (res < 0) {
@@ -60,11 +71,11 @@ int battery_charger_set_charge_current(int current)
 
     // Set charge voltage in mV,
     // must be set before charge current
-    res = smbus_write(CHARGER_ADDRESS, 0x15, battery_charge_voltage & 0x7FF0);
+    res = smbus_write(CHARGER_ADDRESS, Bq24715RegChargeVoltage, battery_charge_voltage & 0x7FF0);
     if (res < 0)
         goto error;
 
-    res = smbus_write(CHARGER_ADDRESS, 0x14, current & 0x1FC0);
+    res = smbus_write(CHARGER_ADDRESS, Bq24715RegChargeCurrent, current & 0x1FC0);
     if (res < 0) {
         goto error;
     } else {
@@ -98,7 +109,7 @@ int battery_charger_enable(void) {
     // first make sure charge is inhibited before changing parameters
     res = smbus_write(
         CHARGER_ADDRESS,
-        0x12,
+        Bq24715RegChargeOption,
         SBC_CHARGE_INHIBIT | SBC_LSFET_OCP_THR | SBC_PWM_FREQ_1MHZ | SBC_FIX_IOUT
     );
     // res = battery_charger_disable();
@@ -106,12 +117,12 @@ int battery_charger_enable(void) {
         goto error;
 
     // Set minimum system voltage
-    res = smbus_write(CHARGER_ADDRESS, 0x3E, charger_min_system_voltage & 0x3F00);
+    res = smbus_write(CHARGER_ADDRESS, Bq24715RegMinSysVoltage, charger_min_system_voltage & 0x3F00);
     if (res < 0)
         goto error;
 
     // Set input current in mA
-    res = smbus_write(CHARGER_ADDRESS, 0x3F, charger_input_current & 0x1FC0);
+    res = smbus_write(CHARGER_ADDRESS, Bq24715RegInputCurrent, charger_input_current & 0x1FC0);
     if (res < 0)
         goto error;
 
@@ -123,7 +134,7 @@ int battery_charger_enable(void) {
     // Set charge option 0 with watchdog disabled
     res = smbus_write(
         CHARGER_ADDRESS,
-        0x12,
+        Bq24715RegChargeOption,
         SBC_PWM_FREQ_1MHZ |
         SBC_FIX_IOUT |
         SBC_AUDIO_FREQ_LIM
@@ -169,13 +180,13 @@ void battery_charger_debug(void) {
     }
 
     DEBUG("Charger (bq24715):\n");
-    commandx(ChargeOption0, CHARGER_ADDRESS, 0x12);
-    command(ChargeCurrent, CHARGER_ADDRESS, 0x14);
-    command(ChargeVoltage, CHARGER_ADDRESS, 0x15);
-    command(MinSysVoltage, CHARGER_ADDRESS, 0x3E);
-    command(InputCurrent, CHARGER_ADDRESS, 0x3F);
-    commandx(ManufacturerID, CHARGER_ADDRESS, 0xFE);
-    commandx(DeviceID, CHARGER_ADDRESS, 0xFF);
+    commandx(ChargeOption0, CHARGER_ADDRESS, Bq24715RegChargeOption);
+    command(ChargeCurrent, CHARGER_ADDRESS, Bq24715RegChargeCurrent);
+    command(ChargeVoltage, CHARGER_ADDRESS, Bq24715RegChargeVoltage);
+    command(MinSysVoltage, CHARGER_ADDRESS, Bq24715RegMinSysVoltage);
+    command(InputCurrent, CHARGER_ADDRESS, Bq24715RegInputCurrent);
+    commandx(ManufacturerID, CHARGER_ADDRESS, Bq24715RegManufacturerID);
+    commandx(DeviceID, CHARGER_ADDRESS, Bq24715RegDeviceID);
 
     #undef command
 }
