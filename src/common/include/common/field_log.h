@@ -78,6 +78,7 @@ enum Event {
     EventWarningPeciPl4CheckError,  // Error when checking PL4
     EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
     EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
+    EventWarning1sEventSlow,        // 1s events took longer than allowed
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,
