@@ -129,4 +129,7 @@ void battery_charger_1s_event(void);
 // Get and trace the state of the charger.
 void battery_charger_debug(void);
 
+// Debug SMFI commands
+bool battery_charger_debug_cmd(uint8_t cmd);
+
 #endif // _BOARD_BATTERY_H

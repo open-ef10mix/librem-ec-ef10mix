@@ -44,7 +44,10 @@ enum Command {
     CMD_LED_SAVE = 18,
     // Get the field debug log
     CMD_FIELD_LOG_GET = 19,
-    //TODO
+
+    // Debugging commands, to test functionality that cannot be tested
+    // otherwise.
+    CMD_DEBUG_CMD = 127,
 };
 
 enum Result {

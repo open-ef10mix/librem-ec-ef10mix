@@ -88,6 +88,7 @@ enum Event {
     EventWarningChargeParamValidate,
     EventWarningChargeUnexpectedInhibit,
     EventWarningChargeUnexpectedEnable,
+    EventWarningDebugCommandRejected,
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

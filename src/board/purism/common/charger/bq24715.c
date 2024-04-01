@@ -274,6 +274,11 @@ void battery_charger_disable(void) {
     battery_charger_debug();
 }
 
+static bool charge_current_mA_valid(uint16_t charge_current_mA)
+{
+    return charge_current_mA >= 128 && charge_current_mA <= 8128;
+}
+
 void battery_charger_enable(uint16_t charge_current_mA)
 {
     // If we haven't initialized, we can't do anything
@@ -284,7 +289,7 @@ void battery_charger_enable(uint16_t charge_current_mA)
 
     // Current must be in range, BQ24715 would ignore it otherwise.
     // If it's invalid, inhibit charge and abort.
-    if (charge_current_mA < 128 || charge_current_mA > 8128) {
+    if (!charge_current_mA_valid(charge_current_mA)) {
         ERROR("BQ24715: Cannot set charge current to %u mA, disable charge\n", charge_current_mA);
         battery_charger_disable();
         return;
@@ -435,5 +440,54 @@ static void battery_charger_validate(void)
 
 void battery_charger_1s_event(void) {
     battery_charger_validate();
+}
+
+// Charger debug commands are mainly used to test validation, since validation
+// errors don't normally occur.  Each of these validates immediately, because
+// the battery logic will likely reset the charge state before the next normal
+// validation.
+enum ChargerDebugCmd
+{
+    // Inhibit charge without changing our expectation, then immediately
+    // validate.  Used to test validation of an unexpected charge-inhibited
+    // state - validation will see that we should be charging but are not.
+    ChargerDebugCmdInhibit,
+    // Change our expectation to charge-inhibited without altering the charger
+    // state, then immediately validate.  Used to test validation of an
+    // unexpected charge-enabled state (but of course we do not want to enable
+    // charge when it really shouldn't be enabled, so we change the expectation
+    // instead).
+    ChargerDebugCmdExpectInhibit,
+    // Reduce our expected charge current by half, then immediately validate.
+    // This shouldn't actually enable charge at this rate, but if it did, a
+    // reduction is always safe as long as it remains above the bq24715
+    // minimum (which is checked).  Validation will observe this, disable the
+    // charger and reprogram this value.  Enabling charge again must still pass
+    // the desired charge current, so the debug level is never activated.
+    ChargerDebugCmdHalveCurrent,
+};
+
+bool battery_charger_debug_cmd(uint8_t cmd)
+{
+    switch(cmd) {
+    case ChargerDebugCmdInhibit:
+        if(!bq24715_inhibit())
+            return false;
+        battery_charger_validate();
+        return true;
+    case ChargerDebugCmdExpectInhibit:
+        charger_charge_current_mA = 0;
+        battery_charger_validate();
+        return true;
+    case ChargerDebugCmdHalveCurrent:
+        if (charge_current_mA_valid(charger_charge_current_mA/2)) {
+            charger_charge_current_mA /= 2;
+            battery_charger_validate();
+            return true;
+        }
+        return false;
+    default:
+        return false;
+    }
 }
 

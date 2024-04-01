@@ -275,6 +275,32 @@ unsafe fn print(ec: &mut Ec<Box<dyn Access>>, message: &[u8]) -> Result<(), Erro
     Ok(())
 }
 
+unsafe fn debug_cmd_misc(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), Error> {
+    let component = 0u8; // ComponentMisc, debug_cmd.c
+    match cmd {
+        "freeze" => ec.debug_cmd(component, 0),
+        _ => Err(Error::Verify),
+    }
+}
+
+unsafe fn debug_cmd_charger(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), Error> {
+    let component = 1u8; // ComponentCharger, debug_cmd.c
+    match cmd {
+        "inhibit" => ec.debug_cmd(component, 0),
+        "expect_inhibit" => ec.debug_cmd(component, 1),
+        "halve_current" => ec.debug_cmd(component, 2),
+        _ => Err(Error::Verify),
+    }
+}
+
+unsafe fn debug_cmd(mut ec: &mut Ec<Box<dyn Access>>, component: &str, cmd: &str) -> Result<(), Error> {
+    match component {
+        "misc" => debug_cmd_misc(&mut ec, cmd),
+        "charger" => debug_cmd_charger(&mut ec, cmd),
+        _ => Err(Error::Verify),
+    }
+}
+
 unsafe fn fan_get(ec: &mut Ec<Box<dyn Access>>, index: u8) -> Result<(), Error> {
     let duty = ec.fan_get(index)?;
     println!("{}", duty);
@@ -399,6 +425,10 @@ fn main() {
                 .required(true)
                 .multiple(true)
             )
+        )
+        .subcommand(SubCommand::with_name("debug_cmd")
+            .arg(Arg::with_name("component").required(true))
+            .arg(Arg::with_name("command").required(true))
         )
         .get_matches();
 
@@ -624,6 +654,16 @@ fn main() {
                     process::exit(1);
                 },
             }
+        },
+        ("debug_cmd", Some(_sub_m)) => match unsafe {
+            debug_cmd(&mut ec, _sub_m.value_of("component").unwrap(),
+                _sub_m.value_of("command").unwrap())
+        } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to invoke debug command: {:X?}", err);
+                process::exit(1);
+            },
         },
         _ => unreachable!()
     }
