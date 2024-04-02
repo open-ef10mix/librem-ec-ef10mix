@@ -101,16 +101,19 @@ void init(void) {
 enum {
     Event1sLimitMs =
 #if !defined(I2C_DEBUGGER)
-        // 35 ms is OK for production (no I2C console), this is fast enough
+        // 30 ms is OK for production (no I2C console), this is fast enough
         // that keystrokes shouldn't be dropped even for fast typists.  This
         // much latency shouldn't have much impact outside of highly sensitive
         // applications like rhythm games.
         //
         // Avoid raising this limit, instead consider whether a task can be
-        // broken up, staggered, optimized, etc.
+        // broken up, staggered, optimized, etc.  Avoid tracing every 1 second
+        // (this takes significant time even without I2C console), consider
+        // constructing the trace manually with DEBUG_STR() (much faster
+        // than printf formatted traces), consider raising to TRACE level, etc.
         30,
 #elif LEVEL < LEVEL_TRACE
-        // The I2C debug console adds some inherent latency, and it isn't
+        // The I2C debug console adds a significant amount of time, and it isn't
         // enabled in production, so the threshold is increased a little.  The
         // I2C console adds about 13 ms due to battery status tracing.
         //
@@ -163,7 +166,7 @@ void main(void) {
             // Measure each function, so if the event takes too long we can see
             // what caused it
             uint16_t time_peci, time_power, time_leds, time_battery,
-                time_jack, time_board;
+                time_charger, time_jack, time_board;
             // Only run the following once a second
             if (time - last_time >= 1000) {
                 last_time = time;
@@ -185,6 +188,9 @@ void main(void) {
                 battery_1s_event();
                 time_battery = time16_get();
 
+                battery_charger_1s_event();
+                time_charger = time16_get();
+
 #if HAVE_JACK_DETECT
                 jack_detect_1s_event();
 #endif
@@ -197,10 +203,11 @@ void main(void) {
                 if (time_board - time > Event1sLimitMs) {
                     WARN_EVENT(EventWarning1sEventSlow, "1s event took %u ms, over limit of %u ms\n",
                         time_board - time, Event1sLimitMs);
-                    DEBUG("1s event: %u ms [peci:%u, power:%u, leds:%u, batt:%u, jack:%u, board:%u]\n",
+                    DEBUG("1s event: %u ms [peci:%u, power:%u, leds:%u, batt:%u, chg: %u, jack:%u, board:%u]\n",
                         time_board-time, time_peci-time, time_power-time_peci,
                         time_leds-time_power, time_battery-time_leds,
-                        time_jack-time_battery, time_board-time_jack);
+                        time_charger-time_battery, time_jack-time_charger,
+                        time_board-time_jack);
                 }
             }
         }

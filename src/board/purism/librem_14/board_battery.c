@@ -40,7 +40,10 @@ void board_trace_sys_current(void)
     adcval = adcval * (30000 / 0x3ff); // = sense voltage (3V ADC ref)
     adcval = adcval / (4);		   // primary current from charger
 
-    DEBUG("sys %dmA\n", adcval);
+    DEBUG_STR("sys ");
+    DEBUG_I16(adcval);
+    DEBUG_STR("mA");
+    DEBUG_ENDL();
 }
 
 //

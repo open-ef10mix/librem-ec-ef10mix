@@ -8,6 +8,7 @@
 #endif
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h> // SDCC's __itoa() / __uitoa()
 
 #define LEVEL_TRACE 5
 #define LEVEL_DEBUG 4
@@ -50,8 +51,30 @@
 
 #if LEVEL >= LEVEL_DEBUG
     #define DEBUG(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    // printf() is pretty slow, and print_fast() is not suitable (lacks %X field
+    // width, apparent bugs with %d for values 2000-9000).  For performance-
+    // sensitive tracing, such as periodic 1-second traces, construct the trace
+    // manually.  Keep these traces to a minimum, avoid spamming the console.
+    extern char debug_integer_str[7];
+    // puts() appends a newline we don't want (but it's just a putchar loop
+    // anyway).  Explicit __code/__xdata versions rather than a generic pointer
+    // are significant; saves 2 ms for the battery 1-second trace.
+    void debug_puts_code(const __code char *s);
+    void debug_puts_xdata(const __xdata char *s);
+    #define DEBUG_CHR(v) putchar(v)
+    #define DEBUG_STR(v) debug_puts_code(v)
+    #define DEBUG_U16(v) do { __uitoa(v, debug_integer_str, 10); debug_puts_xdata(debug_integer_str); } while (0)
+    #define DEBUG_I16(v) do { __itoa(v, debug_integer_str, 10); debug_puts_xdata(debug_integer_str); } while (0)
+    #define DEBUG_H16(v) do { __uitoa(v, debug_integer_str, 16); debug_puts_xdata(debug_integer_str); } while (0)
+    #define DEBUG_ENDL() do { DEBUG_SILENT_IMPL(); putchar('\n'); } while (0)
 #else
     #define DEBUG(...) DEBUG_SILENT_IMPL()
+    #define DEBUG_CHR(v)
+    #define DEBUG_STR(v)
+    #define DEBUG_U16(v)
+    #define DEBUG_I16(v)
+    #define DEBUG_H16(v)
+    #define DEBUG_ENDL()
 #endif
 
 #if LEVEL >= LEVEL_INFO

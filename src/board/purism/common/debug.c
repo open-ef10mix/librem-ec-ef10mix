@@ -7,6 +7,25 @@ const char __code *true_str = "true";
 const char __code *false_str = "false";
 const char __code *gpio_set_debug_format = "%s = %s\n";
 
+// Temporary storage for DEBUG_{U,I,H}16()
+char debug_integer_str[7];
+
+void debug_puts_code(const __code char *s)
+{
+    while(*s) {
+        putchar(*s);
+        ++s;
+    }
+}
+
+void debug_puts_xdata(const __xdata char *s)
+{
+    while(*s) {
+        putchar(*s);
+        ++s;
+    }
+}
+
 void debug_hexdump_xdata(const uint8_t __xdata *start,
     const uint8_t __xdata *end)
 {

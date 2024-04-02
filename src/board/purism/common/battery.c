@@ -150,7 +150,16 @@ bool battery_present = false;
 void battery_1s_event(void) {
     if (battery_present) {
         board_battery_update_state(); // this will update all available runtime values
-        DEBUG("BAT %04x %dmV %dmA %d%%\n", battery_status, battery_voltage, battery_current, battery_charge);
+        DEBUG_STR("BAT ");
+        DEBUG_H16(battery_status);
+        DEBUG_CHR(' ');
+        DEBUG_I16(battery_voltage);
+        DEBUG_STR("mV ");
+        DEBUG_I16(battery_current);
+        DEBUG_STR("mA ");
+        DEBUG_I16(battery_charge);
+        DEBUG_CHR('%');
+        DEBUG_ENDL();
     }
     if (battery_status & 0x9000) {
         // battery reports an error or problem
@@ -161,7 +170,6 @@ void battery_1s_event(void) {
     } else {
         battery_charger_configure();
     }
-    battery_charger_1s_event();
 }
 
 void battery_reset(void) {
