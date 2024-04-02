@@ -38,6 +38,8 @@ enum Component
     ComponentMisc,
     // Battery charger - common/charger/*.c
     ComponentCharger,
+    // Debug log - common/debug.c
+    ComponentDebugLog,
 };
 
 enum MiscDebugCmd
@@ -72,6 +74,8 @@ bool debug_cmd(uint8_t debug_version, uint8_t component, uint8_t cmd)
         return misc_debug_cmd(cmd);
     case ComponentCharger:
         return battery_charger_debug_cmd(cmd);
+    case ComponentDebugLog:
+        return debug_log_debug_cmd(cmd);
     default:
         WARN("debug: Unknown component %u\n", component);
         return false;
