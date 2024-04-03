@@ -115,7 +115,9 @@ enum {
 #elif LEVEL < LEVEL_TRACE
         // The I2C debug console adds a significant amount of time, and it isn't
         // enabled in production, so the threshold is increased a little.  The
-        // I2C console adds about 13 ms due to battery status tracing.
+        // I2C console adds about 11 ms due to battery status tracing.  This
+        // mostly only occurs when the I2C console is _connected_ (not if it is
+        // enabled but not connected), but we can't detect that here easily.
         //
         // It would be ideal to bring this down, but it's not essential since it
         // is limited to debug builds, and the keyboard is still usable at this
@@ -130,6 +132,45 @@ enum {
         250,
 #endif
 };
+
+// Track checkpoint times in an array of timestamps (like "laps" on a
+// stopwatch).  Used to measure each part of the 1s events, so we can identify
+// delays.
+void stopwatch_checkpoint(uint16_t __xdata *checkpoints, uint8_t __idata *next_idx)
+{
+    checkpoints[*next_idx] = time16_get();
+    ++*next_idx;
+}
+
+// Check if the 1s event took too long, and if so, trace the checkpoint data.
+void trace_long_1s(uint16_t start_time, uint16_t __xdata *checkpoints,
+    const char __code *labels[], uint8_t count)
+{
+    if (checkpoints[count-1] - start_time <= Event1sLimitMs)
+        return; // Below limit, do nothing
+
+    // This tracing should be as fast as possible too so we don't make a slow 1s
+    // event much worse.  WARN_EVENT has no formatting parameters since they are
+    // slow in printf(), the rest is manually constructed.
+    WARN_EVENT(EventWarning1sEventSlow, "1s event exceeded limit\n");
+    DEBUG_U16(checkpoints[count-1] - start_time);
+    DEBUG_STR(" ms elapsed, exceeds limit of ");
+    DEBUG_U16(Event1sLimitMs);
+    DEBUG_STR(" ms\n");
+    for(uint8_t i=0; i<count; ++i) {
+        DEBUG_STR(labels[i]);
+        DEBUG_STR(": ");
+        DEBUG_U16(checkpoints[i] - start_time);
+        DEBUG_CHR(' ');
+        start_time = checkpoints[i];
+    }
+    DEBUG_ENDL();
+}
+
+const char __code * const __code label_1s_checkpoints[] = {
+    "peci", "power", "leds", "batt", "chg", "jack", "board"
+};
+uint16_t __xdata checkpoint_times[ARRAY_SIZE(label_1s_checkpoints)];
 
 void main(void) {
     init();
@@ -163,52 +204,43 @@ void main(void) {
 
         if (main_cycle == 0) {
             uint16_t time = time16_get();
+            uint8_t next_idx = 0;
             // Measure each function, so if the event takes too long we can see
             // what caused it
-            uint16_t time_peci, time_power, time_leds, time_battery,
-                time_charger, time_jack, time_board;
             // Only run the following once a second
             if (time - last_time >= 1000) {
                 last_time = time;
 
                 // Updates fan status and temps
                 peci_1s_event();
-                time_peci = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
                 power_1s_event();
-                time_power = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
                 // Update LED blinking.  Do this before battery_event() - if we
                 // enter a blinking state now, it sets the initial state and we
                 // don't want to 'blink' to the next state immediately.
                 leds_1s_event();
-                time_leds = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
                 // Updates battery status
                 battery_1s_event();
-                time_battery = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
                 battery_charger_1s_event();
-                time_charger = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
 #if HAVE_JACK_DETECT
                 jack_detect_1s_event();
 #endif
-                time_jack = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
                 board_1s_event();
-                time_board = time16_get();
+                stopwatch_checkpoint(checkpoint_times, &next_idx);
 
-                // If the event took too long, warn and trace the function times
-                if (time_board - time > Event1sLimitMs) {
-                    WARN_EVENT(EventWarning1sEventSlow, "1s event took %u ms, over limit of %u ms\n",
-                        time_board - time, Event1sLimitMs);
-                    DEBUG("1s event: %u ms [peci:%u, power:%u, leds:%u, batt:%u, chg: %u, jack:%u, board:%u]\n",
-                        time_board-time, time_peci-time, time_power-time_peci,
-                        time_leds-time_power, time_battery-time_leds,
-                        time_charger-time_battery, time_jack-time_charger,
-                        time_board-time_jack);
-                }
+                trace_long_1s(time, checkpoint_times, label_1s_checkpoints,
+                    ARRAY_SIZE(label_1s_checkpoints));
             }
         }
 
