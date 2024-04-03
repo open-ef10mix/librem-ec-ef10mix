@@ -136,15 +136,15 @@ enum {
 // Track checkpoint times in an array of timestamps (like "laps" on a
 // stopwatch).  Used to measure each part of the 1s events, so we can identify
 // delays.
-void stopwatch_checkpoint(uint16_t __xdata *checkpoints, uint8_t __idata *next_idx)
+static void stopwatch_checkpoint(uint16_t __xdata *checkpoints, uint8_t __idata *next_idx)
 {
     checkpoints[*next_idx] = time16_get();
     ++*next_idx;
 }
 
 // Check if the 1s event took too long, and if so, trace the checkpoint data.
-void trace_long_1s(uint16_t start_time, uint16_t __xdata *checkpoints,
-    const char __code *labels[], uint8_t count)
+static void trace_long_1s(uint16_t start_time, uint16_t __xdata *checkpoints,
+    const char __code * const __code *labels, uint8_t count)
 {
     if (checkpoints[count-1] - start_time <= Event1sLimitMs)
         return; // Below limit, do nothing
@@ -167,10 +167,69 @@ void trace_long_1s(uint16_t start_time, uint16_t __xdata *checkpoints,
     DEBUG_ENDL();
 }
 
-const char __code * const __code label_1s_checkpoints[] = {
-    "peci", "power", "leds", "batt", "chg", "jack", "board"
+const char __code * const __code label_1s_checkpoints_phase1[] = {
+    "peci", "power", "leds", "batt"
 };
-uint16_t __xdata checkpoint_times[ARRAY_SIZE(label_1s_checkpoints)];
+const char __code * const __code label_1s_checkpoints_phase2[] = {
+    "chg", "jack", "board"
+};
+// Size this for the longest phase
+uint16_t __xdata checkpoint_times[ARRAY_SIZE(label_1s_checkpoints_phase1)];
+
+static void check_1s_event(void)
+{
+    static uint16_t last_time = 0;
+    static bool next_phase = false;  // Which staggered phase to execute next (there are only 2)
+
+    uint16_t time = time16_get();
+    if (time - last_time < 500)
+        return; // Not ready yet
+
+    last_time = time;
+
+    uint8_t next_idx = 0;
+    const char __code * const __code *labels;
+    if (!next_phase) {
+        labels = label_1s_checkpoints_phase1;
+
+        // Updates fan status and temps
+        peci_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+
+        power_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+
+        // Update LED blinking.  Do this before battery_event() - if we
+        // enter a blinking state now, it sets the initial state and we
+        // don't want to 'blink' to the next state immediately.
+        leds_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+
+        // Updates battery status
+        battery_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+    } else {
+        labels = label_1s_checkpoints_phase2;
+
+        // Update battery charger
+        battery_charger_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+
+#if HAVE_JACK_DETECT
+        // Update jack detect
+        jack_detect_1s_event();
+#endif
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+
+        // Board 1s event
+        board_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
+    }
+
+    next_phase = !next_phase;
+
+    trace_long_1s(time, checkpoint_times, labels, next_idx);
+}
 
 void main(void) {
     init();
@@ -179,7 +238,6 @@ void main(void) {
     gpio_debug();
 #endif
 
-    uint16_t last_time = 0;
     for(main_cycle = 0; ; main_cycle++) {
         switch (main_cycle % 3) {
             case 0:
@@ -203,45 +261,7 @@ void main(void) {
         }
 
         if (main_cycle == 0) {
-            uint16_t time = time16_get();
-            uint8_t next_idx = 0;
-            // Measure each function, so if the event takes too long we can see
-            // what caused it
-            // Only run the following once a second
-            if (time - last_time >= 1000) {
-                last_time = time;
-
-                // Updates fan status and temps
-                peci_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                power_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                // Update LED blinking.  Do this before battery_event() - if we
-                // enter a blinking state now, it sets the initial state and we
-                // don't want to 'blink' to the next state immediately.
-                leds_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                // Updates battery status
-                battery_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                battery_charger_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-#if HAVE_JACK_DETECT
-                jack_detect_1s_event();
-#endif
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                board_1s_event();
-                stopwatch_checkpoint(checkpoint_times, &next_idx);
-
-                trace_long_1s(time, checkpoint_times, label_1s_checkpoints,
-                    ARRAY_SIZE(label_1s_checkpoints));
-            }
+            check_1s_event();
         }
 
         // Board-specific events
