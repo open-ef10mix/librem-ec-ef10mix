@@ -21,6 +21,13 @@
 #define BQ24715_BATTERY_POWERED 0
 #endif
 
+// By default, IDPM is used to limit charge if demand exceeds the adapter
+// capacity.  To disable IDPM on a board, add CFLAGS+=-DBQ24715_NO_IDPM=1 to
+// board.mk
+#ifndef BQ24715_NO_IDPM
+#define BQ24715_NO_IDPM 0
+#endif
+
 // The minimum system voltage applies when charging a very low battery.  See
 // battery_charger_init().
 static uint16_t charger_min_system_voltage_mV = 0;
@@ -165,6 +172,9 @@ static bool bq24715_progam_input_current(void)
 static bool bq24715_inhibit(void)
 {
     return bq24715_program(Bq24715RegChargeOption,
+#if !BQ24715_NO_IDPM
+        SBC_IDPM_EN |
+#endif
         SBC_CHARGE_INHIBIT | SBC_LSFET_OCP_THR | SBC_PWM_FREQ_1MHZ | SBC_FIX_IOUT);
 }
 
@@ -393,6 +403,9 @@ void battery_charger_enable(uint16_t charge_current_mA)
     // un-inhibit charge, and only after successfully inhibiting and programming
     // above.
     if(!bq24715_program(Bq24715RegChargeOption,
+#if !BQ24715_NO_IDPM
+        SBC_IDPM_EN |
+#endif
         SBC_PWM_FREQ_1MHZ |
         SBC_FIX_IOUT |
         SBC_AUDIO_FREQ_LIM)) {

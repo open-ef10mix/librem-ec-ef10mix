@@ -15,6 +15,8 @@ LEDS=combined
 CFLAGS+=-DI2C_SMBUS=I2C_3
 # Charger is powered on battery
 CFLAGS+=-DBQ24715_BATTERY_POWERED=1
+# IDPM is not used on Librem 14
+CFLAGS+=-DBQ24715_NO_IDPM=1
 
 # Set battery I2C bus
 CFLAGS+=-DI2C_BATTERY=I2C_0
