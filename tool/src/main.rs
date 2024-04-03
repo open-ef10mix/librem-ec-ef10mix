@@ -289,6 +289,7 @@ unsafe fn debug_cmd_charger(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(
         "inhibit" => ec.debug_cmd(component, 0),
         "expect_inhibit" => ec.debug_cmd(component, 1),
         "halve_current" => ec.debug_cmd(component, 2),
+        "dump_state" => ec.debug_cmd(component, 3),
         _ => Err(Error::Verify),
     }
 }

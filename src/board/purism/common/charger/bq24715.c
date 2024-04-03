@@ -171,11 +171,17 @@ static bool bq24715_progam_input_current(void)
 // enabling charge is resilient to errors.
 static bool bq24715_inhibit(void)
 {
+    // SBC_AUDIO_FREQ_LIM isn't enabled when inhibited.  While there can be
+    // audio noise in this state, enabling this seems to cause the charger to
+    // charge the battery slightly when we don't want to charge - about 200 mA
+    // have been observed even when the battery is reporting 100% and charge is
+    // inhibited.
     return bq24715_program(Bq24715RegChargeOption,
 #if !BQ24715_NO_IDPM
         SBC_IDPM_EN |
 #endif
-        SBC_CHARGE_INHIBIT | SBC_LSFET_OCP_THR | SBC_PWM_FREQ_1MHZ | SBC_FIX_IOUT);
+        SBC_CHARGE_INHIBIT | SBC_LSFET_OCP_THR | SBC_PWM_FREQ_1MHZ |
+        SBC_FIX_IOUT);
 }
 
 // Program just the charge current parameter.  Used during inhibit-and-program,
@@ -564,6 +570,10 @@ enum ChargerDebugCmd
     // charger and reprogram this value.  Enabling charge again must still pass
     // the desired charge current, so the debug level is never activated.
     ChargerDebugCmdHalveCurrent,
+    // Dump the charger state.  Useful in particular to see whether we think the
+    // charger is powered right now, which is not traced much otherwise to
+    // minimize noise.
+    ChargerDebugDumpState,
 };
 
 bool battery_charger_debug_cmd(uint8_t cmd)
@@ -585,6 +595,9 @@ bool battery_charger_debug_cmd(uint8_t cmd)
             return true;
         }
         return false;
+    case ChargerDebugDumpState:
+        battery_charger_debug();
+        return true;
     default:
         return false;
     }
