@@ -263,6 +263,10 @@ static bool power_button_disabled(void) {
 #endif
 }
 
+static void invoke_ac_events(bool ac) {
+    battery_charger_ac_event(ac);
+}
+
 void power_event(void) {
     // Always switch to ds5 if EC is running
     if (power_state == POWER_STATE_DEFAULT) {
@@ -287,7 +291,11 @@ void power_event(void) {
         // Send SCI to update AC and battery information
         ac_send_sci = true;
 
+        // Update PL4 ASAP even though we will do it below
         power_peci_limit(!ac_new);
+
+        // Invoke AC events for components that need to know when AC changes.
+        invoke_ac_events(!ac_new);
     }
     if (ac_send_sci) {
         // Send SCI 0x16 for AC detect event if ACPI OS is loaded

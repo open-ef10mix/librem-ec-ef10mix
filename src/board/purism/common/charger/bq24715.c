@@ -9,6 +9,18 @@
 
 #include <charger/bq24715.h>
 
+// Typically, the BQ24715 is only powered by AC, not by the battery itself,
+// since there is no point powering it when AC is not connected.  We avoid
+// trying to program it when it's not powered, and we reprogram it as soon as it
+// comes up.
+//
+// If the board does power the BQ24715 from battery though, add
+// CFLAGS+=-DBQ24715_BATTERY_POWERED=1 to board.mk, and we'll expect it to
+// remain powered when on battery.
+#ifndef BQ24715_BATTERY_POWERED
+#define BQ24715_BATTERY_POWERED 0
+#endif
+
 // The minimum system voltage applies when charging a very low battery.  See
 // battery_charger_init().
 static uint16_t charger_min_system_voltage_mV = 0;
@@ -53,6 +65,50 @@ enum Bq24715Mask
     Bq24715MaskMinSysVoltage = 0x3F00,
     Bq24715MaskInputCurrent = 0x1FC0,
 };
+
+#if BQ24715_BATTERY_POWERED
+// This has to actually be a runtime variable even though we never change it.
+// If it's inlined, sdcc fails compilation because the optimizer changes control
+// flow - even though that's the desired behavior in this case.
+static bool bq24715_powered = true;
+#else // BQ24715_BATTERY_POWERED
+static bool bq24715_powered = false;
+#endif
+
+static bool bq24715_inhibit_and_program(void);
+
+void battery_charger_ac_event(bool ac)
+{
+#if !BQ24715_BATTERY_POWERED
+    // We only track this if the charger isn't powered on battery.
+    bq24715_powered = ac;
+#endif
+
+    if (ac) {
+#if BQ24715_BATTERY_POWERED
+        // Nothing to do, charger was already powered.  But we still need the
+        // logic for AC unplug.
+#else
+        // BQ24715 is now up, program it now.  It powers on with charge
+        // _enabled_ but with 0 charge current, we always want it inhibited when
+        // not intending to charge.  We also need to tell it the minimum system
+        // voltage and input current right away.
+        INFO_EVENT(EventInfoChargerPowerOn, "BQ24715: Charger now powered, program\n");
+        // If this fails, there's nothing we can do but retry later in
+        // validation.
+        bq24715_inhibit_and_program();
+#endif
+    } else {
+        // BQ24715 is now offline.  Charge is already disabled since it's off,
+        // update our state as well.
+        // This is faster than the 1-second event that checks the battery state,
+        // so it handles AC unplug/re-plug faster than 1-second.  (That can be
+        // done manually, or some USB-C chargers do it when a second device is
+        // plugged to reset the contract.  It has been observed in customer logs
+        // as well.)
+        battery_charger_disable();
+    }
+}
 
 // Program a BQ24715 register and trace errors.
 static bool bq24715_program(uint8_t index, uint16_t value) {
@@ -168,7 +224,8 @@ void battery_charger_init(uint16_t min_system_voltage_mV,
     // will still try to inhibit before programming below.  If parameters were
     // invalid _and_ this inhibit somehow fails, there is nothing further we can
     // do.
-    bq24715_inhibit();
+    if (bq24715_powered)
+        bq24715_inhibit();
 
     // Charger can't be initialized more than once, and input_current_mA can't
     // be 0.
@@ -205,7 +262,7 @@ void battery_charger_init(uint16_t min_system_voltage_mV,
     // Charge current remains 0 mA until enabled
 
     // Inhibit charge (it is enabled at POR) and program the registers.
-    if (!bq24715_inhibit_and_program()) {
+    if (bq24715_powered && !bq24715_inhibit_and_program()) {
         ERROR_EVENT(EventWarningChargeInitFailed,
             "BQ24715: Couldn't initialize registers\n");
     }
@@ -222,8 +279,10 @@ void battery_charger_set_input_current_mA(uint16_t input_current_mA)
 
     if (input_current_mA != charger_input_current_mA) {
         charger_input_current_mA = input_current_mA;
-        // Program only this setting, we don't need to inhibit charge
-        if(!bq24715_progam_input_current()) {
+        // Program only this setting, we don't need to inhibit charge.  If the
+        // charger isn't powered yet, just remember the setting for later (we
+        // may be reverting to a low default when AC has been removed).
+        if(bq24715_powered && !bq24715_progam_input_current()) {
             ERROR("BQ24715: Setting input current to %u mA failed\n",
                 charger_input_current_mA);
             // Still remember this as the intended value, so we'll fail
@@ -240,7 +299,13 @@ static void battery_charger_update_charge_current(uint16_t charge_current_mA)
     uint16_t prior_charge_current_mA = charger_charge_current_mA; // For tracing
     // Store this even if the change fails, so we can check it in validation
     charger_charge_current_mA = charge_current_mA;
-    if(!bq24715_program_charge_current()) {
+
+    // If the charger isn't powered, we update the stored current but don't
+    // program anything.  This often occurs when disabling charge, we set the
+    // current to 0 mA.  Higher-level functions check this as well to prevent
+    // operations that don't make sense (like enabling charge when the charger
+    // is not powered).
+    if(bq24715_powered && !bq24715_program_charge_current()) {
         ERROR_EVENT(EventWarningChargeCurrentChangeFailed,
             "CHG current change from %umA to %umA failed!\n",
             prior_charge_current_mA, charger_charge_current_mA);
@@ -259,9 +324,12 @@ void battery_charger_disable(void) {
 
     DEBUG("CHG disable\n");
 
-    if (!bq24715_inhibit()) {
+    // Disabling is of course allowed if the charger isn't powered.  Don't
+    // program anything in that case.
+    if (bq24715_powered && !bq24715_inhibit()) {
         ERROR_EVENT(EventWarningChargeDisableFailed, "CHG disable failed!\n");
-        return;
+        // If this somehow failed, we should still try to set the charge current
+        // to 0 mA, because we don't want to charge right now.
     }
 
     // Set the BQ24715 charge current to 0 (which _is_ allowed by BQ24715 and
@@ -281,6 +349,13 @@ static bool charge_current_mA_valid(uint16_t charge_current_mA)
 
 void battery_charger_enable(uint16_t charge_current_mA)
 {
+    // If the charger is not powered, we can't enable charge.  The caller should
+    // already know that AC is up.
+    if (!bq24715_powered) {
+        ERROR("BQ24715: Cannot enable charge, not powered\n");
+        return;
+    }
+
     // If we haven't initialized, we can't do anything
     if (charger_max_charge_voltage_mV == 0) {
         ERROR("BQ24715: Cannot enable charge without initialization\n");
@@ -295,6 +370,7 @@ void battery_charger_enable(uint16_t charge_current_mA)
         return;
     }
 
+    // When already charging, just update the charge current.
     if (charger_charge_current_mA) {
         battery_charger_update_charge_current(charge_current_mA);
         return;
@@ -340,6 +416,12 @@ bool battery_charger_is_enabled(void) {
 void battery_charger_debug(void) {
     uint16_t data = 0;
     int res = 0;
+
+    // If the charger isn't powered, just say so.
+    if (!bq24715_powered) {
+        DEBUG("Charger (bq24715) is not powered\n");
+        return;
+    }
 
     #define commandx(N, A, V) { \
         DEBUG("  " #N ": "); \
@@ -390,6 +472,10 @@ static bool bq24715_validate_param(uint8_t index, uint16_t expected)
 
 static void battery_charger_validate(void)
 {
+    // If the charger is not powered, we can't do anything.
+    if (!bq24715_powered)
+        return;
+
     // Check whether the charge inhibit state is correct.  Default to
     // 'inhibited' (SBC_CHARGE_INHIBIT) to tolerate read errors as in
     // bq24715_validate_param().
@@ -471,7 +557,7 @@ bool battery_charger_debug_cmd(uint8_t cmd)
 {
     switch(cmd) {
     case ChargerDebugCmdInhibit:
-        if(!bq24715_inhibit())
+        if(bq24715_powered && !bq24715_inhibit())
             return false;
         battery_charger_validate();
         return true;
@@ -480,7 +566,7 @@ bool battery_charger_debug_cmd(uint8_t cmd)
         battery_charger_validate();
         return true;
     case ChargerDebugCmdHalveCurrent:
-        if (charge_current_mA_valid(charger_charge_current_mA/2)) {
+        if (bq24715_powered && charge_current_mA_valid(charger_charge_current_mA/2)) {
             charger_charge_current_mA /= 2;
             battery_charger_validate();
             return true;

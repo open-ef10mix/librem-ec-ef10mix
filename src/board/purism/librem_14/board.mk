@@ -13,6 +13,8 @@ LEDS=combined
 
 # Set charger I2C bus
 CFLAGS+=-DI2C_SMBUS=I2C_3
+# Charger is powered on battery
+CFLAGS+=-DBQ24715_BATTERY_POWERED=1
 
 # Set battery I2C bus
 CFLAGS+=-DI2C_BATTERY=I2C_0

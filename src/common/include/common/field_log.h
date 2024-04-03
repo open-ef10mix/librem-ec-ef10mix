@@ -64,6 +64,7 @@ enum Event {
     EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
     EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
     EventInfoPeciPl4Set,            // PL4 set successfully
+    EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,

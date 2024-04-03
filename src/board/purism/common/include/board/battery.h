@@ -126,6 +126,9 @@ bool battery_charger_is_enabled(void);
 // 1-second event.
 void battery_charger_1s_event(void);
 
+// AC-changed event.
+void battery_charger_ac_event(bool ac);
+
 // Get and trace the state of the charger.
 void battery_charger_debug(void);
 
