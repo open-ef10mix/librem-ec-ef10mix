@@ -14,6 +14,29 @@
 #include <ec/smbus.h>
 #include <librem_16/gpio.h>
 
+// Board-specific events for Librem 16
+enum L16Event {
+    L16EventShutdownNoBattery = EventInfoBoard,     // Hard cutoff due to unknown battery
+    L16EventShutdownBatteryDischarged,              // Hard cutoff due to discharged battery
+};
+
+// Battery thresholds for "low" and "high" power available from battery.  In
+// between, the battery power limit is interpolated in 1% increments, to avoid
+// a situtation where the battery could oscillate between charging/discharging
+// around a threshold.
+#define BATTERY_LOW_POWER_THRESHOLD 10
+#define BATTERY_HIGH_POWER_THRESHOLD 30
+// Minimum PL4 value in watts, applies if the PD power limit is low.  This might
+// mean the battery must supplement to cover peaks, but it is still better than
+// nothing when only a low-wattage adapter is available.
+#define PL4_MINIMUM_WATTS 10
+// Maximum PL4 value in watts, applies for large PD power limits.  The SoC's
+// limit is 55 W.
+#define PL4_MAXIMUM_WATTS 45
+// Default input current limit in mA when the adapter is not plugged or the
+// power is not known for any reason.  Set for 30 W default input power at 20 V.
+#define DEFAULT_INPUT_CURRENT_LIMIT_mA 1500
+
 static int8_t ac_pd_watts = 0;
 
 void board_console_init(void) {
@@ -66,8 +89,7 @@ void board_init(void) {
     }
 
     battery_charger_init(9216 /* mV, minimum system voltage */,
-        battery_charge_voltage,
-        1500 /* mA, 30 W max current until PD contract used */);
+        battery_charge_voltage, DEFAULT_INPUT_CURRENT_LIMIT_mA);
 }
 
 static int8_t get_ac_pd_watts() {
@@ -109,20 +131,6 @@ static int8_t get_ac_pd_watts() {
     DEBUG("Neither port is a PD sink, 0 W\n");
     return 0;
 }
-
-// Battery thresholds for "low" and "high" power available from battery.  In
-// between, the battery power limit is interpolated in 1% increments, to avoid
-// a situtation where the battery could oscillate between charging/discharging
-// around a threshold.
-#define BATTERY_LOW_POWER_THRESHOLD 10
-#define BATTERY_HIGH_POWER_THRESHOLD 30
-// Minimum PL4 value in watts, applies if the PD power limit is low.  This might
-// mean the battery must supplement to cover peaks, but it is still better than
-// nothing when only a low-wattage adapter is available.
-#define PL4_MINIMUM_WATTS 10
-// Maximum PL4 value in watts, applies for large PD power limits.  The SoC's
-// limit is 55 W.
-#define PL4_MAXIMUM_WATTS 45
 
 // Calculate a battery power limit - 'low' is the limit at or below the low
 // threshold, 'high' is the limit at or above the high threshold, and levels in
@@ -181,10 +189,59 @@ uint8_t board_pl4_watts(bool ac) {
 void board_event(void) {
     if (cyp_bcrhpi_event(&I2C_0)) {
         ac_pd_watts = get_ac_pd_watts();
+        if (ac_pd_watts) {
+            // Input current limit is in mA, multiply by 1000 mA/A and divide by
+            // 20 V input
+            battery_charger_set_input_current_mA(ac_pd_watts * (1000 / 20));
+        } else {
+            // When AC isn't plugged or the power isn't known, set a default
+            // input current limit.  If AC becomes plugged, we want to keep the
+            // low default limit until we actually know the allowed input power.
+            battery_charger_set_input_current_mA(DEFAULT_INPUT_CURRENT_LIMIT_mA);
+        }
     }
 }
 
 void board_1s_event(void) {
+    // Perform a hard shutoff if AC is not connected, and the battery is fully
+    // discharged for 5 consecutive seconds (which allows surviving a transient
+    // where the USB-C adapter resets, etc.)
+    //
+    // Use the charge percentage to detect this, the flags are not suitable:
+    // * REMAINING_TIME_ALARM, REMAINING_CAPACITY_ALARM - Spec says only to
+    //   notify the host for these (we don't, but the host probably has a much
+    //   better estimate of this than the battery itself anyway).  These are set
+    //   around 9-10% to give the user some time to react.
+    // * TERMINATE_DISCHARGE_ALARM: Set around 6%.  Spec says "System should
+    //   stop charging as soon as possible" - not that we MUST stop charging,
+    //   seems to be intended as a "last warning".  Typically the OS will shut
+    //   off around 5%.
+    // * FULLY_DISCHARGED: Set at 0%.  This is actually the point where we need
+    //   to shut off, but when charging, this flag isn't cleared again until the
+    //   battery reaches 20%, so it's not a reliable indicator if we discharge
+    //   again before reaching 20%.
+    //
+    // So check for 0% state of charge instead.  If we could not initialize the
+    // battery at all, we don't know its state, so shut off if AC is not present
+    // to avoid damaging an unknown battery.
+    static uint8_t hard_shutoff_count = 0;
+    uint8_t next_hard_shutoff_count = hard_shutoff_count + 1;
+    hard_shutoff_count = 0;
+    if (gpio_get(&ACIN_N)) {
+        if (!(battery_status & BATTERY_INITIALIZED)) {
+            WARN_EVENT(L16EventShutdownNoBattery,
+                "AC unplugged and battery state is unknown, will shut off if it persists\n");
+            hard_shutoff_count = next_hard_shutoff_count;
+        } else if (battery_charge == 0) {
+            WARN_EVENT(L16EventShutdownBatteryDischarged,
+                "AC unplugged and battery is discharged, will shut off if it persists\n");
+            hard_shutoff_count = next_hard_shutoff_count;
+        }
+    }
+
+    if (hard_shutoff_count >= 5) {
+        GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false);
+    }
 }
 
 void board_battery_update_state(void) {
