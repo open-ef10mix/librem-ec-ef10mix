@@ -4,6 +4,7 @@
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/cyp_bcrhpi.h>
+#include <board/sbs_battery.h>
 #include <common/debug.h>
 #include <ec/adc.h>
 #include <ec/espi.h>
@@ -16,8 +17,8 @@
 static int8_t ac_pd_watts = 0;
 
 void board_console_init(void) {
-    // 100 kHz on SMbus design B.  The default speed (1 MHz) is too fast for the
-    // long traces/wires to the I2C debugger.
+    // 100 kHz on SMbus design B - maximum for battery and charger, and highest
+    // debug speed with long traces/wires to the I2C debugger
     SCLKTSB = 0b10;
 }
 
@@ -54,6 +55,19 @@ void board_init(void) {
 
     i2c_reset(&I2C_0, true);
     cyp_bcrhpi_init(&I2C_0);
+
+    i2c_reset(&I2C_1, true);
+
+    if (sbs_battery_probe(&I2C_1)) {
+        // Battery minimum voltage - causes a hard shutoff if battery voltage
+        // drops below this level, and reported over ACPI.  The battery doesn't
+        // provide this.
+        battery_min_voltage = 9000;
+    }
+
+    battery_charger_init(9216 /* mV, minimum system voltage */,
+        battery_charge_voltage,
+        1500 /* mA, 30 W max current until PD contract used */);
 }
 
 static int8_t get_ac_pd_watts() {
@@ -174,6 +188,7 @@ void board_1s_event(void) {
 }
 
 void board_battery_update_state(void) {
+    sbs_battery_update(&I2C_1);
 }
 
 void bram_set_value(uint8_t offset, uint8_t value) {
