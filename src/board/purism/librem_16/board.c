@@ -4,6 +4,7 @@
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/cyp_bcrhpi.h>
+#include <board/power.h>
 #include <board/sbs_battery.h>
 #include <common/debug.h>
 #include <ec/adc.h>
@@ -240,7 +241,7 @@ void board_1s_event(void) {
     }
 
     if (hard_shutoff_count >= 5) {
-        GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false);
+        power_shutdown();
     }
 }
 
