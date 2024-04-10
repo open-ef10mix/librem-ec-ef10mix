@@ -58,13 +58,14 @@ enum Event {
     EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
     EventInfoChargeDisabled,        // Battery charge is disabled
     EventInfoChargeCurrentChanged,  // Battery charge current changes while enabled
-    EventInfoShutdown,              // The EC is shutting down normally
+    EventInfoDS5Shutdown,           // The EC is shutting down normally from DS5
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
     EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
     EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
     EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
     EventInfoPeciPl4Set,            // PL4 set successfully
     EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
+    EventInfoShutdown,              // The EC is shutting down
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -90,6 +91,7 @@ enum Event {
     EventWarningChargeUnexpectedInhibit,
     EventWarningChargeUnexpectedEnable,
     EventWarningDebugCommandRejected,
+    EventWarningShutdownFailed,
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

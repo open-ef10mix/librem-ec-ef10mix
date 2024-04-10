@@ -505,7 +505,7 @@ void power_event(void) {
         if (power_state == POWER_STATE_DS5) {
             INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
             field_log_shutdown();
-            GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX
+            power_shutdown();
         }
 #if HAVE_XLP_OUT
         // Power off VDD3 if system should be off
@@ -516,4 +516,26 @@ void power_event(void) {
 
 void power_1s_event(void) {
     power_check_pl4();
+}
+
+void power_shutdown(void) {
+    INFO_EVENT(EventInfoShutdown, "Shut down now\n");
+    gpio_set(&SMC_SHUTDOWN_N, false);
+    // That kills power to the system, but not instantly.  Wait here,
+    // mainly to avoid shutting down in the middle of an I2C console
+    // transaction, which can hang the I2C console device.  This often takes
+    // 80-100 ms to shut down the system.
+    delay_ms(200);
+
+    // If we didn't shut down, something is causing the system to stay on that
+    // we probably didn't expect.  Close the power latch again.  Otherwise, if
+    // the system is booted again, it would shut off suddenly when that
+    // condition ends, like if AC is unplugged again.
+    //
+    // For example, if AC is plugged in just as we thought we were shutting
+    // down, we won't shut down and the user could boot again.  But then if we
+    // left the power latch open, the system would shut off suddenly when AC was
+    // unplugged.
+    WARN_EVENT(EventWarningShutdownFailed, "System did not shut off, continue running\n");
+    gpio_set(&SMC_SHUTDOWN_N, true);
 }

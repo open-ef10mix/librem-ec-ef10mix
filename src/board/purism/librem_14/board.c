@@ -165,7 +165,7 @@ void board_1s_event(void) {
     // deep discharge
     if (battery_status && BATTERY_INITIALIZED) {
         if ((battery_voltage <= battery_min_voltage)) {
-            gpio_set(&SMC_SHUTDOWN_N, false);
+            power_shutdown();
         }
     }
 }
