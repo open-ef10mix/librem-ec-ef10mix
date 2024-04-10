@@ -5,7 +5,11 @@
 
 // Dump the PDO/RDO with a label
 static void usb_pd_dump_contract(const char *label, uint32_t pdo, uint32_t rdo) {
-    DEBUG("USB PD: %s - PDO: %04X%04X - RDO: %04X%04X\n", label,
+    // These are unreferenced when TRACE level tracing is not active
+    label;
+    pdo;
+    rdo;
+    TRACE("USB PD: %s - PDO: %04X%04X - RDO: %04X%04X\n", label,
         (unsigned)(pdo >> 16), (unsigned)pdo, (unsigned)(rdo >> 16),
         (unsigned)rdo);
 }

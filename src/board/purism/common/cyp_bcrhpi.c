@@ -123,7 +123,7 @@ static uint8_t cyp_bcrhpi_get_interrupts(struct I2C *i2c) {
     if (!interrupt)
         return 0;   // No interrupts
 
-    DEBUG("CYP BCRHPI: INTERRUPT = %02X\n", interrupt);
+    TRACE("CYP BCRHPI: INTERRUPT = %02X\n", interrupt);
 
     // Clear the interrupts
     if (!cyp_bcrhpi_put_8(i2c, 0, CYP_BCRHPI_DEV_INTERRUPT, interrupt)) {
@@ -165,15 +165,15 @@ static bool cyp_bcrhpi_port_is_pd_sink(struct I2C *i2c, uint8_t port) {
         ERROR("CYP BCRHPI (p%u): Can't read PD_STATUS\n", port);
         return false; // Communication error
     }
-    DEBUG("CYP BCRHPI (p%u): PD_STATUS=%04X%04X\n", port,
+    TRACE("CYP BCRHPI (p%u): PD_STATUS=%04X%04X\n", port,
         (unsigned)(pd_status>>16), (unsigned)pd_status);
 
     if((pd_status & CYP_BCRHPI_PD_STATUS_HAS_CONTRACT) == 0) {
-        DEBUG("CYP BCRHPI (p%u): No PD contract, sink 0 W\n", port);
+        TRACE("CYP BCRHPI (p%u): No PD contract, sink 0 W\n", port);
         return false; // No PD contract
     }
     if((pd_status & CYP_BCRHPI_PD_STATUS_SOURCE) != 0) {
-        DEBUG("CYP BCRHPI (p%u): PD role is source, sink 0 W\n", port);
+        TRACE("CYP BCRHPI (p%u): PD role is source, sink 0 W\n", port);
         return false; // Source, we only want sink
     }
 
