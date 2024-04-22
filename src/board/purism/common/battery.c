@@ -79,6 +79,7 @@ static int battery_charger_configure(void) {
     if (battery_present && should_charge && charger_present) {
         leds_set_charge_state(ChargeLedCharge);
 
+        uint16_t battery_charge_current;
         if (battery_charge < 10)
             battery_charge_current = (battery_charge_max_current / 8);
         else if (battery_charge < 20)
@@ -94,7 +95,7 @@ static int battery_charger_configure(void) {
         else
             battery_charge_current = (battery_charge_max_current / 8);
 
-        battery_charger_enable();
+        battery_charger_enable(battery_charge_current);
         return 0;
     } else {
         battery_charger_disable();
@@ -127,6 +128,13 @@ static int battery_charger_configure(void) {
 }
 
 // set up defaults
+uint16_t battery_design_capacity = 0;
+uint16_t battery_design_voltage = 0;
+uint16_t battery_charge_voltage = 0;
+uint16_t battery_charge_max_current = 0;
+uint16_t battery_min_voltage = 0;
+uint16_t battery_manufacturing_date = 0;
+uint16_t battery_serial = 0;
 uint16_t battery_temp = 0;
 uint16_t battery_voltage = 0;
 uint16_t battery_current = 0;
@@ -134,25 +142,24 @@ uint16_t battery_charge = 100; // assume 100% for a start
 uint16_t battery_remaining_capacity = 0;
 uint16_t battery_full_capacity = 0;
 uint16_t battery_status = 0;
-uint16_t battery_design_capacity = 0;
-uint16_t battery_design_voltage = 0;
 uint16_t battery_cycle_count = 0;
-uint16_t battery_manufacturing_date = 0;
-uint16_t battery_charge_voltage = 0;
-uint16_t battery_charge_current = 0;
-uint16_t battery_charge_max_current = 0;
-uint16_t battery_min_voltage = 0;
-
-uint16_t charger_input_current = 0x00;
-uint16_t charger_min_system_voltage = 0x1600;
 
 // default to false, will be updated when GPIO state checked in board_battery.c
 bool battery_present = false;
 
-void battery_event(void) {
+void battery_1s_event(void) {
     if (battery_present) {
         board_battery_update_state(); // this will update all available runtime values
-        DEBUG("BAT %04x %dmV %dmA %d%%\n", battery_status, battery_voltage, battery_current, battery_charge);
+        DEBUG_STR("BAT ");
+        DEBUG_H16(battery_status);
+        DEBUG_CHR(' ');
+        DEBUG_I16(battery_voltage);
+        DEBUG_STR("mV ");
+        DEBUG_I16(battery_current);
+        DEBUG_STR("mA ");
+        DEBUG_I16(battery_charge);
+        DEBUG_CHR('%');
+        DEBUG_ENDL();
     }
     if (battery_status & 0x9000) {
         // battery reports an error or problem
@@ -163,11 +170,30 @@ void battery_event(void) {
     } else {
         battery_charger_configure();
     }
-    battery_charger_event();
 }
 
 void battery_reset(void) {
     DEBUG("battery_reset()\n");
     battery_set_start_threshold(BATTERY_START_DEFAULT);
     battery_set_end_threshold(BATTERY_END_DEFAULT);
+}
+
+void battery_print_batinfo(void)
+{
+    // The battery reports temperature in 1/10 K
+    int16_t temp_celsius = (int16_t)battery_temp - 2732;
+
+    DEBUG(" man date    : 0x%04x\n", battery_manufacturing_date);
+    DEBUG(" serial      : %u\n", battery_serial);
+    DEBUG(" cycle#      : %u\n", battery_cycle_count);
+    DEBUG(" voltage     : %u mV\n", battery_voltage);
+    DEBUG(" temp        : %u.%u °C\n", (temp_celsius/10), (temp_celsius%10));
+    DEBUG(" current     : %u mA\n", battery_current);
+    DEBUG(" charge      : %u%%\n", battery_charge);
+    DEBUG(" rem cap     : %u mAh\n", battery_remaining_capacity);
+    DEBUG(" full cap    : %u mAh\n", battery_full_capacity);
+    DEBUG(" chg volt    : %u mV\n", battery_charge_voltage);
+    DEBUG(" chg max cur : %u mA\n", battery_charge_max_current);
+    DEBUG(" des-volt    : %u mV\n", battery_design_voltage);
+    DEBUG(" des-cap     : %u mAh\n", battery_design_capacity);
 }

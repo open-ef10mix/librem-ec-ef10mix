@@ -83,7 +83,6 @@ void board_init(void) {
     // I2C3 enable
     GCR2 |= (1 << 5); // SMB3E
 
-    battery_charger_disable();
     board_battery_init();
 
     if (bram_init()) {
@@ -103,6 +102,22 @@ void board_event(void) {
         if (kbc_leds != last_kbc_leds) {
             gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
             last_kbc_leds = kbc_leds;
+        }
+    }
+}
+
+uint8_t board_pl4_watts(bool ac)
+{
+    if (ac) {
+        if (battery_charger_is_enabled())
+            return POWER_LIMIT_DC;
+        else
+            return POWER_LIMIT_AC;
+    } else {
+        if (battery_charge > 20) {
+            return POWER_LIMIT_DC;
+        } else {
+            return POWER_LIMIT_DC_LOW;
         }
     }
 }
@@ -150,7 +165,7 @@ void board_1s_event(void) {
     // deep discharge
     if (battery_status && BATTERY_INITIALIZED) {
         if ((battery_voltage <= battery_min_voltage)) {
-            gpio_set(&SMC_SHUTDOWN_N, false);
+            power_shutdown();
         }
     }
 }

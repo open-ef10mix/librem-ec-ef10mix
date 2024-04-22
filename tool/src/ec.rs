@@ -36,6 +36,7 @@ enum Cmd {
     MatrixGet = 17,
     LedSave = 18,
     FieldLogGet = 19,
+    DebugCmd = 127,
 }
 
 const CMD_SPI_FLAG_READ: u8 = 1 << 0;
@@ -285,6 +286,15 @@ impl<A: Access> Ec<A> {
     pub unsafe fn field_log_get(&mut self, current: bool, field_log: &mut [u8]) -> Result<(), Error> {
         field_log[0] = if current { 1 } else { 0 };
         self.command(Cmd::FieldLogGet, field_log)
+    }
+
+    pub unsafe fn debug_cmd(&mut self, component: u8, cmd: u8) -> Result<(), Error> {
+        let mut data = [
+            1u8,    // Current debug version, see DebugCommandVersion in debug_cmd.c
+            component,
+            cmd,
+        ];
+        self.command(Cmd::DebugCmd, &mut data)
     }
 
     pub fn into_dyn(self) -> Ec<Box<dyn Access>>

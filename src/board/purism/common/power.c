@@ -165,8 +165,7 @@ static void power_off_s0(void) {
     GPIO_SET_DEBUG(BKL_EN, false);
 }
 
-static void power_peci_limit(void) {
-    bool ac;
+static void power_peci_limit(bool ac) {
     uint8_t watts;
     int res;
 
@@ -180,19 +179,7 @@ static void power_peci_limit(void) {
         return;
     }
 
-    ac = !gpio_get(&ACIN_N);
-    if (ac) {
-        if (battery_charger_is_enabled())
-            watts = POWER_LIMIT_DC;
-        else
-            watts = POWER_LIMIT_AC;
-    } else {
-        if (battery_charge > 20) {
-            watts = POWER_LIMIT_DC;
-        } else {
-            watts = POWER_LIMIT_DC_LOW;
-        }
-    }
+    watts = board_pl4_watts(ac);
 
     if (watts == last_pl4_watts) {
         return;
@@ -276,6 +263,10 @@ static bool power_button_disabled(void) {
 #endif
 }
 
+static void invoke_ac_events(bool ac) {
+    battery_charger_ac_event(ac);
+}
+
 void power_event(void) {
     // Always switch to ds5 if EC is running
     if (power_state == POWER_STATE_DEFAULT) {
@@ -300,7 +291,11 @@ void power_event(void) {
         // Send SCI to update AC and battery information
         ac_send_sci = true;
 
-        power_peci_limit();
+        // Update PL4 ASAP even though we will do it below
+        power_peci_limit(!ac_new);
+
+        // Invoke AC events for components that need to know when AC changes.
+        invoke_ac_events(!ac_new);
     }
     if (ac_send_sci) {
         // Send SCI 0x16 for AC detect event if ACPI OS is loaded
@@ -380,7 +375,7 @@ void power_event(void) {
 
             // Set PL4 as soon as possible after transitioning to S0
             delay_ms(200);
-            power_peci_limit();
+            power_peci_limit(!ac_new);
         } else {
             // If the power button is held, and we have left S0, assume this is
             // a force-off and capture a failure log.  This is a bit imprecise,
@@ -486,7 +481,7 @@ void power_event(void) {
     wake_last = wake_new;
 #endif // HAVE_LAN_WAKEUP_N
 
-    power_peci_limit();
+    power_peci_limit(!ac_new);
     if (power_state == POWER_STATE_S0) {
 #if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {
@@ -510,7 +505,7 @@ void power_event(void) {
         if (power_state == POWER_STATE_DS5) {
             INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
             field_log_shutdown();
-            GPIO_SET_DEBUG(SMC_SHUTDOWN_N, false); // XXX
+            power_shutdown();
         }
 #if HAVE_XLP_OUT
         // Power off VDD3 if system should be off
@@ -521,4 +516,26 @@ void power_event(void) {
 
 void power_1s_event(void) {
     power_check_pl4();
+}
+
+void power_shutdown(void) {
+    INFO_EVENT(EventInfoShutdown, "Shut down now\n");
+    gpio_set(&SMC_SHUTDOWN_N, false);
+    // That kills power to the system, but not instantly.  Wait here,
+    // mainly to avoid shutting down in the middle of an I2C console
+    // transaction, which can hang the I2C console device.  This often takes
+    // 80-100 ms to shut down the system.
+    delay_ms(200);
+
+    // If we didn't shut down, something is causing the system to stay on that
+    // we probably didn't expect.  Close the power latch again.  Otherwise, if
+    // the system is booted again, it would shut off suddenly when that
+    // condition ends, like if AC is unplugged again.
+    //
+    // For example, if AC is plugged in just as we thought we were shutting
+    // down, we won't shut down and the user could boot again.  But then if we
+    // left the power latch open, the system would shut off suddenly when AC was
+    // unplugged.
+    WARN_EVENT(EventWarningShutdownFailed, "System did not shut off, continue running\n");
+    gpio_set(&SMC_SHUTDOWN_N, true);
 }

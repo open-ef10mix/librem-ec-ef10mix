@@ -56,17 +56,16 @@ enum Event {
     EventInfoPowerOffToDs5Now,      // Delay elapsed, power off to DS5 now
     EventInfoPowerOffToDs5Cancel,   // Returned to S3/S0, cancel power off to DS5
     EventInfoChargeEnabled,         // Battery charge is enabled (not current change)
-    EventInfoChargeEnableFailed,    // Failed to enable battery charge
     EventInfoChargeDisabled,        // Battery charge is disabled
-    EventInfoChargeDisableFailed,   // Failed to disable battery charge
     EventInfoChargeCurrentChanged,  // Battery charge current changes while enabled
-    EventInfoChargeCurrentChangeFailed, // Failed to change charge current
-    EventInfoShutdown,              // The EC is shutting down normally
+    EventInfoDS5Shutdown,           // The EC is shutting down normally from DS5
     EventInfoEnterScratch,          // The EC is entering scratch ROM, which will reset
     EventInfoJackDetectAssert,      // Asserting jack detect from EC to codec
     EventInfoJackDetectAssertDone,  // Done asserting jack detect from EC to codec
     EventInfoPeciPl4Retry,          // Could not set PL4 due to retriable error
     EventInfoPeciPl4Set,            // PL4 set successfully
+    EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
+    EventInfoShutdown,              // The EC is shutting down
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -78,6 +77,21 @@ enum Event {
     EventWarningPeciPl4CheckError,  // Error when checking PL4
     EventWarningPeciPl4CheckUnknown, // Unknown result when checking PL4
     EventWarningPeciPl4CheckIncorrect, // PL4 had the wrong value during a check
+    EventWarning1sEventSlow,        // 1s events took longer than allowed
+    EventWarningChargeParamFailed,  // Charge has many warnings due to important failure modes
+    EventWarningChargeParamUnexpectedResult,
+    EventWarningChargeParamReadFailed,
+    EventWarningChargeParamReadUnexpectedResult,
+    EventWarningChargeInitFailed,
+    EventWarningChargePrepareFailed,
+    EventWarningChargeEnableFailed,
+    EventWarningChargeCurrentChangeFailed,
+    EventWarningChargeDisableFailed,
+    EventWarningChargeParamValidate,
+    EventWarningChargeUnexpectedInhibit,
+    EventWarningChargeUnexpectedEnable,
+    EventWarningDebugCommandRejected,
+    EventWarningShutdownFailed,
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

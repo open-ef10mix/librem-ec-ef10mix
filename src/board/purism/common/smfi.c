@@ -18,6 +18,7 @@
 #include <string.h>
 
 #ifndef __SCRATCH__
+    #include <board/debug_cmd.h>
     #include <board/scratch.h>
     #include <board/jack_detect.h>
     #include <board/kbled.h>
@@ -255,6 +256,28 @@ static enum Result cmd_field_log_get(void) {
     return RES_OK;
 }
 
+static enum Result cmd_debug_cmd(void) {
+    uint8_t debug_version = smfi_cmd[SMFI_CMD_DATA];
+    uint8_t component = smfi_cmd[SMFI_CMD_DATA+1];
+    uint8_t cmd = smfi_cmd[SMFI_CMD_DATA+2];
+
+    INFO("smfi: Debug command: ver %u, comp %u, cmd %u\n", debug_version,
+        component, cmd);
+
+    if(!debug_cmd(debug_version, component, cmd)) {
+        // The command was rejected.  A field event is important here - some
+        // QA testing relies on the field log to verify that the expected
+        // behavior occurred, so the rejection must be visible from the field
+        // log.
+        WARN_EVENT(EventWarningDebugCommandRejected,
+            "smfi: Debug command was rejected: ver %u, comp %u, cmd %u\n",
+            debug_version, component, cmd);
+        return RES_ERR;
+    }
+
+    return RES_OK;
+}
+
 #endif // !defined(__SCRATCH__)
 
 #if defined(__SCRATCH__)
@@ -397,6 +420,9 @@ void smfi_event(void) {
                 break;
             case CMD_FIELD_LOG_GET:
                 smfi_cmd[SMFI_CMD_RES] = cmd_field_log_get();
+                break;
+            case CMD_DEBUG_CMD:
+                smfi_cmd[SMFI_CMD_RES] = cmd_debug_cmd();
                 break;
 #endif // !defined(__SCRATCH__)
             case CMD_SPI:

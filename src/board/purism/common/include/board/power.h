@@ -22,6 +22,22 @@ void power_event(void);
 
 void power_1s_event(void);
 
+// Shut off the system by opening the power latch.
+//
+// This will _not_ shut the system off if AC power is plugged in, or the power
+// button is held, etc.  The caller should be prepared for this.  It usually
+// makes sense to check for these conditions, but they could change at any time,
+// so you can never be sure that this will shut off.
+//
+// The caller should always trace why the system is shutting down, with a field
+// log event.  If the shutdown is intentional, call field_log_shutdown() so the
+// log can be distinguished from a failure log.
+void power_shutdown(void);
+
+// The board must decide the current PL4 limit based on the system state.  This
+// is called in a fast event task, so it should be fast.
+uint8_t board_pl4_watts(bool ac);
+
 // Common code manages most of the power state transitions.  Board code must
 // implement the appropriate SoC power sequencing for the transitions outlined
 // below.

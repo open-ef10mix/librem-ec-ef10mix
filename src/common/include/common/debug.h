@@ -50,8 +50,37 @@
 
 #if LEVEL >= LEVEL_DEBUG
     #define DEBUG(...) DEBUG_OUTPUT_IMPL(__VA_ARGS__)
+    // printf() is pretty slow, and print_fast() is not suitable (lacks %X field
+    // width, DA A bug on this CPU breaks decimal output).  For performance-
+    // sensitive tracing, such as periodic 1-second traces, construct the trace
+    // manually.  Keep these traces to a minimum, avoid spamming the console.
+    extern char debug_integer_str[7];
+    // Fast integer rendering, decimal routines also compensate for broken DA A.
+    // These save about 0.5 ms per integer versus __[u]itoa(), important in
+    // periodic tracing.
+    const char __xdata *uint16_decimal_fast(uint16_t value, char __xdata *buf);
+    const char __xdata *int16_decimal_fast(int16_t value, char __xdata *buf);
+    // puts() appends a newline we don't want (but it's just a putchar loop
+    // anyway).  Explicit __code/__xdata versions rather than a generic pointer
+    // are significant; saves 2 ms for the battery 1-second trace.
+    void debug_puts_code(const __code char *s);
+    void debug_puts_xdata(const __xdata char *s);
+    #define DEBUG_CHR(v) putchar(v)
+    #define DEBUG_STR(v) debug_puts_code(v)
+    #define DEBUG_U16(v) debug_puts_xdata(uint16_decimal_fast(v, debug_integer_str))
+    #define DEBUG_I16(v) debug_puts_xdata(int16_decimal_fast(v, debug_integer_str))
+    // printf_fast() has an assembly implementation of %x, it's the fastest
+    // implementation tested (though lacks field width or leading zeros)
+    #define DEBUG_H16(v) printf_fast("%x", v)
+    #define DEBUG_ENDL() do { DEBUG_SILENT_IMPL(); putchar('\n'); } while (0)
 #else
     #define DEBUG(...) DEBUG_SILENT_IMPL()
+    #define DEBUG_CHR(v)
+    #define DEBUG_STR(v)
+    #define DEBUG_U16(v)
+    #define DEBUG_I16(v)
+    #define DEBUG_H16(v)
+    #define DEBUG_ENDL()
 #endif
 
 #if LEVEL >= LEVEL_INFO
@@ -88,10 +117,10 @@ void debug_hexdump_xdata(const uint8_t __xdata *start,
 // (printf("%s = %s\n", "name", false ? "true" : "false") actually emits
 // printf("false", "name", "false"), where params 1/3 are the same string data,
 // seems to lose track of the string literals).
-extern const char *true_str;
-extern const char *false_str;
+extern const char __code *true_str;
+extern const char __code *false_str;
 // Might as well emit this just once too.
-extern const char *gpio_set_debug_format;
+extern const char __code *gpio_set_debug_format;
 
 // Set a GPIO, and print new state on debug output
 #define GPIO_SET_DEBUG(G, V) { \
@@ -130,5 +159,6 @@ bool has_assertion_changed(const char __code *trace_name, bool input,
     bool __xdata *last_state, bool sense, uint8_t assert_event,
     uint8_t deassert_event);
 
+bool debug_log_debug_cmd(uint8_t cmd);
 
 #endif // _COMMON_DEBUG_H
