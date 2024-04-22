@@ -141,7 +141,9 @@ void field_log_failure();
 // Copy a log to a buffer to provide to the OS.  Copies the failed log if
 // current is false, or the current log if it is true (usually only useful for
 // debugging the log itself).
-#define FIELD_LOG_SIZE 64
+#define FIELD_LOG_SIZE 128
 void field_log_copy(bool current, uint8_t __xdata *buffer);
+
+void field_log_1s_event(void);
 
 #endif // _COMMON_FIELD_LOG_H
