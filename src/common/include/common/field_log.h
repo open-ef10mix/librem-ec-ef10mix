@@ -66,6 +66,7 @@ enum Event {
     EventInfoPeciPl4Set,            // PL4 set successfully
     EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
     EventInfoShutdown,              // The EC is shutting down
+    EventInfoInitialPl4Done,
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -92,6 +93,7 @@ enum Event {
     EventWarningChargeUnexpectedEnable,
     EventWarningDebugCommandRejected,
     EventWarningShutdownFailed,
+    EventWarningInitialPl4Failed,   // Failed to set PL4 initially after reaching S0
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,
