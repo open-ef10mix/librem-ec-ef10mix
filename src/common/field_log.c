@@ -3,6 +3,7 @@
 #include <common/field_log.h>
 #include <arch/time.h>
 #include <board/flash.h>
+#include <board/flash_layout.h>
 #include <common/macro.h>
 #include <ec/bram.h>
 #include <string.h>
@@ -59,7 +60,7 @@ struct field_log __xdata *current_log = (struct field_log __xdata *)(&BRAM[0]);
 // The failed log is held in the second-to-last sector of flash, so we can use
 // the whole top BRAM for the current log, yet still persist the failed log
 // through EC resets.  (The keymap already has the last sector.)
-const uint32_t FailedLogFlashAddr = 0x1F800;
+const uint32_t FailedLogFlashAddr = DATA_FLASH_ADDRESS_FROM_END(2);
 
 // Timestamp of last event
 uint16_t last_timestamp = 0;

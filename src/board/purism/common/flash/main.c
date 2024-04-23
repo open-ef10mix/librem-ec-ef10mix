@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 #include <board/flash.h>
+#include <board/flash_layout.h>
 #include <flash/entry.h>
 
 // EC indirect flash access
@@ -15,7 +16,12 @@ volatile uint8_t __xdata __at(0x103D) ECINDAR2;
 volatile uint8_t __xdata __at(0x103E) ECINDAR3;
 volatile uint8_t __xdata __at(0x103F) ECINDDR;
 
-#define SPI_DEVICE                  (0x70)
+#if FLASH_RUNTIME_DATA_IN_BACKUP
+#define SPI_DEVICE                  (0xF0)  // Backup flash
+#else
+#define SPI_DEVICE                  (0x70)  // e-flash
+#endif
+
 #define SPI_FOLLOW_MODE             (0x0F)
 #define SPI_CHIP_SELECT             (0xFD)
 #define SPI_CHIP_DESELECT           (0xFE)
@@ -26,7 +32,11 @@ volatile uint8_t __xdata __at(0x103F) ECINDDR;
 #define SPI_WRITE_ENABLE_COMMAND    (0x06)
 #define SPI_READ_STATUS_COMMAND     (0x05)
 
-#define SPI_ERASE_SECTOR_COMMAND    (0xD7)
+#if FLASH_RUNTIME_DATA_IN_BACKUP
+#define SPI_ERASE_SECTOR_COMMAND    (0x20)  // Backup flash 4K erase
+#else
+#define SPI_ERASE_SECTOR_COMMAND    (0xD7)  // e-flash 1K erase
+#endif
 
 #define SPI_STATUS_WIP              (0x01)
 
@@ -47,10 +57,11 @@ void flash_write_enable(void);
  *          such as the timer will be block until flash acccess is complete
  */
 void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command) __reentrant __critical {
-    // Only allow access from 64KB to 128KB.
-    if ((addr < 0x10000)
-    || (length > 0x10000)
-    || ((addr + length) > 0x20000))
+    // Only allow access above 64 KB
+    if (addr < 0x10000)
+        return;
+    // Only allow access up to the end of the data flash
+    if (addr + length > DATA_FLASH_SIZE)
         return;
 
     if (command == FLASH_COMMAND_READ) {
@@ -99,7 +110,7 @@ void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command
         }
 
         flash_exit_follow_mode();
-    } else if (command == FLASH_COMMAND_ERASE_1K) {
+    } else if (command == FLASH_COMMAND_ERASE_SECTOR) {
         flash_enter_follow_mode();
 
         flash_write_enable();
