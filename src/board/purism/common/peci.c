@@ -199,9 +199,6 @@ int peci_update_PL1(int watt)
         int rv;
         uint32_t data;
 
-        if (power_state != POWER_STATE_S0)
-                return -1;
-
         data = PECI_PL1_CONTROL_TIME_WINDOWS | PECI_PL1_POWER_LIMIT_ENABLE |
                 PECI_PL1_POWER_LIMIT(watt);
 
@@ -215,9 +212,6 @@ int peci_update_PL2(int watt)
 {
         int rv;
         uint32_t data;
-
-        if (power_state != POWER_STATE_S0)
-                return -1;
 
         data = PECI_PL2_CONTROL_TIME_WINDOWS | PECI_PL2_POWER_LIMIT_ENABLE |
                 PECI_PL2_POWER_LIMIT(watt);
@@ -233,9 +227,6 @@ int peci_update_PsysPL2(int watt)
         int rv;
         uint32_t data;
 
-        if (power_state != POWER_STATE_S0)
-                return -1;
-
         data = PECI_PSYS_PL2_CONTROL_TIME_WINDOWS | PECI_PSYS_PL2_POWER_LIMIT_ENABLE |
                 PECI_PSYS_PL2_POWER_LIMIT(watt);
 
@@ -250,11 +241,6 @@ int peci_update_PL4(int watt)
         int rv;
         uint32_t data;
 
-        if (power_state != POWER_STATE_S0) {
-            ERROR("Can't set PL4 to %d W when not in S0\n", watt);
-            return -1;
-        }
-
         data = PECI_PL4_POWER_LIMIT(watt);
 
         rv = peci_wr_pkg_config(PECI_INDEX_POWER_LIMITS_PL4, PECI_PARAMS_POWER_LIMITS_PL4,
@@ -267,11 +253,6 @@ int peci_read_PL4(uint16_t *watt)
 {
         int rv;
         uint32_t data;
-
-        if (power_state != POWER_STATE_S0) {
-            ERROR("Can't read PL4 when not in S0\n");
-            return -1;
-        }
 
         rv = peci_rd_pkg_config(PECI_INDEX_POWER_LIMITS_PL4, PECI_PARAMS_POWER_LIMITS_PL4,
                 &data);
