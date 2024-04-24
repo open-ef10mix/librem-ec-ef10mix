@@ -67,6 +67,7 @@ enum Event {
     EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
     EventInfoShutdown,              // The EC is shutting down
     EventInfoInitialPl4Done,
+    EventInfoWaitingPltrstNDeassert, // Waiting for PLTRST# to deassert to set PL4
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,

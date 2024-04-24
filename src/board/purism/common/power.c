@@ -390,7 +390,7 @@ void power_event(void) {
         if (all_sys_pwrgd) {
             power_on_s0();
 
-            // Set PL4 as soon as possible after transitioning to S0.  It is
+            // Set PL4 as soon as possible after PLTRST# deasserts.  It is
             // critical that a PL4 limit is applied as soon as possible.  If the
             // CPU starts to boot or resume without PL4 applied, and we are on
             // battery, it could cause a brownout of one or more power rails.
@@ -402,18 +402,25 @@ void power_event(void) {
             // find AC limits, etc.  Keep trying until it succeeds since this is
             // critical.  Once PL4 is set, we will update it later normally if a
             // higher value is allowed by the board.
+            //
+            // Wait for PLTRST# to deassert because we know we can't set PL4
+            // before that; otherwise we'll spam the event log with unknown
+            // responses before that.
+            INFO_EVENT(EventInfoWaitingPltrstNDeassert,
+                "Waiting for PLTRST# to deassert to set PL4...\n");
             uint16_t start_time = time16_get();
             while (true) {
-                if (power_write_pl4(10)) {
+                if (get_pltrst_n() && power_write_pl4(10)) {
                     INFO_EVENT(EventInfoInitialPl4Done,
                         "Done setting initial PL4 after %u ms\n",
                         time16_get() - start_time);
                     break;
                 }
-                // Abort after 1 second.  This logic was added in an EC update,
-                // and the previous logic would continue even if PL4 could not
-                // be set, preserve that even though we now try much harder to
-                // set PL4.
+                // Abort after 1 second, in case PLTRST# never deasserts, or we
+                // are never able to set PL4 for some reason.  Prior versions of
+                // the EC firmware continued even if PL4 was not set, ensure we
+                // do not introduce an EC lockup if it does not work for some
+                // reason.
                 if (time16_get() - start_time >= 1000) {
                     WARN_EVENT(EventWarningInitialPl4Failed,
                         "Failed to set initial PL4 limit\n");
