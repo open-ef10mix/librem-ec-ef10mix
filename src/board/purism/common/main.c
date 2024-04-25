@@ -212,6 +212,7 @@ static void check_1s_event(void)
         labels = label_1s_checkpoints_phase2;
 
         field_log_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
 
         // Update battery charger
         battery_charger_1s_event();
