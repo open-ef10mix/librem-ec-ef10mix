@@ -2,12 +2,10 @@
 
 EC=it5570e
 
-# TODO for build: keymap.h, default.c
 KEYMAP?=default
 SRC+=$(BOARD_DIR)/keymap/$(KEYMAP).c
 
-# TODO: kbled
-
+KBLED=white_pwm
 LEDS=separate
 
 # Set charger I2C bus
@@ -39,7 +37,7 @@ CFLAGS+=-DBOARD_FAN_POINTS="\
 	FAN_POINT(85, 90), \
 	FAN_POINT(90, 100) \
 "
-# TODO: Set CPU power limits in watts
+
 CFLAGS+=\
 	-DPOWER_LIMIT_AC=65 \
 	-DPOWER_LIMIT_DC=25 \
