@@ -68,6 +68,7 @@ enum Event {
     EventInfoShutdown,              // The EC is shutting down
     EventInfoInitialPl4Done,
     EventInfoWaitingPltrstNDeassert, // Waiting for PLTRST# to deassert to set PL4
+    EventInfoDebugCommand,          // Invoking a debug command
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
