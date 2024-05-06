@@ -96,6 +96,7 @@ enum Event {
     EventWarningDebugCommandRejected,
     EventWarningShutdownFailed,
     EventWarningInitialPl4Failed,   // Failed to set PL4 initially after reaching S0
+    EventWarningDebugCommandShutoff,
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

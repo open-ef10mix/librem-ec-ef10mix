@@ -279,6 +279,7 @@ unsafe fn debug_cmd_misc(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), 
     let component = 0u8; // ComponentMisc, debug_cmd.c
     match cmd {
         "freeze" => ec.debug_cmd(component, 0),
+        "shutoff" => ec.debug_cmd(component, 1),
         _ => Err(Error::Verify),
     }
 }
