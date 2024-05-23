@@ -18,7 +18,7 @@
 // Nth-to-last flash sector.
 
 #ifndef FLASH_RUNTIME_DATA_IN_BACKUP
-#define FLASH_RUNTIME_DATA_IN_BACKUP=0 // default is e-flash
+#define FLASH_RUNTIME_DATA_IN_BACKUP 0 // default is e-flash
 #endif
 
 // 'DATA_FLASH' refers to the flash chip being used for runtime data, either
