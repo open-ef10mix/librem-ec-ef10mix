@@ -69,12 +69,8 @@ void leds_event(void)
 void leds_1s_event(void)
 {
     // In the runtime-critical state, the orange warning LED blinks.
-    // TODO: The charge LEDs need electrical design changes.  Don't enable them
-    // yet.
-    /*
     if (chargeState == ChargeLedRuntimeCritical)
         gpio_set(&LED_BAT_WARN_N, !gpio_get(&LED_BAT_WARN_N));
-    */
 }
 
 void leds_set_power_state(enum PowerLedState state)
@@ -98,12 +94,8 @@ void leds_set_charge_state(enum ChargeLedState state)
         return;
     chargeState = state;
 
-    // TODO: The charge LEDs need electrical design changes.  Don't enable them
-    // yet.
-    /*
     gpio_set(&LED_BAT_FULL_N, state != ChargeLedIdle);
     gpio_set(&LED_BAT_CHG_N, state != ChargeLedCharge);
     gpio_set(&LED_BAT_WARN_N, !(state == ChargeLedRuntimeLow ||
         state == ChargeLedRuntimeCritical));
-    */
 }
