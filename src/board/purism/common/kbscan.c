@@ -3,6 +3,7 @@
 #include <arch/delay.h>
 #include <arch/time.h>
 #include <board/acpi.h>
+#include <board/board.h>
 #include <board/fan.h>
 #include <board/gpio.h>
 #include <board/kbc.h>
@@ -18,8 +19,14 @@
 #define KM_NKEY 0
 #endif // KM_NKEY
 
+const uint16_t F_KEYS[] = {
+    K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12
+};
+
 bool kbscan_fn_held = false;
 bool kbscan_esc_held = false;
+
+static bool kbscan_function_toggle_enabled = false;
 
 bool kbscan_enabled = false;
 uint16_t kbscan_repeat_period = 91;
@@ -36,6 +43,17 @@ static inline bool matrix_position_is_esc(int row, int col) {
 static inline bool matrix_position_is_fn(int row, int col) {
     return (row == MATRIX_FN_OUTPUT) && (col == MATRIX_FN_INPUT);
 }
+
+bool kbscan_get_function_toggle_enabled(void) {
+    return kbscan_function_toggle_enabled;
+}
+
+bool kbscan_set_function_toggle_enabled(bool value) {
+    kbscan_function_toggle_enabled = value;
+    bram_set_value((uint8_t)BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
+    return true;
+}
+
 
 void kbscan_init(void) {
     KSOCTRL = 0x05;
@@ -205,12 +223,30 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
             }
             break;
         case (KT_FN):
-            if (layer != NULL) {
-                if (pressed) *layer = 1;
-                else *layer = 0;
-            } else {
-                // In the case no layer can be set, reset bit
-                return false;
+            switch (key & 0xFF) {
+                case K_FN:
+                    if (layer != NULL) {
+                        if ((pressed && !kbscan_function_toggle_enabled)
+                            || (!pressed && kbscan_function_toggle_enabled)) {
+                            *layer = 1;
+                        }
+                        else *layer = 0;
+                    } else {
+                        // In the case no layer can be set, reset bit
+                        return false;
+                    }
+                    break;
+                case K_FN_TG:
+                    if (layer != NULL) {
+                        // I think pressed must be true if we are registering
+                        // the key as K_FN_TG
+                        if (pressed) {
+                            kbscan_set_function_toggle_enabled(!kbscan_function_toggle_enabled);
+                        }
+                    } else {
+                        return false;
+                    }
+                    break;
             }
             break;
         case (KT_COMBO):
@@ -330,7 +366,10 @@ void kbscan_event(void) {
 
             // A key was pressed or released
             int j;
+            uint16_t key;
             for (j = 0; j < KM_IN; j++) {
+                bool is_f_key = false;
+            
                 bool new_b = new & (1 << j);
                 bool last_b = last & (1 << j);
                 if (new_b != last_b) {
@@ -354,10 +393,27 @@ void kbscan_event(void) {
                         // Handle key press/release
                         if (new_b) {
                             // On a press, cache the layer the key was pressed on
-                            kbscan_last_layer[i][j] = kbscan_layer;
+                            // But we need to know whether the key 
+                            // was a function key to decide which layer to cache
+                            // So we use the position with layer 0
+                            keymap_get(0, i, j, &key);
+                            if (key && kbscan_function_toggle_enabled) {
+                                for (int k = 0; k < ( sizeof(F_KEYS) / sizeof(F_KEYS[0]) ); k++) {
+                                    if (key == F_KEYS[k]) {
+                                        is_f_key = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            if (is_f_key) {
+                                kbscan_last_layer[i][j] = kbscan_layer ^ 1;
+                            } else {
+                                kbscan_last_layer[i][j] = kbscan_layer;
+                            }
                         }
                         uint8_t key_layer = kbscan_last_layer[i][j];
-                        uint16_t key = 0;
+                        key = 0;
                         keymap_get(key_layer, i, j, &key);
                         if (key) {
                             // DEBUG("KB %d, %d, %d = 0x%04X, %d\n", i, j, key_layer, key, new_b);
