@@ -47,6 +47,11 @@ uint16_t keymap_translate(uint16_t key);
 // Layer selection
 #define KT_FN (0x1000)
 
+#define FN_LAYER 0
+#define K_FN (KT_FN | FN_LAYER)
+#define FN_TOGGLE 1
+#define K_FN_TG (KT_FN | FN_TOGGLE)
+
 // Combinations
 #define KT_COMBO (0x2000)
 
