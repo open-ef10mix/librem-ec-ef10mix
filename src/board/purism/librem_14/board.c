@@ -5,6 +5,7 @@
 #include <board/power.h>
 #include <board/pwm.h>
 #include <board/kbc.h>
+#include <board/kbscan.h>
 #include <ec/pwm.h>
 #include <ec/adc.h>
 #include <ec/bram.h>
@@ -89,6 +90,8 @@ void board_init(void) {
         DEBUG("BRAM OK, start %d end %d\n", BRAM[BRAM_CHARGE_START_THRES], BRAM[BRAM_CHARGE_END_THRES]);
         battery_set_start_threshold(BRAM[BRAM_CHARGE_START_THRES]);
         battery_set_end_threshold(BRAM[BRAM_CHARGE_END_THRES]);
+        kbscan_set_function_toggle_enabled(BRAM[BRAM_FUNCTION_TOGGLE]);
+        
     } else
         battery_reset();
 }
