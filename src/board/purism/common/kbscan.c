@@ -224,7 +224,7 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
             break;
         case (KT_FN):
             switch (key & 0xFF) {
-                case K_FN:
+                case FN_LAYER:
                     if (layer != NULL) {
                         if ((pressed && !kbscan_function_toggle_enabled)
                             || (!pressed && kbscan_function_toggle_enabled)) {
@@ -236,7 +236,7 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
                         return false;
                     }
                     break;
-                case K_FN_TG:
+                case FN_TOGGLE:
                     if (layer != NULL) {
                         // I think pressed must be true if we are registering
                         // the key as K_FN_TG
@@ -369,7 +369,7 @@ void kbscan_event(void) {
             uint16_t key;
             for (j = 0; j < KM_IN; j++) {
                 bool is_f_key = false;
-            
+
                 bool new_b = new & (1 << j);
                 bool last_b = last & (1 << j);
                 if (new_b != last_b) {
@@ -393,7 +393,7 @@ void kbscan_event(void) {
                         // Handle key press/release
                         if (new_b) {
                             // On a press, cache the layer the key was pressed on
-                            // But we need to know whether the key 
+                            // But we need to know whether the key
                             // was a function key to decide which layer to cache
                             // So we use the position with layer 0
                             keymap_get(0, i, j, &key);
@@ -405,7 +405,7 @@ void kbscan_event(void) {
                                     }
                                 }
                             }
-                            
+
                             if (is_f_key) {
                                 kbscan_last_layer[i][j] = kbscan_layer ^ 1;
                             } else {
