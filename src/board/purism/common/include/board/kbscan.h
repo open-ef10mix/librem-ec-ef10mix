@@ -26,6 +26,6 @@ void kbscan_init(void);
 void kbscan_event(void);
 
 bool kbscan_get_function_toggle_enabled(void);
-bool kbscan_set_function_toggle_enabled(bool value);
+void kbscan_set_function_toggle_enabled(bool value);
 
 #endif // _BOARD_KBSCAN_H

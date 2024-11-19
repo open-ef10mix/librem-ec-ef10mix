@@ -48,10 +48,9 @@ bool kbscan_get_function_toggle_enabled(void) {
     return kbscan_function_toggle_enabled;
 }
 
-bool kbscan_set_function_toggle_enabled(bool value) {
+void kbscan_set_function_toggle_enabled(bool value) {
     kbscan_function_toggle_enabled = value;
     bram_set_value((uint8_t)BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
-    return true;
 }
 
 bool kbscan_apply_function_toggle(uint16_t key) {
@@ -376,7 +375,6 @@ void kbscan_event(void) {
 
             // A key was pressed or released
             int j;
-            uint16_t key;
             for (j = 0; j < KM_IN; j++) {
                 bool new_b = new & (1 << j);
                 bool last_b = last & (1 << j);
@@ -388,6 +386,8 @@ void kbscan_event(void) {
                         // Debounce presses and releases
                         reset = true;
                     } else {
+                        uint16_t key;
+
                         // Begin debounce
                         debounce = true;
                         debounce_time = time_get();
