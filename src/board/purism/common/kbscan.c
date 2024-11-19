@@ -26,6 +26,10 @@ const uint16_t F_KEYS[] = {
 bool kbscan_fn_held = false;
 bool kbscan_esc_held = false;
 
+// By default, F1-F12 activate F## by default, special functions activate with
+// Fn.  When function toggle is on (from the Fn Tg key), F1-F12 swap roles - the
+// special functions activate by default and F## activates with Fn.  This
+// doesn't affect any other keys with Fn overlays.
 static bool kbscan_function_toggle_enabled = false;
 
 bool kbscan_enabled = false;
@@ -208,7 +212,7 @@ static void hardware_hotkey(uint16_t key) {
     }
 }
 
-bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
+bool kbscan_press(uint16_t key, bool pressed, uint8_t *fn_pressed) {
     // Wake from sleep on keypress
     if (pressed &&
         lid_state &&
@@ -225,26 +229,16 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
         case (KT_FN):
             switch (key & 0xFF) {
                 case FN_LAYER:
-                    if (layer != NULL) {
-                        if ((pressed && !kbscan_function_toggle_enabled)
-                            || (!pressed && kbscan_function_toggle_enabled)) {
-                            *layer = 1;
-                        }
-                        else *layer = 0;
+                    if (fn_pressed != NULL) {
+                        *fn_pressed = pressed ? 1 : 0;
                     } else {
                         // In the case no layer can be set, reset bit
                         return false;
                     }
                     break;
                 case FN_TOGGLE:
-                    if (layer != NULL) {
-                        // I think pressed must be true if we are registering
-                        // the key as K_FN_TG
-                        if (pressed) {
-                            kbscan_set_function_toggle_enabled(!kbscan_function_toggle_enabled);
-                        }
-                    } else {
-                        return false;
+                    if (pressed) {
+                        kbscan_set_function_toggle_enabled(!kbscan_function_toggle_enabled);
                     }
                     break;
             }
@@ -328,8 +322,8 @@ static inline bool key_should_repeat(uint16_t key) {
 }
 
 void kbscan_event(void) {
-    static uint8_t kbscan_layer = 0;
-    uint8_t layer = kbscan_layer;
+    static uint8_t kbscan_fn_pressed = 0;
+    uint8_t fn_pressed = kbscan_fn_pressed;
     static uint8_t kbscan_last_layer[KM_OUT][KM_IN] = { { 0 } };
     static bool kbscan_ghost[KM_OUT] = { false };
 
@@ -368,8 +362,6 @@ void kbscan_event(void) {
             int j;
             uint16_t key;
             for (j = 0; j < KM_IN; j++) {
-                bool is_f_key = false;
-
                 bool new_b = new & (1 << j);
                 bool last_b = last & (1 << j);
                 if (new_b != last_b) {
@@ -392,24 +384,19 @@ void kbscan_event(void) {
 
                         // Handle key press/release
                         if (new_b) {
-                            // On a press, cache the layer the key was pressed on
-                            // But we need to know whether the key
-                            // was a function key to decide which layer to cache
-                            // So we use the position with layer 0
+                            // Decide what layer to activate for this key.  For
+                            // most keys, it's just determined by the FN key.
+                            kbscan_last_layer[i][j] = kbscan_fn_pressed;
+                            // For F## keys, if Fn Tg is enabled, we swap the
+                            // layers.  Check layer 0 to see if it's an F## key.
                             keymap_get(0, i, j, &key);
                             if (key && kbscan_function_toggle_enabled) {
                                 for (int k = 0; k < ( sizeof(F_KEYS) / sizeof(F_KEYS[0]) ); k++) {
                                     if (key == F_KEYS[k]) {
-                                        is_f_key = true;
+                                        kbscan_last_layer[i][j] = kbscan_fn_pressed ^ 1;
                                         break;
                                     }
                                 }
-                            }
-
-                            if (is_f_key) {
-                                kbscan_last_layer[i][j] = kbscan_layer ^ 1;
-                            } else {
-                                kbscan_last_layer[i][j] = kbscan_layer;
                             }
                         }
                         uint8_t key_layer = kbscan_last_layer[i][j];
@@ -417,7 +404,7 @@ void kbscan_event(void) {
                         keymap_get(key_layer, i, j, &key);
                         if (key) {
                             // DEBUG("KB %d, %d, %d = 0x%04X, %d\n", i, j, key_layer, key, new_b);
-                            if(!kbscan_press(key, new_b, &layer)){
+                            if(!kbscan_press(key, new_b, &fn_pressed)){
                                 // In the case of ignored key press/release, reset bit
                                 reset = true;
                             }
@@ -433,7 +420,7 @@ void kbscan_event(void) {
                                 repeat = false;
                             }
                         } else {
-                            WARN("KB %d, %d, %d missing\n", i, j, kbscan_layer);
+                            WARN("KB %d, %d, %d missing\n", i, j, key_layer);
                         }
                     }
 
@@ -467,14 +454,14 @@ void kbscan_event(void) {
 
             if (repeat) {
                 if ((time - repeat_start) > kbscan_repeat_period) {
-                    kbscan_press(repeat_key, true, &layer);
+                    kbscan_press(repeat_key, true, &fn_pressed);
                     repeat_start = time;
                 }
             }
         }
     }
 
-    kbscan_layer = layer;
+    kbscan_fn_pressed = fn_pressed;
 
     // Reset all lines to inputs
     KSOLGOEN = 0;
