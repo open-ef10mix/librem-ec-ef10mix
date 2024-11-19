@@ -19,10 +19,6 @@
 #define KM_NKEY 0
 #endif // KM_NKEY
 
-const uint16_t F_KEYS[] = {
-    K_F1, K_F2, K_F3, K_F4, K_F5, K_F6, K_F7, K_F8, K_F9, K_F10, K_F11, K_F12
-};
-
 bool kbscan_fn_held = false;
 bool kbscan_esc_held = false;
 
@@ -58,6 +54,26 @@ bool kbscan_set_function_toggle_enabled(bool value) {
     return true;
 }
 
+bool kbscan_apply_function_toggle(uint16_t key) {
+    switch(key)
+    {
+    case K_F1:
+    case K_F2:
+    case K_F3:
+    case K_F4:
+    case K_F5:
+    case K_F6:
+    case K_F7:
+    case K_F8:
+    case K_F9:
+    case K_F10:
+    case K_F11:
+    case K_F12:
+        return true;
+    default:
+        return false;
+    }
+}
 
 void kbscan_init(void) {
     KSOCTRL = 0x05;
@@ -390,13 +406,9 @@ void kbscan_event(void) {
                             // For F## keys, if Fn Tg is enabled, we swap the
                             // layers.  Check layer 0 to see if it's an F## key.
                             keymap_get(0, i, j, &key);
-                            if (key && kbscan_function_toggle_enabled) {
-                                for (int k = 0; k < ( sizeof(F_KEYS) / sizeof(F_KEYS[0]) ); k++) {
-                                    if (key == F_KEYS[k]) {
-                                        kbscan_last_layer[i][j] = kbscan_fn_pressed ^ 1;
-                                        break;
-                                    }
-                                }
+                            if (key && kbscan_function_toggle_enabled &&
+                                kbscan_apply_function_toggle(key)) {
+                                kbscan_last_layer[i][j] = kbscan_fn_pressed ^ 1;
                             }
                         }
                         uint8_t key_layer = kbscan_last_layer[i][j];
