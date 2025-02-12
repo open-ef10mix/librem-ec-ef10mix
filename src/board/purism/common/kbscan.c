@@ -13,6 +13,7 @@
 #include <board/pmc.h>
 #include <board/power.h>
 #include <common/debug.h>
+#include <common/macro.h>
 
 // Default to not n-key rollover
 #ifndef KM_NKEY
@@ -393,9 +394,8 @@ void kbscan_event(void) {
             // A key was pressed or released
             int j;
             for (j = 0; j < KM_IN; j++) {
-                bool new_b = new & (1 << j);
-                bool last_b = last & (1 << j);
-                if (new_b != last_b) {
+                bool new_b = new & BIT(j);
+                if (new_b != (last & BIT(j))) {
                     bool reset = false;
 
                     // If debouncing
@@ -455,7 +455,7 @@ void kbscan_event(void) {
 
                     // Reset bit to last state
                     if (reset) {
-                        if (last_b) {
+                        if (!new_b) {
                             new |= (1 << j);
                         } else {
                             new &= ~(1 << j);
