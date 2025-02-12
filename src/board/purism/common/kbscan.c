@@ -338,7 +338,6 @@ static inline bool key_should_repeat(uint16_t key) {
 
 void kbscan_event(void) {
     static uint8_t kbscan_fn_pressed = 0;
-    uint8_t fn_pressed = kbscan_fn_pressed;
     static uint8_t kbscan_last_layer[KM_OUT][KM_IN] = { { 0 } };
     static bool kbscan_ghost[KM_OUT] = { false };
 
@@ -416,7 +415,7 @@ void kbscan_event(void) {
                         keymap_get(key_layer, i, j, &key);
                         if (key) {
                             // DEBUG("KB %d, %d, %d = 0x%04X, %d\n", i, j, key_layer, key, new_b);
-                            if(!kbscan_press(key, new_b, &fn_pressed)){
+                            if(!kbscan_press(key, new_b, &kbscan_fn_pressed)){
                                 // In the case of ignored key press/release, reset bit
                                 reset = true;
                             }
@@ -466,14 +465,12 @@ void kbscan_event(void) {
 
             if (repeat) {
                 if ((time - repeat_start) > kbscan_repeat_period) {
-                    kbscan_press(repeat_key, true, &fn_pressed);
+                    kbscan_press(repeat_key, true, &kbscan_fn_pressed);
                     repeat_start = time;
                 }
             }
         }
     }
-
-    kbscan_fn_pressed = fn_pressed;
 
     // Reset all lines to inputs
     KSOLGOEN = 0;
