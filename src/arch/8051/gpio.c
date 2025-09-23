@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-#include <ec/gpio.h>
+#include <arch/gpio.h>
 #include <arch/delay.h>
 #include <common/debug.h>
 

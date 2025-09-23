@@ -3,25 +3,9 @@
 #ifndef _EC_GPIO_H
 #define _EC_GPIO_H
 
+#include <arch/gpio.h>
 #include <stdbool.h>
 #include <stdint.h>
-
-struct Gpio {
-    volatile uint8_t __xdata * data;
-    volatile uint8_t __xdata * mirror;
-    volatile uint8_t __xdata * control;
-    uint8_t value;
-};
-
-#define GPIO(BLOCK, NUMBER) { \
-    .data = &GPDR ## BLOCK, \
-    .mirror = &GPDMR ## BLOCK, \
-    .control = &GPCR ## BLOCK ## NUMBER, \
-    .value = (1 << NUMBER), \
-}
-
-bool gpio_get(const struct Gpio * gpio);
-void gpio_set(struct Gpio * gpio, bool value);
 
 volatile uint8_t __xdata __at(0x1600) GCR;
 volatile uint8_t __xdata __at(0x16F0) GCR1;
