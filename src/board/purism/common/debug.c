@@ -4,10 +4,6 @@
 #include <ec/gpio.h>
 #include <string.h>
 
-const char __code *true_str = "true";
-const char __code *false_str = "false";
-const char __code *gpio_set_debug_format = "%s = %s\n";
-
 // Temporary storage for DEBUG_{U,I,H}16()
 char debug_integer_str[7];
 

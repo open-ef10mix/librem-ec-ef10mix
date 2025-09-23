@@ -8,30 +8,30 @@
 #include <ec/ec.h>
 
 // Power-good from V3P3A_DSW
-struct Gpio __code V3P3A_PGOOD =        GPIO(D, 5);
+GPIO(V3P3A_PGOOD,        D, 5);
 // RSMRST_PWRGD - aggregates V5A_PGOOD (+5V power good), PM_SLP_SUS#, and
 // VCCIN_AUX_VR_PWRGD (enable signal for SoC's VCCIN_AUX regulator).
-struct Gpio __code RSMRST_PWRGD =       GPIO(J, 5);
+GPIO(RSMRST_PWRGD,       J, 5);
 // VCC1P05_CPU power-good indicator to SoC
-struct Gpio __code VCCST_PWRGD_OUT_EC = GPIO(A, 2);
+GPIO(VCCST_PWRGD_OUT_EC, A, 2);
 // ALL_SYS_PWRGD, enables VCCCORE and VCCGT
-struct Gpio __code ALL_SYS_PWRGD =      GPIO(C, 5);
+GPIO(ALL_SYS_PWRGD,      C, 5);
 // Ready signal from VCCORE/VCCGT regulator
-struct Gpio __code IMVP9_VR_READY =     GPIO(H, 7);
-struct Gpio __code PCH_PWROK =          GPIO(E, 5);
+GPIO(IMVP9_VR_READY,     H, 7);
+GPIO(PCH_PWROK,          E, 5);
 // Enable low strapping on PCH GPP_R2 (normal flash descriptor security).  There
 // is no way to strap GPP_R2 high, this either straps it low or tristates.
-struct Gpio __code EC_ME_LOCK =         GPIO(E, 0);
-struct Gpio __code SYS_PWROK =          GPIO(B, 5);
+GPIO(EC_ME_LOCK,         E, 0);
+GPIO(SYS_PWROK,          B, 5);
 // Power gate to USB-A ports
-struct Gpio __code EC_USBPWR_EN =       GPIO(E, 1);
+GPIO(EC_USBPWR_EN,       E, 1);
 
 // Power on the DS5 plane - transition from default state to DS5
 void board_power_on_ds5(void) {
     // Wait for V3P3A_DSW to be stable if it isn't already.  This rail powers
     // the EC so it is up, but ensure says it is good before powering anything
     // else.
-    gpio_wait_indefinite(&V3P3A_PGOOD, true, "V3P3A_PGOOD");
+    gpio_wait_indefinite(&V3P3A_PGOOD, true);
 
     // Wait at least 20 ms before we could start powering on the S5 plane
     delay_ms(20);
@@ -44,12 +44,12 @@ bool board_power_on_s5(void) {
 
     // Wait for the PCH to deassert SLP_SUS#, indicating that it is ready to
     // power up.  This also enables many power rails (in hardware).
-    if(!gpio_wait(&SLP_SUS_N, true, 10, "SLP_SUS_N"))
+    if(!gpio_wait(&SLP_SUS_N, true, 10))
         return false;   // Traced by gpio_wait() and power logic
 
     // Wait for RSMRST_PWRGD to assert - indicates that 5V is up and the SoC's
     // VCCIN_AUX regulator is enabled.
-    if(!gpio_wait(&RSMRST_PWRGD, true, 10, "RSMRST_PWRGD"))
+    if(!gpio_wait(&RSMRST_PWRGD, true, 10))
         return false;
 
     // Wait to ensure the rails have been stable long enough before we could
@@ -98,7 +98,7 @@ bool board_power_on_s0(void) {
     delay_ms(20);
 
     // Wait for the ready signal from the VCCCORE/VCCGT regulator.
-    if(!gpio_wait(&IMVP9_VR_READY, true, 10, "IMVP9_VR_READY"))
+    if(!gpio_wait(&IMVP9_VR_READY, true, 10))
         return false;
 
     // EC_ME_LOCK, when high, straps the PCH's GPP_R2 low.

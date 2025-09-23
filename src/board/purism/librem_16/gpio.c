@@ -3,31 +3,31 @@
 #include <common/debug.h>
 #include <librem_16/gpio.h>
 
-struct Gpio __code ACIN_N =             GPIO(I, 1);
-struct Gpio __code AC_PRESENT =         GPIO(C, 0);
-struct Gpio __code BKL_EN =             GPIO(F, 0);
-struct Gpio __code CCD_EN =             GPIO(G, 1);
-struct Gpio __code EC_RSMRST_N =        GPIO(H, 0);
+GPIO(ACIN_N,             I, 1);
+GPIO(AC_PRESENT,         C, 0);
+GPIO(BKL_EN,             F, 0);
+GPIO(CCD_EN,             G, 1);
+GPIO(EC_RSMRST_N,        H, 0);
 // TODO: active low
 // TODO: M.2 socket is also connected to this, probably can work as open-drain
 // (either can light LED), is that OK?
-struct Gpio __code LED_AIRPLANE =       GPIO(H, 3);   // Open-drain
-struct Gpio __code LID_SW_N =           GPIO(F, 1);
-struct Gpio __code LED_BAT_FULL_N =     GPIO(G, 6);
-struct Gpio __code LED_BAT_CHG_N =      GPIO(A, 6);
-struct Gpio __code LED_BAT_WARN_N =     GPIO(C, 6);
-struct Gpio __code LED_PWR =            GPIO(A, 0);
-struct Gpio __code PCH_DPWROK_EC =      GPIO(C, 4);
-struct Gpio __code PWR_BTN_N =          GPIO(F, 4);
-struct Gpio __code PWR_SW_N =           GPIO(B, 3);
-struct Gpio __code SLP_SUS_N =          GPIO(E, 6);
-struct Gpio __code SCI_N =              GPIO(D, 3);
-struct Gpio __code SWI_N =              GPIO(D, 4);
-struct Gpio __code WLAN_PWR_EN =        GPIO(E, 3);
-struct Gpio __code SMC_SHUTDOWN_N =     GPIO(H, 5);
-struct Gpio __code EC_MUTE_N =          GPIO(D, 7);
-struct Gpio __code CYP_BCRHPI_INTR_N =  GPIO(C, 3);
-struct Gpio __code BAT_DETECT_N =       GPIO(H, 6);
+GPIO(LED_AIRPLANE,       H, 3);   // Open-drain
+GPIO(LID_SW_N,           F, 1);
+GPIO(LED_BAT_FULL_N,     G, 6);
+GPIO(LED_BAT_CHG_N,      A, 6);
+GPIO(LED_BAT_WARN_N,     C, 6);
+GPIO(LED_PWR,            A, 0);
+GPIO(PCH_DPWROK_EC,      C, 4);
+GPIO(PWR_BTN_N,          F, 4);
+GPIO(PWR_SW_N,           B, 3);
+GPIO(SLP_SUS_N,          E, 6);
+GPIO(SCI_N,              D, 3);
+GPIO(SWI_N,              D, 4);
+GPIO(WLAN_PWR_EN,        E, 3);
+GPIO(SMC_SHUTDOWN_N,     H, 5);
+GPIO(EC_MUTE_N,          D, 7);
+GPIO(CYP_BCRHPI_INTR_N,  C, 3);
+GPIO(BAT_DETECT_N,       H, 6);
 
 void gpio_init(void) {
     GCR = 0x06;     // Disable LPCRESET#

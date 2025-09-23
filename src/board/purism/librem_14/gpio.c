@@ -3,48 +3,48 @@
 #include <librem_14/gpio.h>
 #include <common/debug.h>
 
-struct Gpio __code ACIN_N =				GPIO(I, 5);	// ADP_IN#
-struct Gpio __code AC_PRESENT =			GPIO(C, 4);	// AC_PRESENT
-struct Gpio __code BKL_EN =				GPIO(E, 0);	// LCD backlight LED_ON
-struct Gpio __code BT_EN =				GPIO(C, 7);	// BT_ON
-struct Gpio __code BUF_PLT_RST_N =		GPIO(D, 2);
-struct Gpio __code CCD_EN =				GPIO(J, 2);	// camera on/off
-struct Gpio __code EC_RSMRST_N =		GPIO(B, 7);
-struct Gpio __code LED_AIRPLANE =		GPIO(F, 3);	// WiFi HKS LED
-struct Gpio __code LED_BAT_CHG_N =		GPIO(J, 5);	// green LED
-struct Gpio __code LED_BAT_WARN_N =		GPIO(J, 4);	// orange LED
-struct Gpio __code LED_PWR_ENABLE_N =	GPIO(C, 5);
-struct Gpio __code LED_CAPS_LOCK =		GPIO(B, 1);
-struct Gpio __code LID_SW =				GPIO(H, 6);
-struct Gpio __code PCH_DPWROK_EC =		GPIO(F, 5);	// DSW_PWROK -> DPW_PWROK -> A_POWER_OK
-struct Gpio __code PCH_PWROK_EC =		GPIO(G, 1);
-struct Gpio __code PM_PWROK =			GPIO(E, 5);	// SYS PWR OK ???
-struct Gpio __code PWR_BTN_N =			GPIO(H, 4);	// out, power button to sys
-struct Gpio __code PWR_SW_N =			GPIO(E, 4);	// in, power switch state ?
-struct Gpio __code SB_KBCRST_N =		GPIO(B, 6);
-struct Gpio __code SCI_N =				GPIO(D, 3);	// SMC_RUNTIME_SCI#
-struct Gpio __code SWI_N =				GPIO(D, 4);	// SMC_EXTSMI#
-struct Gpio __code USB_PWR_EN_N =		GPIO(I, 7);	// type-C +5V enable
-struct Gpio __code WLAN_EN =			GPIO(D, 5);
-struct Gpio __code WLAN_PWR_EN =		GPIO(D, 0);
-struct Gpio __code V095A_EN =			GPIO(F, 1);
-struct Gpio __code V095A_PWRGD =		GPIO(E, 2);
-struct Gpio __code V105A_EN =			GPIO(G, 6);
-struct Gpio __code V105A_PWRGD =		GPIO(A, 7);
-struct Gpio __code ALL_SYS_PWRGD_VRON =	GPIO(B, 5);	// ALL_SYS_PWRGD_VRON
-struct Gpio __code ROP_VCCST_PWRGD =	GPIO(F, 2);	// ROP_VCCST_PWRGD
-struct Gpio __code SMC_SHUTDOWN_N =		GPIO(E,1);	// power supply latch
-struct Gpio __code DDR3VR_PWRGD =		GPIO(D, 1);
-struct Gpio __code PM_SLP_S0_N =		GPIO(B, 0);
-struct Gpio __code PM_SLP_S3_N =		GPIO(I, 4);
-struct Gpio __code PM_SLP_S4_N =		GPIO(I, 3);
-struct Gpio __code BAT_DETECT_N =		GPIO(I, 2);
-struct Gpio __code POWER_TP_ON =		GPIO(C, 0);	// power supply for touchpad
-struct Gpio __code POWER_ETH_ON =		GPIO(C, 6);	// power supply for Gbit ethernet controller
-struct Gpio __code CHG_CELL_CFG =		GPIO(J, 1);
-struct Gpio __code BAT_CELL_SEL =		GPIO(J, 3);
-struct Gpio __code MIC_SELECT =			GPIO(F, 0);
-struct Gpio __code EC_MUTE_N =			GPIO(E, 3);
+GPIO(ACIN_N,			I, 5);	// ADP_IN#
+GPIO(AC_PRESENT,		C, 4);	// AC_PRESENT
+GPIO(BKL_EN,			E, 0);	// LCD backlight LED_ON
+GPIO(BT_EN,				C, 7);	// BT_ON
+GPIO(BUF_PLT_RST_N,		D, 2);
+GPIO(CCD_EN,			J, 2);	// camera on/off
+GPIO(EC_RSMRST_N,		B, 7);
+GPIO(LED_AIRPLANE,		F, 3);	// WiFi HKS LED
+GPIO(LED_BAT_CHG_N,		J, 5);	// green LED
+GPIO(LED_BAT_WARN_N,	J, 4);	// orange LED
+GPIO(LED_PWR_ENABLE_N,	C, 5);
+GPIO(LED_CAPS_LOCK,		B, 1);
+GPIO(LID_SW,			H, 6);
+GPIO(PCH_DPWROK_EC,		F, 5);	// DSW_PWROK -> DPW_PWROK -> A_POWER_OK
+GPIO(PCH_PWROK_EC,		G, 1);
+GPIO(PM_PWROK,			E, 5);	// SYS PWR OK ???
+GPIO(PWR_BTN_N,			H, 4);	// out, power button to sys
+GPIO(PWR_SW_N,			E, 4);	// in, power switch state ?
+GPIO(SB_KBCRST_N,		B, 6);
+GPIO(SCI_N,				D, 3);	// SMC_RUNTIME_SCI#
+GPIO(SWI_N,				D, 4);	// SMC_EXTSMI#
+GPIO(USB_PWR_EN_N,		I, 7);	// type-C +5V enable
+GPIO(WLAN_EN,			D, 5);
+GPIO(WLAN_PWR_EN,		D, 0);
+GPIO(V095A_EN,			F, 1);
+GPIO(V095A_PWRGD,		E, 2);
+GPIO(V105A_EN,			G, 6);
+GPIO(V105A_PWRGD,		A, 7);
+GPIO(ALL_SYS_PWRGD_VRON,B, 5);	// ALL_SYS_PWRGD_VRON
+GPIO(ROP_VCCST_PWRGD,	F, 2);	// ROP_VCCST_PWRGD
+GPIO(SMC_SHUTDOWN_N,	E, 1);	// power supply latch
+GPIO(DDR3VR_PWRGD,		D, 1);
+GPIO(PM_SLP_S0_N,		B, 0);
+GPIO(PM_SLP_S3_N,		I, 4);
+GPIO(PM_SLP_S4_N,		I, 3);
+GPIO(BAT_DETECT_N,		I, 2);
+GPIO(POWER_TP_ON,		C, 0);	// power supply for touchpad
+GPIO(POWER_ETH_ON,		C, 6);	// power supply for Gbit ethernet controller
+GPIO(CHG_CELL_CFG,		J, 1);
+GPIO(BAT_CELL_SEL,		J, 3);
+GPIO(MIC_SELECT,		F, 0);
+GPIO(EC_MUTE_N,			E, 3);
 
 void gpio_init() {
     GCR = 0x04;			// Enable LPC reset on GPD2

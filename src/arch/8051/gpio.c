@@ -14,15 +14,16 @@ bool gpio_get(struct Gpio * gpio) {
 
 void gpio_set(struct Gpio * gpio, bool value) {
     if (value) {
+        DEBUG("GPIO %s = 1\n", gpio->name);
         *(gpio->data) |= gpio->value;
     } else {
+        DEBUG("GPIO %s = 0\n", gpio->name);
         *(gpio->data) &= ~(gpio->value);
     }
 }
 
 
-bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout,
-    const char __code *name)
+bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout)
 {
     // Values >64 would not work due to 16-bit time, limit to 60 seconds
     if(timeout > 60)
@@ -39,22 +40,21 @@ bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout,
         if(waited_time / 1000 >= timeout)
         {
             WARN("Wait for %s == %u timed out after ~%u ms\n",
-                name, polarity, waited_time);
+                gpio->name, polarity, waited_time);
             return false;
         }
         if(++waited_time % 1000 == 0)
         {
             WARN("Waiting for %s == %u, stuck for %u ms, timeout at %u s\n",
-                 name, polarity, waited_time, timeout);
+                 gpio->name, polarity, waited_time, timeout);
         }
     }
 
-    DEBUG("%s: up after %u ms\n", name, waited_time);
+    DEBUG("%s: up after %u ms\n", gpio->name, waited_time);
     return true;
 }
 
-void gpio_wait_indefinite(const struct Gpio __code *gpio, bool polarity,
-    const char __code *name)
+void gpio_wait_indefinite(const struct Gpio __code *gpio, bool polarity)
 {
     uint16_t waited_time = 0;
     while(gpio_get(gpio) != polarity)
@@ -66,9 +66,9 @@ void gpio_wait_indefinite(const struct Gpio __code *gpio, bool polarity,
         if(++waited_time % 1000 == 0)
         {
             WARN("Waiting for %s == %u, stuck for %u ms\n",
-                 name, polarity, waited_time);
+                 gpio->name, polarity, waited_time);
         }
     }
 
-    DEBUG("%s: up after %u ms\n", name, waited_time);
+    DEBUG("%s: up after %u ms\n", gpio->name, waited_time);
 }
