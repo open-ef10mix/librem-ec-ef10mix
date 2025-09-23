@@ -41,8 +41,23 @@ struct Gpio {
     .value = (1 << NUMBER), \
 }
 
-bool gpio_get(const struct Gpio * gpio);
-void gpio_set(struct Gpio * gpio, bool value);
+// Get the current GPIO value.
+bool gpio_get(const struct Gpio __code *gpio);
+// Set the GPIO.  This prints debug output, which is usually desired.  (It does
+// not check the existing GPIO value.)
+void gpio_set(const struct Gpio __code *gpio, bool value);
+
+// Set the GPIO only if the new value differs.  This reads back the GPIO to
+// check it.  If the GPIO is unchanged, there's no output.
+//
+// This is usually only necessary for GPIOs that we set frequently in every EC
+// iteration.  It will still print output if the GPIO changed, but it silences
+// that output if there's no change.
+//
+// Prefer gpio_set() for GPIOs that are changed infrequently, even if they might
+// not have actually changed, as it's generally more useful to see the debug
+// output when troubleshooting a failure.
+void gpio_set_if_changed(const struct Gpio __code *gpio, bool value);
 
 // Wait for a GPIO to assert (with value 'polarity') for up to 'timeout'
 // seconds.  'timeout' is approximate and is normally a generous value like 10

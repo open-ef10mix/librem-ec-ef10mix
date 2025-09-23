@@ -82,7 +82,7 @@ void leds_set_power_state(enum PowerLedState state)
     }
     else
     {
-        gpio_set(&LED_PWR, state == PowerLedOn);
+        gpio_set_if_changed(&LED_PWR, state == PowerLedOn);
         powerled_dim_disable();
         powerled_gpio();
     }

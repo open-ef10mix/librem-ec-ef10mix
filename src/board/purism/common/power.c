@@ -363,7 +363,7 @@ void power_event(void) {
     }
     ac_last = ac_new;
 
-    gpio_set(&AC_PRESENT, !ac_new);
+    gpio_set_if_changed(&AC_PRESENT, !ac_new);
 
     // Read power switch state
     static bool ps_last = true;

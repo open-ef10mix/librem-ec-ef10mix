@@ -4,7 +4,7 @@
 #include <arch/delay.h>
 #include <common/debug.h>
 
-bool gpio_get(struct Gpio * gpio) {
+bool gpio_get(struct Gpio __code *gpio) {
     if (*(gpio->data) & gpio->value) {
         return true;
     } else {
@@ -12,7 +12,7 @@ bool gpio_get(struct Gpio * gpio) {
     }
 }
 
-void gpio_set(struct Gpio * gpio, bool value) {
+void gpio_set(struct Gpio __code *gpio, bool value) {
     if (value) {
         DEBUG("GPIO %s = 1\n", gpio->name);
         *(gpio->data) |= gpio->value;
@@ -22,6 +22,10 @@ void gpio_set(struct Gpio * gpio, bool value) {
     }
 }
 
+void gpio_set_if_changed(struct Gpio __code *gpio, bool value) {
+    if (value != gpio_get(gpio))
+        gpio_set(gpio, value);
+}
 
 bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout)
 {
