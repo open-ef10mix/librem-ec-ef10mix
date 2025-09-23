@@ -9,41 +9,34 @@
 extern volatile uint8_t __xdata DCR_KBLED;
 
 void kbled_init(void) {
-    DEBUG("kbled_init\n");
     kbled_reset();
 }
 
 void kbled_reset(void) {
-    DEBUG("kbled_reset\n");
     // Set default brightness and color
     kbled_set_color(0xFFFFFF);
     kbled_set(0xfe);
 }
 
 uint8_t kbled_get(void) {
-    DEBUG("kbled_get()=%d\n", DCR_KBLED);
     // Get PWM for power
     return DCR_KBLED;
 }
 
 uint8_t kbled_max(void) {
-    DEBUG("kbled_max()=%d\n", 0xff);
     return 0xff;
 }
 
 void kbled_set(uint8_t level) {
     // Set PWM for power
-    DEBUG("kbled_set(%d)\n", level);
     DCR_KBLED = level;
 }
 
 uint32_t kbled_get_color(void) {
-    DEBUG("kbled_get_color()=0x%06x\n", 0xffffff);
     return 0xffffff;
 }
 
 void kbled_set_color(uint32_t color) {
-    DEBUG("kbled_set_color(0x%06x)\n", color);
     color = color;
     return;
 }
