@@ -23,7 +23,7 @@
 // simplifies troubleshooting if they remain relatively stable, so empty space
 // is left in each group.
 enum Event {
-    EventNone = 0, // The event log is initially cleared to all-0
+    EventNone = 0x0, // The event log is initially cleared to all-0
 
     // Informational events
     // NOTE: Many events relate to assertion/deassertion of signals.
@@ -69,6 +69,8 @@ enum Event {
     EventInfoInitialPl4Done,
     EventInfoWaitingPltrstNDeassert, // Waiting for PLTRST# to deassert to set PL4
     EventInfoDebugCommand,          // Invoking a debug command
+    EventInfoSbsBatteryProbed,      // SBS battery probe completed successfully
+    EventInfoSbsBatteryFound,       // SBS battery found and enumerated correctly, can charge
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -97,6 +99,14 @@ enum Event {
     EventWarningShutdownFailed,
     EventWarningInitialPl4Failed,   // Failed to set PL4 initially after reaching S0
     EventWarningDebugCommandShutoff,
+    EventWarningSbsBatteryNotPresent,   // SBS battery not found by detect GPIO
+    EventWarningSbsProbeFailed,         // SBS battery probe failed
+    EventWarningSbsOverrideCurrent,     // SBS battery invalid charge current, we overrode it (_can_ charge)
+    EventWarningSbsInvalidChargeParams, // SBS battery provided invalid charge params, can't charge
+    EventWarningSbsProbeModeReadFailed,
+    EventWarningSbsProbeModeWriteFailed,
+    EventWarningSbsProbeModeVerifyFailed,
+
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,

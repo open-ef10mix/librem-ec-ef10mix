@@ -134,7 +134,8 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
 
     // Read the current battery mode
     if (!i2c_get_safe(i2c, SbsRegBatteryMode, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
-        ERROR("SBS set mode - failure reading mode\n");
+        ERROR_EVENT(EventWarningSbsProbeModeReadFailed,
+            "SBS set mode - failure reading mode\n");
         return false;
     }
 
@@ -145,19 +146,22 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
 
     // Write the mode
     if (!i2c_write_safe(i2c, SbsRegBatteryMode, desired_mode, 3)) {
-        ERROR("SBS set mode - failure writing mode\n");
+        ERROR_EVENT(EventWarningSbsProbeModeWriteFailed,
+            "SBS set mode - failure writing mode\n");
         return false;
     }
 
     // Verify the mode is now correct
     uint16_t verify_mode = 0;
     if (!i2c_get_safe(i2c, SbsRegBatteryMode, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
-        ERROR("SBS set mode - failure verifying mode\n");
+        ERROR_EVENT(EventWarningSbsProbeModeVerifyFailed,
+            "SBS set mode - failure verifying mode\n");
         return false;
     }
 
     if (verify_mode != desired_mode) {
-        ERROR("SBS set mode - changed mode from %04X to %04X, but got %04X\n",
+        ERROR_EVENT(EventWarningSbsProbeModeVerifyFailed,
+            "SBS set mode - changed mode from %04X to %04X, but got %04X\n",
             initial_mode, desired_mode, verify_mode);
         return false;
     }
@@ -167,7 +171,8 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
             initial_mode, verify_mode);
     }
 
-    DEBUG("SBS probe - is SBS, current mode %04X\n", verify_mode);
+    INFO_EVENT(EventInfoSbsBatteryProbed,
+            "SBS probe - is SBS, current mode %04X\n", verify_mode);
     if (verify_mode & SbsBatteryModeInternalChargeController)
         DEBUG("  has internal chg-ctl support\n");
     if (verify_mode & SbsBatteryModePrimaryBatterySupport)
@@ -199,7 +204,8 @@ bool sbs_battery_probe(struct I2C *i2c)
     // Check whether the battery is sensed at all first
     battery_present = !gpio_get(&BAT_DETECT_N);
     if (!battery_present) {
-        ERROR("SBS: no battery sensed, not probing\n");
+        ERROR_EVENT(EventWarningSbsBatteryNotPresent,
+            "SBS: no battery sensed, not probing\n");
         return false;
     }
 
@@ -209,7 +215,8 @@ bool sbs_battery_probe(struct I2C *i2c)
     if (!sbs_battery_mode_write(i2c,
         SbsBatteryModeChargerMode | SbsBatteryModeCapacityMode,
         SbsBatteryModeChargerMode)) {
-        ERROR("SBS probe - failure\n");
+        ERROR_EVENT(EventWarningSbsProbeFailed,
+            "SBS probe - failure\n");
         return false;
     }
 
@@ -232,22 +239,25 @@ bool sbs_battery_probe(struct I2C *i2c)
         // 3-cell
         if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
             battery_charge_max_current = 3000;
-            WARN("SBS: Invalid charge current, use 3S default %d mA for %d mV\n",
+            WARN_EVENT(EventWarningSbsOverrideCurrent,
+                "SBS: Invalid charge current, use 3S default %d mA for %d mV\n",
                 battery_charge_max_current, battery_charge_voltage);
         // 4-cell
         } else if ((battery_charge_voltage > 7000) && (battery_charge_voltage < 9000)) {
             battery_charge_max_current = 4000;
-            WARN("SBS: Invalid charge current, use 2S2P default %d mA for %d mV\n",
+            WARN_EVENT(EventWarningSbsOverrideCurrent,
+                "SBS: Invalid charge current, use 2S2P default %d mA for %d mV\n",
                 battery_charge_max_current, battery_charge_voltage);
         } else {
-            ERROR("SBS: Can't enable charger, battery reported max current %d mA and voltage %d mV\n",
+            ERROR_EVENT(EventWarningSbsInvalidChargeParams,
+                "SBS: Can't enable charger, battery reported max current %d mA and voltage %d mV\n",
                 battery_charge_max_current, battery_charge_voltage);
 
             return false;
         }
     }
 
-    INFO("SBS: bat found\n");
+    INFO_EVENT(EventInfoSbsBatteryFound, "SBS: bat found\n");
 
     battery_status |= BATTERY_INITIALIZED;
 
