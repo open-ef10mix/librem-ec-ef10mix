@@ -9,6 +9,7 @@
 #include <common/debug.h>
 #include <ec/adc.h>
 #include <ec/i2c.h>
+#include <librem_14/events.h>
 #include <librem_14/gpio.h>
 
 #include <charger/bq24715.h>
@@ -96,18 +97,26 @@ void board_battery_init(void)
 
     if (sbs_battery_probe(&I2C_0)) {
         // min voltage is not reported by SBS
-        if (battery_design_voltage > 9000) {
+        if (battery_design_voltage == 11400) {
             // 3-cell, 3S
+            battery_charge_voltage = 13050;
+            battery_charge_max_current = 2200;
             battery_min_voltage = 9000;
             // BQ24715's default minimum system voltage for 3-cell is
             // 9.216 V.  Lowest 8 bits are unused, so 256 mV increments.
             charger_min_system_voltage = 7680;
-        } else {
+        } else if (battery_design_voltage == 7600) {
             // 4-cell, 2S2P
+            battery_charge_voltage = 8700;
+            battery_charge_max_current = 4000;
             battery_min_voltage = 6000;
             // BQ24715's default minimum system voltage for 2-cell is
             // 6.144 V.  Again, 256 mV increments.
             charger_min_system_voltage = 5632;
+        } else {
+            ERROR_EVENT(L14EventWarningUnknownBattery,
+                "Battery design voltage %d mV unknown, cannot enable charge\n",
+                battery_design_voltage);
         }
         DEBUG(" min volt: %d mV\n", battery_min_voltage);
     }

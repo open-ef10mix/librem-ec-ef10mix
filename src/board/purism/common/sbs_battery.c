@@ -228,35 +228,6 @@ bool sbs_battery_probe(struct I2C *i2c)
 
     i2c_get_safe(i2c, SbsRegSerialNumber, &battery_serial, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegChargingVoltage, &battery_charge_voltage, 7000, 14000, 3);
-
-    i2c_get_safe(i2c, SbsRegChargingCurrent, &battery_charge_max_current, 1000, 5000, 3);
-
-    // If the SBS didn't report a maximum current for some reason, but the
-    // voltage was given, use a default value.  If the voltage wasn't given
-    // or isn't reasonable for a 3S or 2S2P battery, the battery probe fails.
-    if (battery_charge_max_current == 0) {
-        // 3-cell
-        if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
-            battery_charge_max_current = 2200;
-            WARN_EVENT(EventWarningSbsOverrideCurrent,
-                "SBS: Invalid charge current, use 3S default %d mA for %d mV\n",
-                battery_charge_max_current, battery_charge_voltage);
-        // 4-cell
-        } else if ((battery_charge_voltage > 7000) && (battery_charge_voltage < 9000)) {
-            battery_charge_max_current = 4000;
-            WARN_EVENT(EventWarningSbsOverrideCurrent,
-                "SBS: Invalid charge current, use 2S2P default %d mA for %d mV\n",
-                battery_charge_max_current, battery_charge_voltage);
-        } else {
-            ERROR_EVENT(EventWarningSbsInvalidChargeParams,
-                "SBS: Can't enable charger, battery reported max current %d mA and voltage %d mV\n",
-                battery_charge_max_current, battery_charge_voltage);
-
-            return false;
-        }
-    }
-
     INFO_EVENT(EventInfoSbsBatteryFound, "SBS: bat found\n");
 
     battery_status |= BATTERY_INITIALIZED;
