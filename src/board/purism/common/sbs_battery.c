@@ -238,7 +238,7 @@ bool sbs_battery_probe(struct I2C *i2c)
     if (battery_charge_max_current == 0) {
         // 3-cell
         if ((battery_charge_voltage > 11000) && (battery_charge_voltage < 14000)) {
-            battery_charge_max_current = 3000;
+            battery_charge_max_current = 2200;
             WARN_EVENT(EventWarningSbsOverrideCurrent,
                 "SBS: Invalid charge current, use 3S default %d mA for %d mV\n",
                 battery_charge_max_current, battery_charge_voltage);
