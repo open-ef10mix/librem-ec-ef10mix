@@ -29,6 +29,20 @@ extern uint8_t main_cycle;
 
 enum PowerState power_state = POWER_STATE_DEFAULT;
 
+// PECI result codes documented in Intel 326199-004 section 7.1.2
+enum PeciResult
+{
+    PeciResultOk = 0x40,
+    // Processor could not generate the response, try again
+    PeciResultTimeoutNoResponse = 0x80,
+    // Processor could not service the command, try again
+    PeciResultTimeoutNoResources = 0x81,
+    // Unknown or invalid request, do not retry
+    PeciResultInvalidRequest = 0x90,
+    // Internal logic error, do not retry
+    PeciResultLogicError = 0x91,
+};
+
 // Last PL4 setting we sent, in watts.  It is updated after the CPU responds
 // successfully, so this should always match the CPU's PL4 setting.  The CPU
 // does not retain this setting in any sleep state, so power_event() resets it
@@ -176,7 +190,7 @@ static void power_off_s0(void) {
 // otherwise.
 static bool power_write_pl4(uint8_t watts) {
     int res = peci_update_PL4(watts);
-    if (res == -0x80 || res == -0x81) {
+    if (res == -PeciResultTimeoutNoResponse || res == -PeciResultTimeoutNoResources) {
         // This happens normally sometimes, the CPU cannot always accept a PECI
         // command.  We will try again, this only indicates a problem if it
         // happens constantly.
@@ -185,7 +199,7 @@ static bool power_write_pl4(uint8_t watts) {
     } else if (res < 0) {
         ERROR_EVENT(EventWarningPeciPl4Error,
             "power_peci_limit failed: 0x%02X\n", -res);
-    } else if (res != 0x40) {
+    } else if (res != PeciResultOk) {
         ERROR_EVENT(EventWarningPeciPl4Unknown,
             "power_peci_limit unknown response: 0x%02X\n", res);
     } else {
@@ -239,12 +253,12 @@ static void power_check_pl4() {
     int res;
 
     res = peci_read_PL4(&watts);
-    if (res == -0x80 || res == -0x81) {
+    if (res == -PeciResultTimeoutNoResponse || res == -PeciResultTimeoutNoResources) {
         // Don't trace these when checking PL4, they're retriable
     } else if (res < 0) {
         ERROR_EVENT(EventWarningPeciPl4CheckError,
             "power_check_pl4 failed: 0x%02X\n", -res);
-    } else if (res != 0x40) {
+    } else if (res != PeciResultOk) {
         ERROR_EVENT(EventWarningPeciPl4CheckUnknown,
             "power_check_pl4 unknown response: 0x%02X\n", res);
     } else if (last_pl4_watts != watts) {
