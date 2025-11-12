@@ -29,6 +29,20 @@ extern uint8_t main_cycle;
 
 enum PowerState power_state = POWER_STATE_DEFAULT;
 
+// PECI result codes documented in Intel 326199-004 section 7.1.2
+enum PeciResult
+{
+    PeciResultOk = 0x40,
+    // Processor could not generate the response, try again
+    PeciResultTimeoutNoResponse = 0x80,
+    // Processor could not service the command, try again
+    PeciResultTimeoutNoResources = 0x81,
+    // Unknown or invalid request, do not retry
+    PeciResultInvalidRequest = 0x90,
+    // Internal logic error, do not retry
+    PeciResultLogicError = 0x91,
+};
+
 // Last PL4 setting we sent, in watts.  It is updated after the CPU responds
 // successfully, so this should always match the CPU's PL4 setting.  The CPU
 // does not retain this setting in any sleep state, so power_event() resets it
@@ -165,9 +179,42 @@ static void power_off_s0(void) {
     GPIO_SET_DEBUG(BKL_EN, false);
 }
 
+// Write PL4 with a specific value.  Used by power_peci_limit() and also used
+// just after powering on S0 to set the initial PL4 limit (which is critical to
+// set before the CPU starts to boot or resume).
+//
+// Use with care, as the board's PL4 calculation is not applied and we do not
+// check the current power state.
+//
+// If successful, updates last_pl4_watts.  Returns true if successful or false
+// otherwise.
+static bool power_write_pl4(uint8_t watts) {
+    int res = peci_update_PL4(watts);
+    if (res == -PeciResultTimeoutNoResponse || res == -PeciResultTimeoutNoResources) {
+        // This happens normally sometimes, the CPU cannot always accept a PECI
+        // command.  We will try again, this only indicates a problem if it
+        // happens constantly.
+        INFO_EVENT(EventInfoPeciPl4Retry,
+            "power_peci_limit retry later: 0x%02X\n", -res);
+    } else if (res < 0) {
+        ERROR_EVENT(EventWarningPeciPl4Error,
+            "power_peci_limit failed: 0x%02X\n", -res);
+    } else if (res != PeciResultOk) {
+        ERROR_EVENT(EventWarningPeciPl4Unknown,
+            "power_peci_limit unknown response: 0x%02X\n", res);
+    } else {
+        last_pl4_watts = watts;
+        INFO_EVENT(EventInfoPeciPl4Set, "PL4 set to %d W\n", watts);
+        return true;
+    }
+
+    return false;
+}
+
+// Calculate the current PL4 power limit (using board logic) and update PL4 if
+// it has changed.
 static void power_peci_limit(bool ac) {
     uint8_t watts;
-    int res;
 
     // If not in S0, forget last_pl4_watts, because the SoC
     // does not retain PL4 in any sleep state.
@@ -184,23 +231,7 @@ static void power_peci_limit(bool ac) {
     if (watts == last_pl4_watts) {
         return;
     }
-    res = peci_update_PL4(watts);
-    if (res == -0x80 || res == -0x81) {
-        // This happens normally sometimes, the CPU cannot always accept a PECI
-        // command.  We will try again, this only indicates a problem if it
-        // happens constantly.
-        INFO_EVENT(EventInfoPeciPl4Retry,
-            "power_peci_limit retry later: 0x%02X\n", -res);
-    } else if (res < 0) {
-        ERROR_EVENT(EventWarningPeciPl4Error,
-            "power_peci_limit failed: 0x%02X\n", -res);
-    } else if (res != 0x40) {
-        ERROR_EVENT(EventWarningPeciPl4Unknown,
-            "power_peci_limit unknown response: 0x%02X\n", res);
-    } else {
-        last_pl4_watts = watts;
-        INFO_EVENT(EventInfoPeciPl4Set, "PL4 set to %d W\n", watts);
-    }
+    power_write_pl4(watts);
 }
 
 // Check that the CPU's PL4 has the value we expect.  This should never fail,
@@ -222,12 +253,12 @@ static void power_check_pl4() {
     int res;
 
     res = peci_read_PL4(&watts);
-    if (res == -0x80 || res == -0x81) {
+    if (res == -PeciResultTimeoutNoResponse || res == -PeciResultTimeoutNoResources) {
         // Don't trace these when checking PL4, they're retriable
     } else if (res < 0) {
         ERROR_EVENT(EventWarningPeciPl4CheckError,
             "power_check_pl4 failed: 0x%02X\n", -res);
-    } else if (res != 0x40) {
+    } else if (res != PeciResultOk) {
         ERROR_EVENT(EventWarningPeciPl4CheckUnknown,
             "power_check_pl4 unknown response: 0x%02X\n", res);
     } else if (last_pl4_watts != watts) {
@@ -373,9 +404,43 @@ void power_event(void) {
         if (all_sys_pwrgd) {
             power_on_s0();
 
-            // Set PL4 as soon as possible after transitioning to S0
-            delay_ms(200);
-            power_peci_limit(!ac_new);
+            // Set PL4 as soon as possible after PLTRST# deasserts.  It is
+            // critical that a PL4 limit is applied as soon as possible.  If the
+            // CPU starts to boot or resume without PL4 applied, and we are on
+            // battery, it could cause a brownout of one or more power rails.
+            // (This could cause a shutoff, but it can also continue to resume
+            // with memory corruption, etc.)
+            //
+            // Set a very low (10 W) limit initially so we don't invoke the
+            // board logic yet, which might be slow if it needs to initially
+            // find AC limits, etc.  Keep trying until it succeeds since this is
+            // critical.  Once PL4 is set, we will update it later normally if a
+            // higher value is allowed by the board.
+            //
+            // Wait for PLTRST# to deassert because we know we can't set PL4
+            // before that; otherwise we'll spam the event log with unknown
+            // responses before that.
+            INFO_EVENT(EventInfoWaitingPltrstNDeassert,
+                "Waiting for PLTRST# to deassert to set PL4...\n");
+            uint16_t start_time = time16_get();
+            while (true) {
+                if (get_pltrst_n() && power_write_pl4(10)) {
+                    INFO_EVENT(EventInfoInitialPl4Done,
+                        "Done setting initial PL4 after %u ms\n",
+                        time16_get() - start_time);
+                    break;
+                }
+                // Abort after 1 second, in case PLTRST# never deasserts, or we
+                // are never able to set PL4 for some reason.  Prior versions of
+                // the EC firmware continued even if PL4 was not set, ensure we
+                // do not introduce an EC lockup if it does not work for some
+                // reason.
+                if (time16_get() - start_time >= 1000) {
+                    WARN_EVENT(EventWarningInitialPl4Failed,
+                        "Failed to set initial PL4 limit\n");
+                    break;
+                }
+            }
         } else {
             // If the power button is held, and we have left S0, assume this is
             // a force-off and capture a failure log.  This is a bit imprecise,

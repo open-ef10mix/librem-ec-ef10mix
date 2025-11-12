@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <board/flash.h>
+#include <board/flash_layout.h>
 #include <board/keymap.h>
+#include <board/gpio.h>
 
 uint16_t __xdata DYNAMIC_KEYMAP[KM_LAY][KM_OUT][KM_IN];
 
 // Config is in the last sector of flash
-const uint32_t CONFIG_ADDR = 0x1FC00;
+const uint32_t CONFIG_ADDR = DATA_FLASH_ADDRESS_FROM_END(1);
 // Signature is the size of the keymap
 const uint16_t CONFIG_SIGNATURE = sizeof(DYNAMIC_KEYMAP);
 

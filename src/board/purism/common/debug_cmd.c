@@ -2,6 +2,7 @@
 
 #include <board/debug_cmd.h>
 #include <board/battery.h>
+#include <board/power.h>
 #include <common/debug.h>
 
 // Debug commands facilitate testing of EC functionality that cannot be tested
@@ -46,6 +47,12 @@ enum MiscDebugCmd
 {
     // Freeze the EC, test the watchdog timer reset.
     MiscDebugCmdFreeze,
+    // Try to shut off the power latch.  This will shut off the system if
+    // running on battery and the power button isn't held.  If on AC or the
+    // power button is pressed, it will not shut off (and the EC must close the
+    // power latch again to ensure it doesn't shut off when that condition is
+    // removed).
+    MiscDebugCmdShutoff,
 };
 
 bool misc_debug_cmd(uint8_t cmd)
@@ -56,9 +63,15 @@ bool misc_debug_cmd(uint8_t cmd)
             WARN("debug: Freezing the EC to test watchdog timer reset\n");
             while(true);
             // Unreachable
+            break;
+        case MiscDebugCmdShutoff:
+            WARN_EVENT(EventWarningDebugCommandShutoff, "Shutting off system due to debug command\n");
+            power_shutdown();
+            break;
         default:
             return false;
     }
+    return true;
 }
 
 bool debug_cmd(uint8_t debug_version, uint8_t component, uint8_t cmd)

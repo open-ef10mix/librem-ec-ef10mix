@@ -252,7 +252,7 @@ unsafe fn matrix(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
 }
 
 unsafe fn field_log(ec: &mut Ec<Box<dyn Access>>, current: bool) -> Result<(), Error> {
-    let mut field_log = vec![0; 64];
+    let mut field_log = vec![0; 128];
     ec.field_log_get(current, &mut field_log)?;
 
     println!("raw:");
@@ -279,6 +279,7 @@ unsafe fn debug_cmd_misc(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), 
     let component = 0u8; // ComponentMisc, debug_cmd.c
     match cmd {
         "freeze" => ec.debug_cmd(component, 0),
+        "shutoff" => ec.debug_cmd(component, 1),
         _ => Err(Error::Verify),
     }
 }

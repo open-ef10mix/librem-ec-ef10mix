@@ -74,5 +74,5 @@ void flash_write_u8(uint32_t addr, uint8_t data) {
 }
 
 void flash_erase(uint32_t addr) {
-    flash_api(addr, NULL, 0, FLASH_COMMAND_ERASE_1K);
+    flash_api(addr, NULL, 0, FLASH_COMMAND_ERASE_SECTOR);
 }

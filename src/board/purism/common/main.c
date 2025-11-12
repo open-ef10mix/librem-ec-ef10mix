@@ -171,7 +171,7 @@ const char __code * const __code label_1s_checkpoints_phase1[] = {
     "peci", "power", "leds", "batt"
 };
 const char __code * const __code label_1s_checkpoints_phase2[] = {
-    "chg", "jack", "board"
+    "log", "chg", "jack", "board"
 };
 // Size this for the longest phase
 uint16_t __xdata checkpoint_times[ARRAY_SIZE(label_1s_checkpoints_phase1)];
@@ -210,6 +210,9 @@ static void check_1s_event(void)
         stopwatch_checkpoint(checkpoint_times, &next_idx);
     } else {
         labels = label_1s_checkpoints_phase2;
+
+        field_log_1s_event();
+        stopwatch_checkpoint(checkpoint_times, &next_idx);
 
         // Update battery charger
         battery_charger_1s_event();

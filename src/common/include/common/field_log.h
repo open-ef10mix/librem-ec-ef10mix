@@ -23,7 +23,7 @@
 // simplifies troubleshooting if they remain relatively stable, so empty space
 // is left in each group.
 enum Event {
-    EventNone = 0, // The event log is initially cleared to all-0
+    EventNone = 0x0, // The event log is initially cleared to all-0
 
     // Informational events
     // NOTE: Many events relate to assertion/deassertion of signals.
@@ -66,6 +66,11 @@ enum Event {
     EventInfoPeciPl4Set,            // PL4 set successfully
     EventInfoChargerPowerOn,        // The battery charger is now powered due to AC plug-in
     EventInfoShutdown,              // The EC is shutting down
+    EventInfoInitialPl4Done,
+    EventInfoWaitingPltrstNDeassert, // Waiting for PLTRST# to deassert to set PL4
+    EventInfoDebugCommand,          // Invoking a debug command
+    EventInfoSbsBatteryProbed,      // SBS battery probe completed successfully
+    EventInfoSbsBatteryFound,       // SBS battery found and enumerated correctly, can charge
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -92,6 +97,16 @@ enum Event {
     EventWarningChargeUnexpectedEnable,
     EventWarningDebugCommandRejected,
     EventWarningShutdownFailed,
+    EventWarningInitialPl4Failed,   // Failed to set PL4 initially after reaching S0
+    EventWarningDebugCommandShutoff,
+    EventWarningSbsBatteryNotPresent,   // SBS battery not found by detect GPIO
+    EventWarningSbsProbeFailed,         // SBS battery probe failed
+    EventWarningSbsOverrideCurrent,     // SBS battery invalid charge current, we overrode it (_can_ charge)
+    EventWarningSbsInvalidChargeParams, // SBS battery provided invalid charge params, can't charge
+    EventWarningSbsProbeModeReadFailed,
+    EventWarningSbsProbeModeWriteFailed,
+    EventWarningSbsProbeModeVerifyFailed,
+
 
     // Board-specific warnings can be defined in this range [B0-CF]
     EventWarningBoard = 0xB0,
@@ -139,7 +154,9 @@ void field_log_failure();
 // Copy a log to a buffer to provide to the OS.  Copies the failed log if
 // current is false, or the current log if it is true (usually only useful for
 // debugging the log itself).
-#define FIELD_LOG_SIZE 64
+#define FIELD_LOG_SIZE 128
 void field_log_copy(bool current, uint8_t __xdata *buffer);
+
+void field_log_1s_event(void);
 
 #endif // _COMMON_FIELD_LOG_H

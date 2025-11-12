@@ -12,9 +12,9 @@
 /** \cond INTERNAL
  * Internal defines
  */
-#define FLASH_COMMAND_READ      (0x0)
-#define FLASH_COMMAND_WRITE     (0x1)
-#define FLASH_COMMAND_ERASE_1K  (0x2)
+#define FLASH_COMMAND_READ          (0x0)
+#define FLASH_COMMAND_WRITE         (0x1)
+#define FLASH_COMMAND_ERASE_SECTOR  (0x2)
 /** \endcond */
 
 /**
@@ -87,9 +87,13 @@ void flash_write_u16(uint32_t addr, uint16_t data);
 void flash_write_u32(uint32_t addr, uint32_t data);
 
 /**
- * Erase a 1K block of flash.
+ * Erase a sector of flash.
  *
- * \param[in] addr  The flash address contained in the 1K block.
+ * IMPORTANT: The sector size depends on whether the board stores runtime data
+ * in e-flash or backup flash.  See flash_layout.h to get the address of a
+ * sector and the sector size (if needed).
+ *
+ * \param[in] addr  A flash address contained in the sector.
  */
 void flash_erase(uint32_t addr);
 

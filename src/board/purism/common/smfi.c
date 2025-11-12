@@ -261,8 +261,8 @@ static enum Result cmd_debug_cmd(void) {
     uint8_t component = smfi_cmd[SMFI_CMD_DATA+1];
     uint8_t cmd = smfi_cmd[SMFI_CMD_DATA+2];
 
-    INFO("smfi: Debug command: ver %u, comp %u, cmd %u\n", debug_version,
-        component, cmd);
+    INFO_EVENT(EventInfoDebugCommand, "smfi: Debug command: ver %u, comp %u, cmd %u\n",
+        debug_version, component, cmd);
 
     if(!debug_cmd(debug_version, component, cmd)) {
         // The command was rejected.  A field event is important here - some
