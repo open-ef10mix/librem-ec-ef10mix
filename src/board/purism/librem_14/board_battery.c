@@ -14,6 +14,29 @@
 
 #include <charger/bq24715.h>
 
+enum
+{
+    // From the 3S battery manufacturer specifications:
+    Batt3SDesignVoltagemV = 11400,
+    Batt3SChargeVoltagemV = 13050,
+    Batt3SChargeMaxCurrentmA = 2200,
+    Batt3SMinimumVoltagemV = 9000,
+    // Minimum system voltage when charging 3-cell battery.  Lowest 8 bits are
+    // unused by BQ24715, so 256 mV increments.  The system voltage won't go
+    // below this value, but it may limit the battery charge rate if the battery
+    // is very low.
+    Batt3SMinimumSystemVoltagemV = 7680,
+    // From the 2S2P battery manufacturer specifications:
+    Batt2S2PDesignVoltagemV = 7600,
+    Batt2S2PChargeVoltagemV = 8700,
+    // The 2S2P battery is actually specified for 4.4 A max charge current, but
+    // Librem EC historically used 4.0 A.  Preserve that value
+    Batt2S2PChargeMaxCurrentmA = 4000,
+    Batt2S2PMinVoltagemV = 6000,
+    // Minimum system voltage when charging 2S2P battery
+    Batt2S2PMinimumSystemVoltagemV = 5632,
+};
+
 // Trace the system current indicated by the BQ24715 while on AC power.  It's
 // measured with an ADC input.
 void board_trace_sys_current(void)
@@ -97,22 +120,22 @@ void board_battery_init(void)
 
     if (sbs_battery_probe(&I2C_0)) {
         // min voltage is not reported by SBS
-        if (battery_design_voltage == 11400) {
+        if (battery_design_voltage == Batt3SDesignVoltagemV) {
             // 3-cell, 3S
-            battery_charge_voltage = 13050;
-            battery_charge_max_current = 2200;
-            battery_min_voltage = 9000;
+            battery_charge_voltage = Batt3SChargeVoltagemV;
+            battery_charge_max_current = Batt3SChargeMaxCurrentmA;
+            battery_min_voltage = Batt3SMinimumVoltagemV;
             // BQ24715's default minimum system voltage for 3-cell is
             // 9.216 V.  Lowest 8 bits are unused, so 256 mV increments.
-            charger_min_system_voltage = 7680;
-        } else if (battery_design_voltage == 7600) {
+            charger_min_system_voltage = Batt3SMinimumSystemVoltagemV;
+        } else if (battery_design_voltage == Batt2S2PDesignVoltagemV) {
             // 4-cell, 2S2P
-            battery_charge_voltage = 8700;
-            battery_charge_max_current = 4000;
-            battery_min_voltage = 6000;
+            battery_charge_voltage = Batt2S2PChargeVoltagemV;
+            battery_charge_max_current = Batt2S2PChargeMaxCurrentmA;
+            battery_min_voltage = Batt2S2PMinVoltagemV;
             // BQ24715's default minimum system voltage for 2-cell is
             // 6.144 V.  Again, 256 mV increments.
-            charger_min_system_voltage = 5632;
+            charger_min_system_voltage = Batt2S2PMinimumSystemVoltagemV;
         } else {
             ERROR_EVENT(L14EventWarningUnknownBattery,
                 "Battery design voltage %d mV unknown, cannot enable charge\n",
