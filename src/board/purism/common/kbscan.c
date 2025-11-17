@@ -425,7 +425,7 @@ void kbscan_event(void) {
             int j;
             // Check each key in the row
             for (j = 0; j < KM_IN; j++) {
-                bool new_b = new & BIT(j);
+                uint8_t new_b = new & BIT(j);
                 // Did this key change?
                 if (new_b != (last & BIT(j))) {
                     bool reset = false;
