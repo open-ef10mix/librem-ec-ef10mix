@@ -3,3 +3,5 @@
 /power.csv
 backup.rom
 /.release-api-key
+# LibreOffice lock file
+.~lock*
