@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <common/macro.h>
+#include <stdint.h>
 
 // Prevent failures to compile on AVR
 #ifndef __SDCC
@@ -21,4 +22,8 @@ const char * board() {
 
 const char * version() {
     return &VERSION[13];
+}
+
+uint32_t field_log_version() {
+    return __FIRMWARE_FIELD_LOG_VERSION__;
 }

@@ -16,6 +16,13 @@ DATE=$(shell git show --format="%cd" --date="format:%Y-%m-%d" --no-patch)
 REV=$(shell git describe --tags --always --dirty)
 VERSION?=$(REV)_$(DATE)
 
+# Determine a compact 3-byte version that we can capture in the field log.
+# Dirty builds set this to 000000, otherwise it is the first 24 bits of the
+# commit digest
+FIELD_LOG_VERSION=0x$(shell if [ -n "$$(git status --porcelain)" ]; then echo "000000"; else git rev-parse --short=6 HEAD; fi)u
+
+$(info FIELD_LOG_VERSION is $(FIELD_LOG_VERSION))
+
 # Set build directory
 BUILD=build/$(BOARD)/$(VERSION)
 
@@ -29,7 +36,7 @@ all: $(BUILD)/ec.rom
 COMMON_DIR=src/common
 SRC=$(wildcard $(COMMON_DIR)/*.c)
 INCLUDE=$(wildcard $(COMMON_DIR)/include/common/*.h) $(COMMON_DIR)/common.mk
-CFLAGS=-I$(COMMON_DIR)/include -D__FIRMWARE_VERSION__=$(VERSION)
+CFLAGS=-I$(COMMON_DIR)/include -D__FIRMWARE_VERSION__=$(VERSION) -D__FIRMWARE_FIELD_LOG_VERSION__=$(FIELD_LOG_VERSION)
 include $(COMMON_DIR)/common.mk
 
 # Include the board's source
