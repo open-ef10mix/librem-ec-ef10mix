@@ -3,6 +3,7 @@
 #include <arch/delay.h>
 #include <arch/time.h>
 #include <board/acpi.h>
+#include <board/board.h>
 #include <board/fan.h>
 #include <board/gpio.h>
 #include <board/kbc.h>
@@ -12,6 +13,7 @@
 #include <board/pmc.h>
 #include <board/power.h>
 #include <common/debug.h>
+#include <common/macro.h>
 
 // Default to not n-key rollover
 #ifndef KM_NKEY
@@ -20,6 +22,12 @@
 
 bool kbscan_fn_held = false;
 bool kbscan_esc_held = false;
+
+// By default, F1-F12 activate F## by default, special functions activate with
+// Fn.  When function toggle is on (from the Fn Tg key), F1-F12 swap roles - the
+// special functions activate by default and F## activates with Fn.  This
+// doesn't affect any other keys with Fn overlays.
+static bool kbscan_function_toggle_enabled = false;
 
 bool kbscan_enabled = false;
 uint16_t kbscan_repeat_period = 91;
@@ -35,6 +43,36 @@ static inline bool matrix_position_is_esc(int row, int col) {
 
 static inline bool matrix_position_is_fn(int row, int col) {
     return (row == MATRIX_FN_OUTPUT) && (col == MATRIX_FN_INPUT);
+}
+
+bool kbscan_get_function_toggle_enabled(void) {
+    return kbscan_function_toggle_enabled;
+}
+
+void kbscan_set_function_toggle_enabled(bool value) {
+    kbscan_function_toggle_enabled = value;
+    bram_set_value((uint8_t)BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
+}
+
+bool kbscan_apply_function_toggle(uint16_t key) {
+    switch(key)
+    {
+    case K_F1:
+    case K_F2:
+    case K_F3:
+    case K_F4:
+    case K_F5:
+    case K_F6:
+    case K_F7:
+    case K_F8:
+    case K_F9:
+    case K_F10:
+    case K_F11:
+    case K_F12:
+        return true;
+    default:
+        return false;
+    }
 }
 
 void kbscan_init(void) {
@@ -190,7 +228,27 @@ static void hardware_hotkey(uint16_t key) {
     }
 }
 
-bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
+// Process a press or release of a key - do whatever that key does.  For many
+// keys this sends a scancode corresponding to the key.  Special keys may cause
+// an SCI, a combination of keys, or control a hardware function.
+//
+// Finally, the Fn key itself controls the internal Fn state which is not
+// directly observable by the OS.  If the Fn key is pressed or released, the
+// action is to update *fn_pressed.
+//
+// * key - a key code of the key being pressed or released; see keymap.h
+// * pressed - true if the key is being pressed, false if it is being released
+// * fn_pressed - point to the current Fn state, updated if it was Fn itself
+//   pressed or released
+//
+// Sometimes it is not possible to execute a key's action.  The function returns
+// true if the action was taken, false if it was not.
+//
+// The only failure modes causing a false result are:
+// - Fn was pressed or released, but the caller passed NULL for fn_pressed (we
+//   cannot update the Fn state).
+// - We tried to invoke an SCI but it was ignored by the OS.
+bool kbscan_press(uint16_t key, bool pressed, uint8_t *fn_pressed) {
     // Wake from sleep on keypress
     if (pressed &&
         lid_state &&
@@ -205,12 +263,20 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t * layer) {
             }
             break;
         case (KT_FN):
-            if (layer != NULL) {
-                if (pressed) *layer = 1;
-                else *layer = 0;
-            } else {
-                // In the case no layer can be set, reset bit
-                return false;
+            switch (key & 0xFF) {
+                case FN_LAYER:
+                    if (fn_pressed != NULL) {
+                        *fn_pressed = pressed ? 1 : 0;
+                    } else {
+                        // In the case no layer can be set, reset bit
+                        return false;
+                    }
+                    break;
+                case FN_TOGGLE:
+                    if (pressed) {
+                        kbscan_set_function_toggle_enabled(!kbscan_function_toggle_enabled);
+                    }
+                    break;
             }
             break;
         case (KT_COMBO):
@@ -291,25 +357,42 @@ static inline bool key_should_repeat(uint16_t key) {
     return true;
 }
 
+// Persistent state used by kbscan_event()
+static struct {
+    // Whether the Fn key is currently held
+    uint8_t fn_pressed;
+    // The layer that a currently held key activated.  This ensures that while
+    // a key is held, pressing/releasing Fn doesn't change the key, and
+    // releasing it will release the same key.
+    uint8_t last_layer[KM_OUT][KM_IN];
+    // Whether each row currently has a ghost keypress
+    bool ghost[KM_OUT];
+    // Whether we are in a debounce period (no symbols reported, we wait to let
+    // the key matrix settle)
+    bool debounce;
+    // The timestamp when the debounce started, when active
+    uint32_t debounce_time;
+    // The key we could repeat if it remains held (or are currently repeating).
+    // (There can be none if no keys are held, or if the last-pressed key is
+    // released while other keys remain held.)
+    uint16_t repeat_key;
+    // Whether we are currently repeating repeat_key (it has been held for the
+    // repeat delay)
+    bool repeat;
+    // Timestamp when repeat_key was held, used to trigger repeats after the
+    // repeat delay
+    uint32_t repeat_key_time;
+    // Timestamp when the last repeat was triggered
+    uint32_t repeat_start;
+} kbscan = { 0 };
+
 void kbscan_event(void) {
-    static uint8_t kbscan_layer = 0;
-    uint8_t layer = kbscan_layer;
-    static uint8_t kbscan_last_layer[KM_OUT][KM_IN] = { { 0 } };
-    static bool kbscan_ghost[KM_OUT] = { false };
-
-    static bool debounce = false;
-    static uint32_t debounce_time = 0;
-
-    static bool repeat = false;
-    static uint16_t repeat_key = 0;
-    static uint32_t repeat_key_time = 0;
-
     // If debounce complete
-    if (debounce) {
+    if (kbscan.debounce) {
         uint32_t time = time_get();
-        if ((time - debounce_time) >= DEBOUNCE_DELAY) {
+        if ((time_get() - kbscan.debounce_time) >= DEBOUNCE_DELAY) {
             // Finish debounce
-            debounce = false;
+            kbscan.debounce = false;
         }
     }
 
@@ -317,33 +400,46 @@ void kbscan_event(void) {
     for (i = 0; i < KM_OUT; i++) {
         uint8_t new = kbscan_get_row(i);
         uint8_t last = kbscan_matrix[i];
+        // Has anything changed in this row?
         if (new != last) {
+            // Pressing three keys that form three corners of a rectangle in
+            // the key matrix causes the fourth corner to conduct as well (a
+            // 'ghost').  If there are keys in all four of those positions, it
+            // is impossible to know which three are actually pressed.
+            //
+            // Check if this row is involved in a ghost key press.
             if (kbscan_has_ghost_in_row(i, new)) {
-                kbscan_ghost[i] = true;
+                // This row is ghosting, we can't report key presses in this row
+                // until the ghosts disappear.
+                kbscan.ghost[i] = true;
                 continue;
-            } else if (kbscan_ghost[i]) {
-                kbscan_ghost[i] = false;
+            } else if (kbscan.ghost[i]) {
+                // The row was ghosting, but the ghost is gone now.
+                kbscan.ghost[i] = false;
                 // Debounce to allow remaining ghosts to settle.
-                debounce = true;
-                debounce_time = time_get();
+                kbscan.debounce = true;
+                kbscan.debounce_time = time_get();
             }
 
-            // A key was pressed or released
+            // A key was pressed or released in this row.
             int j;
+            // Check each key in the row
             for (j = 0; j < KM_IN; j++) {
-                bool new_b = new & (1 << j);
-                bool last_b = last & (1 << j);
-                if (new_b != last_b) {
+                uint8_t new_b = new & BIT(j);
+                // Did this key change?
+                if (new_b != (last & BIT(j))) {
                     bool reset = false;
 
                     // If debouncing
-                    if (debounce) {
+                    if (kbscan.debounce) {
                         // Debounce presses and releases
                         reset = true;
                     } else {
+                        uint16_t key;
+
                         // Begin debounce
-                        debounce = true;
-                        debounce_time = time_get();
+                        kbscan.debounce = true;
+                        kbscan.debounce_time = time_get();
 
                         // Check keys used for config reset
                         if (matrix_position_is_esc(i, j))
@@ -351,39 +447,57 @@ void kbscan_event(void) {
                         if (matrix_position_is_fn(i, j))
                             kbscan_fn_held = new_b;
 
-                        // Handle key press/release
+                        // If the key is being pressed (not released), we need
+                        // to decide what layer to active.
                         if (new_b) {
-                            // On a press, cache the layer the key was pressed on
-                            kbscan_last_layer[i][j] = kbscan_layer;
+                            // Decide what layer to activate for this key.  For
+                            // most keys, it's just determined by the FN key.
+                            kbscan.last_layer[i][j] = kbscan.fn_pressed;
+                            // For F## keys, if Fn Tg is enabled, we swap the
+                            // layers.  Check layer 0 to see if it's an F## key.
+                            keymap_get(0, i, j, &key);
+                            if (key && kbscan_function_toggle_enabled &&
+                                kbscan_apply_function_toggle(key)) {
+                                kbscan.last_layer[i][j] = kbscan.fn_pressed ^ 1;
+                            }
                         }
-                        uint8_t key_layer = kbscan_last_layer[i][j];
-                        uint16_t key = 0;
+                        // Get the layer activated for this key and the mapped
+                        // key code.  (For a press, we just chose the layer
+                        // above.  For a release, we chose it earlier when the
+                        // key was pressed.)
+                        uint8_t key_layer = kbscan.last_layer[i][j];
+                        key = 0;
                         keymap_get(key_layer, i, j, &key);
                         if (key) {
-                            // DEBUG("KB %d, %d, %d = 0x%04X, %d\n", i, j, key_layer, key, new_b);
-                            if(!kbscan_press(key, new_b, &layer)){
+                            // Send the key event to the OS.  (Except for Fn
+                            // itself, which toggles kbscan.fn_pressed.)
+                            if(!kbscan_press(key, new_b, &kbscan.fn_pressed)){
                                 // In the case of ignored key press/release, reset bit
                                 reset = true;
                             }
 
                             if (new_b) {
-                                // New key pressed, update last key
-                                repeat_key = key;
-                                repeat_key_time = time_get();
-                                repeat = false;
-                            } else if (key == repeat_key) {
-                                // Repeat key was released
-                                repeat_key = 0;
-                                repeat = false;
+                                // New key pressed.  Keep track of the last key
+                                // pressed to generate repeats.
+                                kbscan.repeat_key = key;
+                                kbscan.repeat_key_time = time_get();
+                                kbscan.repeat = false;
+                            } else if (key == kbscan.repeat_key) {
+                                // Repeat key was released.  No key will
+                                // generate repeats now.
+                                kbscan.repeat_key = 0;
+                                kbscan.repeat = false;
                             }
                         } else {
-                            WARN("KB %d, %d, %d missing\n", i, j, kbscan_layer);
+                            WARN("KB %d, %d, %d missing\n", i, j, key_layer);
                         }
                     }
 
-                    // Reset bit to last state
+                    // If the key event wasn't sent (either due to debounce or
+                    // because kbscan_press() failed), roll back to the prior
+                    // state.
                     if (reset) {
-                        if (last_b) {
+                        if (!new_b) {
                             new |= (1 << j);
                         } else {
                             new &= ~(1 << j);
@@ -393,32 +507,37 @@ void kbscan_event(void) {
             }
 
             kbscan_matrix[i] = new;
-        } else if (new && repeat_key != 0 && key_should_repeat(repeat_key)) {
-            // A key is being pressed
+        } else if (new && kbscan.repeat_key != 0 && key_should_repeat(kbscan.repeat_key)) {
+            // The pressed keys in this row did not change, but we might have a
+            // key to repeat if:
+            // - at least one key is held in this row
+            // - the last event was a key press that could repeat (it set repeat_key)
+            // - that key actually should repeat (some keys do not repeat)
             uint32_t time = time_get();
-            static uint32_t repeat_start = 0;
 
-            if (!repeat) {
-                if (time < repeat_key_time) {
+            // If we haven't started repeating yet, check if the delay has
+            // elapsed to start repeating
+            if (!kbscan.repeat) {
+                if (time < kbscan.repeat_key_time) {
                     // Overflow, reset repeat_key_time
-                    repeat_key_time = time;
-                } else if ((time - repeat_key_time) >= kbscan_repeat_delay) {
+                    kbscan.repeat_key_time = time;
+                } else if ((time - kbscan.repeat_key_time) >= kbscan_repeat_delay) {
                     // Typematic repeat
-                    repeat = true;
-                    repeat_start = time;
+                    kbscan.repeat = true;
+                    kbscan.repeat_start = time;
                 }
             }
 
-            if (repeat) {
-                if ((time - repeat_start) > kbscan_repeat_period) {
-                    kbscan_press(repeat_key, true, &layer);
-                    repeat_start = time;
+            // If repeat has started, generate a repeat each time the repeat
+            // period elapses
+            if (kbscan.repeat) {
+                if ((time - kbscan.repeat_start) > kbscan_repeat_period) {
+                    kbscan_press(kbscan.repeat_key, true, &kbscan.fn_pressed);
+                    kbscan.repeat_start = time;
                 }
             }
         }
     }
-
-    kbscan_layer = layer;
 
     // Reset all lines to inputs
     KSOLGOEN = 0;
