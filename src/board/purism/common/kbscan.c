@@ -51,7 +51,7 @@ bool kbscan_get_function_toggle_enabled(void) {
 
 void kbscan_set_function_toggle_enabled(bool value) {
     kbscan_function_toggle_enabled = value;
-    bram_set_value((uint8_t)BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
+    bram_set_value(BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
 }
 
 bool kbscan_apply_function_toggle(uint16_t key) {
