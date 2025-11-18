@@ -372,8 +372,10 @@ void smfi_event(void) {
 #if HAVE_JACK_DETECT
                 // Bit 0: Has headphone jack detect.  For boards where EC
                 //   participates in jack detect, indicates to coreboot that it
-                //   can use verbs with jack detect.
-                smfi_cmd[SMFI_CMD_DATA + 3] |= 0x01;
+                //   can use verbs with jack detect.  Jack detect support can be
+                //   disabled in BRAM though if we detected a problem.
+                if (jack_detect_supported())
+                    smfi_cmd[SMFI_CMD_DATA + 3] |= 0x01;
 #endif
                 // Always successful
                 smfi_cmd[SMFI_CMD_RES] = RES_OK;

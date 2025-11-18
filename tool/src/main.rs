@@ -303,11 +303,21 @@ unsafe fn debug_cmd_debug_log(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result
     }
 }
 
+unsafe fn debug_cmd_jack_detect(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), Error> {
+    let component = 3u8; // ComponentJackDetect, debug_cmd.c
+    match cmd {
+        "enable_support" => ec.debug_cmd(component, 0),
+        "disable_support" => ec.debug_cmd(component, 1),
+        _ => Err(Error::Verify),
+    }
+}
+
 unsafe fn debug_cmd(mut ec: &mut Ec<Box<dyn Access>>, component: &str, cmd: &str) -> Result<(), Error> {
     match component {
         "misc" => debug_cmd_misc(&mut ec, cmd),
         "charger" => debug_cmd_charger(&mut ec, cmd),
         "debug_log" => debug_cmd_debug_log(&mut ec, cmd),
+        "jack_detect" => debug_cmd_jack_detect(&mut ec, cmd),
         _ => Err(Error::Verify),
     }
 }

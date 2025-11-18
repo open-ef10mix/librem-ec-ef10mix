@@ -71,6 +71,9 @@ enum Event {
     EventInfoDebugCommand,          // Invoking a debug command
     EventInfoSbsBatteryProbed,      // SBS battery probe completed successfully
     EventInfoSbsBatteryFound,       // SBS battery found and enumerated correctly, can charge
+    EventInfoJackDetectPlugRemoved, // Jack detect pulls low to indicate plug removed
+    EventInfoJackDetectEnabled,     // Jack detect becomes enabled
+    EventInfoJackDetectDisabled,    // Jack detect becomes disabled
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
