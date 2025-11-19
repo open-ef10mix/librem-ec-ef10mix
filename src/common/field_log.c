@@ -125,8 +125,25 @@ void field_log_init(void) {
     if (current_log->status & FIELD_LOG_STATUS_RUNNING)
         field_log_failure();    // Can't trace an event yet, current log isn't ready
 
-    // Initialize the current log
-    memset(current_log, 0, sizeof(struct field_log));
+    // We will try to resume from the log's current write position if possible.
+    // It's hard for customers to know whether to press Fn+X or not since the
+    // EC can only capture some types of shutoffs automatically.  In case they
+    // press Fn+X by mistake after the EC was reset, preserving the prior log
+    // still keeps some information, so we might still be able to troubleshoot
+    // the issue.
+    //
+    // It is possible as before that we might treat garbage data as a valid
+    // prior log, but that doesn't harm anything.
+    if(current_log->next_event < ARRAY_SIZE(current_log->events))
+    {
+        // Resume from here.  Just zero the other fields.
+        current_log->status = 0;
+        current_log->cur_file = 0;
+        current_log->cur_line = 0;
+    } else {
+        // Current log must be garbage.  Start from scratch.
+        memset(current_log, 0, sizeof(struct field_log));
+    }
 
     // The EC is running
     current_log->status |= FIELD_LOG_STATUS_RUNNING;
