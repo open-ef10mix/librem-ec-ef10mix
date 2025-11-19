@@ -309,11 +309,11 @@ impl<A: Access> Ec<A> {
         self.command(Cmd::FieldLogGet, field_log)
     }
 
-    pub unsafe fn jack_detect_enable(&mut self, enable: bool) -> Result<(), Error> {
+    pub fn jack_detect_enable(&mut self, enable: bool) -> Result<(), Error> {
         let mut data = [
             if enable { 1u8 } else { 0u8 }
         ];
-        self.command(Cmd::JackDetectEnable, &mut data)
+        unsafe { self.command(Cmd::JackDetectEnable, &mut data) }
     }
 
     pub unsafe fn debug_cmd(&mut self, component: u8, cmd: u8) -> Result<(), Error> {

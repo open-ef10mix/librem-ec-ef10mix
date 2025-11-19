@@ -24,7 +24,7 @@ use std::{
     thread,
 };
 
-unsafe fn probe(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
+fn probe(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
     // Ec always probes at startup to check the protocol version.  Just show
     // the results.
 
@@ -280,7 +280,7 @@ unsafe fn field_log(ec: &mut Ec<Box<dyn Access>>, current: bool) -> Result<(), E
     Ok(())
 }
 
-unsafe fn jack_detect(ec: &mut Ec<Box<dyn Access>>, enable: bool) -> Result<(), Error> {
+fn jack_detect(ec: &mut Ec<Box<dyn Access>>, enable: bool) -> Result<(), Error> {
     ec.jack_detect_enable(enable)?;
     Ok(())
 }
@@ -505,7 +505,7 @@ fn main() {
     };
 
     match matches.subcommand() {
-        ("probe", Some(_sub_m)) => match unsafe { probe(&mut ec) } {
+        ("probe", Some(_sub_m)) => match { probe(&mut ec) } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to probe: {:X?}", err);
@@ -696,7 +696,7 @@ fn main() {
                 },
             }
         },
-        ("jack_detect", Some(sub_m)) => match unsafe {
+        ("jack_detect", Some(sub_m)) => match {
             jack_detect(&mut ec,
                 sub_m.value_of("enable").unwrap().parse::<bool>().unwrap())
         } {
