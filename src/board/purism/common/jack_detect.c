@@ -17,11 +17,9 @@ struct
     // The last jack detect value sensed.  Cleared when the jack detect is
     // disabled.
     bool last_jack_det:1;
-    // Whether the jack detect is enabled; disabled in any sleep state.
-    // (This is different from the _supported_ state held in BRAM - jack detect
-    // can still be disabled while it is supported if the system is in a sleep
-    // state.)
-    bool enabled:1;
+    // Whether the jack detect is active.  It's active when it is enabled (in
+    // BRAM) and the system is in S0.
+    bool active:1;
 } jack_detect_state = {0};
 
 // Librem 14s initially shipped with no jack detect support.  We added this
@@ -43,23 +41,46 @@ struct
 // headphones.
 enum BramJackDetect
 {
-    BramJackDetectSupported = 0,
+    BramJackDetectEnabled = 0,
     BramJackDetectDisabled = 1,
 };
 
-bool jack_detect_supported(void)
+void jack_detect_trace_initial_state(void)
 {
-    return BRAM[BRAM_JACK_DETECT_STATUS] == BramJackDetectSupported;
+    // This uses the same field log events for both the initial state and for
+    // later changes, to conserve field log event space.  It's clear from
+    // context whether this is the initial state or a later change.
+    if(jack_detect_enabled()) {
+        INFO_EVENT(EventInfoJackDetectEnabled, "Jack detect: initially enabled\n");
+    } else {
+        INFO_EVENT(EventInfoJackDetectDisabled, "Jack detect: initially disabled\n");
+    }
 }
 
-static void set_jack_detect(bool state)
+bool jack_detect_enabled(void)
+{
+    return BRAM[BRAM_JACK_DETECT_STATUS] == BramJackDetectEnabled;
+}
+
+void jack_detect_enable(bool enable)
+{
+    if(enable) {
+        INFO_EVENT(EventInfoJackDetectEnabled, "Jack detect: enabled\n");
+        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectEnabled);
+    } else {
+        INFO_EVENT(EventInfoJackDetectDisabled, "Jack detect: disabled\n");
+        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectDisabled);
+    }
+}
+
+static void assert_jack_detect(bool state)
 {
     if (jack_detect_state.last_jack_det == state)
         return; // Nothing to do
 
     jack_detect_state.last_jack_det = state;
     if (jack_detect_state.last_jack_det) {
-        INFO_EVENT(EventInfoJackDetectAssert, "Jack detect: plug inserted\n");
+        INFO_EVENT(EventInfoJackDetectAssert, "Jack detect: plug inserted, assert\n");
         // Tri-state, plug present
         *(MIC_SELECT.data) |= MIC_SELECT.value;
         // Though there are pull-ups on this net, we have to briefly push high
@@ -70,7 +91,7 @@ static void set_jack_detect(bool state)
         // Unfortunately this does not work on all devices.  In case it causes
         // a shutoff, disable jack detect before asserting this, and re-enable
         // it if it worked.
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectDisabled);
+        jack_detect_enable(false);
         delay_ms(5);
         GPOTF &= ~1;    // push-pull, go high briefly
         delay_ms(10);
@@ -82,63 +103,42 @@ static void set_jack_detect(bool state)
         // low again.
         GPOTF |= 1;     // back to open drain
         // This worked, re-enable jack detect
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectSupported);
+        jack_detect_enable(true);
         INFO_EVENT(EventInfoJackDetectAssertDone, "Jack detect: done asserting\n");
     } else {
-        INFO_EVENT(EventInfoJackDetectPlugRemoved, "Jack detect: plug removed\n");
+        INFO_EVENT(EventInfoJackDetectDeassert, "Jack detect: plug removed, deassert\n");
         // Pull low, no plug
         *(MIC_SELECT.data) &= ~MIC_SELECT.value;
     }
 }
 
-static void enable_jack_detect(bool enable)
+static void jack_detect_activate(bool active)
 {
-    if (enable == jack_detect_state.enabled)
+    if (active == jack_detect_state.active)
         return; // Nothing to do
 
-    jack_detect_state.enabled = enable;
-    if (enable) {
-        INFO_EVENT(EventInfoJackDetectEnabled, "Jack detect is enabled\n");
+    jack_detect_state.active = active;
+    if (active) {
+        INFO_EVENT(EventInfoJackDetectActivated, "Jack detect is activated\n");
         board_jack_detect_activate();
     } else {
-        INFO_EVENT(EventInfoJackDetectDisabled, "Jack detect is disabled\n");
-        set_jack_detect(false);
+        INFO_EVENT(EventInfoJackDetectDeactivated, "Jack detect is deactivated\n");
+        assert_jack_detect(false);
     }
 }
 
 void jack_detect_event(void)
 {
-    enable_jack_detect(jack_detect_supported() && power_state == POWER_STATE_S0);
+    jack_detect_activate(jack_detect_enabled() && power_state == POWER_STATE_S0);
 }
 
 void jack_detect_1s_event(void)
 {
-    if (!jack_detect_state.enabled)
-        return; // Not enabled, nothing to do
+    if (!jack_detect_state.active)
+        return; // Not active, nothing to do
 
     bool new_jack_det = board_jack_detect_sense(jack_detect_state.last_jack_det);
-    set_jack_detect(new_jack_det);
-}
-
-// Jack detect has debug commands to force the jack detect support on or off.
-enum JackDetectDebugCmd
-{
-    JackDetectDebugCmdEnableSupport,
-    JackDetectDebugCmdDisableSupport,
-};
-
-bool jack_detect_debug_cmd(uint8_t cmd)
-{
-    switch(cmd) {
-    case JackDetectDebugCmdEnableSupport:
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectSupported);
-        return true;
-    case JackDetectDebugCmdDisableSupport:
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectDisabled);
-        return true;
-    default:
-        return false;
-    }
+    assert_jack_detect(new_jack_det);
 }
 
 #endif // HAVE_JACK_DETECT

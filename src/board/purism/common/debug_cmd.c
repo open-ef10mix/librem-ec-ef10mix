@@ -2,7 +2,6 @@
 
 #include <board/debug_cmd.h>
 #include <board/battery.h>
-#include <board/jack_detect.h>
 #include <board/power.h>
 #include <common/debug.h>
 
@@ -42,10 +41,6 @@ enum Component
     ComponentCharger,
     // Debug log - common/debug.c
     ComponentDebugLog,
-    // Jack detect - common/jack_detect.c
-    // This enum value exists even if the EC doesn't participate in jack detect,
-    // but the commands will result in an error in that case.
-    ComponentJackDetect,
 };
 
 enum MiscDebugCmd
@@ -94,13 +89,6 @@ bool debug_cmd(uint8_t debug_version, uint8_t component, uint8_t cmd)
         return battery_charger_debug_cmd(cmd);
     case ComponentDebugLog:
         return debug_log_debug_cmd(cmd);
-    case ComponentJackDetect:
-#if HAVE_JACK_DETECT
-        return jack_detect_debug_cmd(cmd);
-#else
-        WARN("debug: Jack detect not supported\n");
-        return false;
-#endif
     default:
         WARN("debug: Unknown component %u\n", component);
         return false;

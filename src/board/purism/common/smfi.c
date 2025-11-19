@@ -256,6 +256,15 @@ static enum Result cmd_field_log_get(void) {
     return RES_OK;
 }
 
+static enum Result cmd_jack_detect_enable(void) {
+#if HAVE_JACK_DETECT
+    jack_detect_enable(smfi_cmd[SMFI_CMD_DATA]);
+    return RES_OK;
+#else
+    return RES_ERR;
+#endif
+}
+
 static enum Result cmd_debug_cmd(void) {
     uint8_t debug_version = smfi_cmd[SMFI_CMD_DATA];
     uint8_t component = smfi_cmd[SMFI_CMD_DATA+1];
@@ -370,12 +379,18 @@ void smfi_event(void) {
                 // Flags:
                 smfi_cmd[SMFI_CMD_DATA + 3] = 0x00;
 #if HAVE_JACK_DETECT
-                // Bit 0: Has headphone jack detect.  For boards where EC
+                // Bit 0: Headphone jack detect enabled.  For boards where EC
                 //   participates in jack detect, indicates to coreboot that it
                 //   can use verbs with jack detect.  Jack detect support can be
                 //   disabled in BRAM though if we detected a problem.
-                if (jack_detect_supported())
+                if (jack_detect_enabled())
                     smfi_cmd[SMFI_CMD_DATA + 3] |= 0x01;
+                // Bit 1: Headphone jack detect supported.  This indicates that
+                // the EC supports enabling/disabling the jack detect in BRAM.
+                // One EC version (1.13) shipped with jack detect enabled but
+                // without a runtime setting for it, so this flag allows
+                // Librem Control to differentiate that behavior.
+                smfi_cmd[SMFI_CMD_DATA + 3] |= 0x02;
 #endif
                 // Always successful
                 smfi_cmd[SMFI_CMD_RES] = RES_OK;
@@ -422,6 +437,9 @@ void smfi_event(void) {
                 break;
             case CMD_FIELD_LOG_GET:
                 smfi_cmd[SMFI_CMD_RES] = cmd_field_log_get();
+                break;
+            case CMD_JACK_DETECT_ENABLE:
+                smfi_cmd[SMFI_CMD_RES] = cmd_jack_detect_enable();
                 break;
             case CMD_DEBUG_CMD:
                 smfi_cmd[SMFI_CMD_RES] = cmd_debug_cmd();

@@ -86,6 +86,10 @@ void init(void) {
 
     INFO("\n\nPurism EC board '%s', version '%s'\n", board(), version());
 
+#if HAVE_JACK_DETECT
+    jack_detect_trace_initial_state();
+#endif
+
     // Must happen last
     board_init();
 }

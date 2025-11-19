@@ -24,6 +24,17 @@ use std::{
     thread,
 };
 
+unsafe fn probe(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
+    // Ec always probes at startup to check the protocol version.  Just show
+    // the results.
+
+    println!("probe:");
+    println!(" protocol version: {:02X?}", ec.protocol_version());
+    println!(" feature flags:    {:02X?}", ec.feature_flags());
+
+    Ok(())
+}
+
 unsafe fn console(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
     //TODO: driver support for reading debug region?
     let access = ec.access();
@@ -269,6 +280,11 @@ unsafe fn field_log(ec: &mut Ec<Box<dyn Access>>, current: bool) -> Result<(), E
     Ok(())
 }
 
+unsafe fn jack_detect(ec: &mut Ec<Box<dyn Access>>, enable: bool) -> Result<(), Error> {
+    ec.jack_detect_enable(enable)?;
+    Ok(())
+}
+
 unsafe fn print(ec: &mut Ec<Box<dyn Access>>, message: &[u8]) -> Result<(), Error> {
     ec.print(message)?;
 
@@ -303,21 +319,11 @@ unsafe fn debug_cmd_debug_log(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result
     }
 }
 
-unsafe fn debug_cmd_jack_detect(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), Error> {
-    let component = 3u8; // ComponentJackDetect, debug_cmd.c
-    match cmd {
-        "enable_support" => ec.debug_cmd(component, 0),
-        "disable_support" => ec.debug_cmd(component, 1),
-        _ => Err(Error::Verify),
-    }
-}
-
 unsafe fn debug_cmd(mut ec: &mut Ec<Box<dyn Access>>, component: &str, cmd: &str) -> Result<(), Error> {
     match component {
         "misc" => debug_cmd_misc(&mut ec, cmd),
         "charger" => debug_cmd_charger(&mut ec, cmd),
         "debug_log" => debug_cmd_debug_log(&mut ec, cmd),
-        "jack_detect" => debug_cmd_jack_detect(&mut ec, cmd),
         _ => Err(Error::Verify),
     }
 }
@@ -369,6 +375,7 @@ fn main() {
             .possible_values(&["lpc-linux", "lpc-sim", "hid"])
             .default_value("lpc-linux")
         )
+        .subcommand(SubCommand::with_name("probe"))
         .subcommand(SubCommand::with_name("console"))
         .subcommand(SubCommand::with_name("fan")
             .arg(Arg::with_name("index")
@@ -447,6 +454,12 @@ fn main() {
                 .multiple(true)
             )
         )
+        .subcommand(SubCommand::with_name("jack_detect")
+            .arg(Arg::with_name("enable")
+                .validator(validate_from_str::<bool>)
+                .required(true)
+            )
+        )
         .subcommand(SubCommand::with_name("debug_cmd")
             .arg(Arg::with_name("component").required(true))
             .arg(Arg::with_name("command").required(true))
@@ -492,6 +505,13 @@ fn main() {
     };
 
     match matches.subcommand() {
+        ("probe", Some(_sub_m)) => match unsafe { probe(&mut ec) } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to probe: {:X?}", err);
+                process::exit(1);
+            },
+        },
         ("console", Some(_sub_m)) => match unsafe { console(&mut ec) } {
             Ok(()) => (),
             Err(err) => {
@@ -676,6 +696,16 @@ fn main() {
                 },
             }
         },
+        ("jack_detect", Some(sub_m)) => match unsafe {
+            jack_detect(&mut ec,
+                sub_m.value_of("enable").unwrap().parse::<bool>().unwrap())
+        } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to set jack detect: {:X?}", err);
+                process::exit(1);
+            },
+        }
         ("debug_cmd", Some(_sub_m)) => match unsafe {
             debug_cmd(&mut ec, _sub_m.value_of("component").unwrap(),
                 _sub_m.value_of("command").unwrap())

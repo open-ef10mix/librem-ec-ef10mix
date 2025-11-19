@@ -36,7 +36,17 @@ enum Cmd {
     MatrixGet = 17,
     LedSave = 18,
     FieldLogGet = 19,
+    JackDetectEnable = 20,
     DebugCmd = 127,
+}
+
+#[repr(usize)]
+pub enum ProbeData {
+    Signature0,
+    Signature1,
+    Version,
+    Flags,
+    Length,
 }
 
 const CMD_SPI_FLAG_READ: u8 = 1 << 0;
@@ -48,6 +58,7 @@ const CMD_SPI_FLAG_BACKUP: u8 = 1 << 3;
 pub struct Ec<A: Access> {
     access: A,
     version: u8,
+    flags: u8,
 }
 
 impl<A: Access> Ec<A> {
@@ -57,10 +68,14 @@ impl<A: Access> Ec<A> {
         let mut ec = Ec {
             access,
             version: 0,
+            flags: 0,
         };
 
-        // Read version of protocol
-        ec.version = ec.probe()?;
+        // Read version of protocol and feature flags
+        let mut probe_data = vec![0u8; ProbeData::Length as usize];
+        ec.probe(&mut probe_data)?;
+        ec.version = probe_data[ProbeData::Version as usize];
+        ec.flags = probe_data[ProbeData::Flags as usize];
 
         // Make sure protocol version is supported
         match ec.version {
@@ -76,6 +91,14 @@ impl<A: Access> Ec<A> {
         &mut self.access
     }
 
+    pub fn protocol_version(&self) -> u8 {
+        self.version
+    }
+
+    pub fn feature_flags(&self) -> u8 {
+        self.flags
+    }
+
     unsafe fn command(&mut self, cmd: Cmd, data: &mut [u8]) -> Result<(), Error> {
         match self.access.command(cmd as u8, data)? {
             0 => Ok(()),
@@ -84,13 +107,11 @@ impl<A: Access> Ec<A> {
     }
 
     /// Probe for EC
-    pub unsafe fn probe(&mut self) -> Result<u8, Error> {
-        let mut data = [0; 3];
-        self.command(Cmd::Probe, &mut data)?;
-        let signature = (data[0], data[1]);
+    pub unsafe fn probe(&mut self, data: &mut [u8]) -> Result<(), Error> {
+        self.command(Cmd::Probe, data)?;
+        let signature = (data[ProbeData::Signature0 as usize], data[ProbeData::Signature1 as usize]);
         if signature == (0x76, 0xEC) {
-            let version = data[2];
-            Ok(version)
+            Ok(())
         } else {
             Err(Error::Signature(signature))
         }
@@ -288,6 +309,13 @@ impl<A: Access> Ec<A> {
         self.command(Cmd::FieldLogGet, field_log)
     }
 
+    pub unsafe fn jack_detect_enable(&mut self, enable: bool) -> Result<(), Error> {
+        let mut data = [
+            if enable { 1u8 } else { 0u8 }
+        ];
+        self.command(Cmd::JackDetectEnable, &mut data)
+    }
+
     pub unsafe fn debug_cmd(&mut self, component: u8, cmd: u8) -> Result<(), Error> {
         let mut data = [
             1u8,    // Current debug version, see DebugCommandVersion in debug_cmd.c
@@ -302,7 +330,7 @@ impl<A: Access> Ec<A> {
         Ec {
             access: Box::new(self.access),
             version: self.version,
-
+            flags: self.flags,
         }
     }
 }
