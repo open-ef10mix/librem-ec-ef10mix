@@ -13,6 +13,8 @@ enum L14Event {
     L14EventInfoV105aPgDeasserted,                  // V105A_PWRGD deasserted
     L14EventInfoV095aPgAsserted,                    // V095A_PWRGD asserted
     L14EventInfoV095aPgDeasserted,                  // V095A_PWRGD deasserted
+    L14EventInfoBramOk,                             // BRAM OK at POR
+    L14EventInfoBramReset,                          // BRAM checksum invalid; resetting BRAM
     L14EventWarningUnknownBattery = EventWarningBoard, // Battery detected but design voltage unknown
 };
 

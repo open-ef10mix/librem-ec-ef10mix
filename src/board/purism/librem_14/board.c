@@ -11,6 +11,7 @@
 #include <ec/bram.h>
 #include <common/debug.h>
 #include <librem_14/board_battery.h>
+#include <librem_14/events.h>
 #include <librem_14/gpio.h>
 
 extern uint8_t main_cycle;
@@ -26,10 +27,10 @@ static bool bram_init(void) {
     for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
         sum ^= BRAM[i];
     if (sum == BRAM[BRAM_CHECKSUM]) {
-        DEBUG("BRAM valid\n");
+        INFO_EVENT(L14EventInfoBramOk, "BRAM valid\n");
         return true;
     } else {
-        DEBUG("BRAM invalid, clearing\n");
+        INFO_EVENT(L14EventInfoBramReset, "BRAM invalid, clearing\n");
         for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
             BRAM[i] = 0x00;
         BRAM[BRAM_CHECKSUM] = 42;
@@ -91,7 +92,7 @@ void board_init(void) {
         battery_set_start_threshold(BRAM[BRAM_CHARGE_START_THRES]);
         battery_set_end_threshold(BRAM[BRAM_CHARGE_END_THRES]);
         kbscan_set_function_toggle_enabled(BRAM[BRAM_FUNCTION_TOGGLE]);
-        
+
     } else
         battery_reset();
 }
