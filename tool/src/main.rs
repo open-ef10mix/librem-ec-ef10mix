@@ -367,6 +367,13 @@ fn parse_color(s: &str) -> Result<(u8, u8, u8), String> {
     }
 }
 
+fn validate_field_log_which(s: String) -> Result<(), String> {
+    match s.as_str() {
+        "current" | "failed" => Ok(()),
+        _ => Err(format!("Expected 'current' or 'failed' instead of '{}'", s))
+    }
+}
+
 fn main() {
     let matches = App::new("system76_ectool")
         .setting(AppSettings::SubcommandRequired)
@@ -446,7 +453,15 @@ fn main() {
         .subcommand(SubCommand::with_name("led_save"))
         .subcommand(SubCommand::with_name("matrix"))
         .subcommand(SubCommand::with_name("field_log")
-            .arg(Arg::with_name("current"))
+            .arg(Arg::with_name("which")
+                .help("Whether to get the current (default) or last failed log")
+                .long_help(
+"Get the current EC log if which = \"current\" or not specified.
+With which = \"failed\", get the log saved when the last EC failure occurred.
+The EC detects some types of failures automatically, and you can indicate a
+failure with Fn+X to save the log (even if the OS is frozen or shut down).")
+                .validator(validate_field_log_which)
+            )
         )
         .subcommand(SubCommand::with_name("print")
             .arg(Arg::with_name("message")
@@ -678,7 +693,14 @@ fn main() {
                 process::exit(1);
             },
         },
-        ("field_log", Some(_sub_m)) => match unsafe { field_log(&mut ec, _sub_m.is_present("current")) } {
+        ("field_log", Some(_sub_m)) => match unsafe {
+            let current = match _sub_m.value_of("which") {
+                None => true,
+                Some("failed") => false,
+                _ => true
+            };
+            field_log(&mut ec, current)
+        } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read field log: {:X?}", err);
