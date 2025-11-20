@@ -76,6 +76,12 @@ enum Event {
     EventInfoJackDetectDeactivated, // Jack detect deactivated (not in S0 or disabled)
     EventInfoJackDetectEnabled,     // Jack detect enabled (by BRAM setting)
     EventInfoJackDetectDisabled,    // Jack detect disabled (by BRAM setting)
+    EventInfoPowerStateDefault,     // Events for detected power state changes
+    EventInfoPowerStateDs5,
+    EventInfoPowerStateS5,
+    EventInfoPowerStateDs3,
+    EventInfoPowerStateS3,
+    EventInfoPowerStateS0,
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
