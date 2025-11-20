@@ -6,30 +6,58 @@
 #include <board/board.h>
 #include <common/debug.h>
 #include <ec/bram.h>
-#include <arch/delay.h>
+#include <arch/time.h>
 
 #if HAVE_JACK_DETECT
 
-// Persistent state for headphone jack measurements.  (As usual, EC has very
-// little RAM, so we pack this as tightly as possible.)
-struct
-{
-    // The last jack detect value sensed.  Cleared when the jack detect is
-    // disabled.
-    bool last_jack_det:1;
-    // Whether the jack detect is active.  It's active when it is enabled (in
-    // BRAM) and the system is in S0.
-    bool active:1;
-} jack_detect_state = {0};
-
-// Librem 14s initially shipped with no jack detect support.  We added this
-// later, but unfortuntely some v1-01 devices have an issue in the codec power
-// and will shut off if the jack detect is asserted.
+// The jack detect assertion requires some specific sequencing: when a plug is
+// plugged in, we must push the jack detect high briefly, then tristate it.
+//
+// Unfortunately, some Librem 14 v1-01 devices have an issue in the codec power
+// and will shut off if the jack detect is asserted.  (These devices initially
+// shipped with no jack detect, and it was implemented later.)
 //
 // We can't fix that issue (requires changing the power rail configuration of
 // the codec), but we can mitigate it by disabling jack detect support if a
-// shutoff occurs.  The BRAM byte BRAM_JACK_DETECT_STATUS keeps track of this
-// setting.  The default '0' state is 'supported' so support is activated by
+// shutoff occurs.
+//
+// This means we must continue to detect power state transitions during the jack
+// detect assertion, and the jack detect assertion must be non-blocking.
+//
+// To do that, model the jack detect state:
+enum JDState
+{
+    // Inactive - jack detect is not active (see supported/enabled/active/
+    // asserted definition in jack_detect.h).  It's inactive if it is disabled
+    // or the host is not in S0.
+    JDStateInactive,
+    // Deasserted - jack detect is active, but nothing is plugged in, so we are
+    // not asserting jack detect.
+    JDStateDeasserted,
+    // AssertPush - a plug has been inserted, and we are asserting the jack
+    // detect.  In this initial phase, we actively push high.  After
+    // JDAssertPushTimeMs, we will tristate.
+    JDStateAssertPush,
+    // AssertTristate - a plug has been inserted, and we're done pushing high.
+    // The jack detect is tristated, and we'll stay in this state until
+    // something else happens.
+    JDStateAssertTristate,
+} jd_state = JDStateInactive;
+
+// When in JDStateAssertPush, this is the time we started pushing high
+uint16_t jd_assert_push_time;
+
+enum
+{
+    // Minimum time to push high on the jack detect.  The actual time may be
+    // longer since the jack detect assertion is nonblocking.  In normal
+    // circumstances it should only be delayed by the 1s event limit at most,
+    // but if the 1s event takes a long time, it might be delayed longer.
+    JDStateAssertPushTimeMs = 10,
+};
+
+// The BRAM byte BRAM_JACK_DETECT_STATUS keeps track of the jack detect enable
+// setting.  The default '0' state is 'enabled' so support is activated by
 // default when updating.
 //
 // On v1-01, disabling EC jack detect causes coreboot to also disable jack
@@ -71,74 +99,135 @@ void jack_detect_enable(bool enable)
         INFO_EVENT(EventInfoJackDetectDisabled, "Jack detect: disabled\n");
         bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectDisabled);
     }
+    // Fast event will update jd_state if needed and take appropriate action
 }
 
 static void assert_jack_detect(bool state)
 {
-    if (jack_detect_state.last_jack_det == state)
-        return; // Nothing to do
-
-    jack_detect_state.last_jack_det = state;
-    if (jack_detect_state.last_jack_det) {
-        INFO_EVENT(EventInfoJackDetectAssert, "Jack detect: plug inserted, assert\n");
-        // Tri-state, plug present
-        *(MIC_SELECT.data) |= MIC_SELECT.value;
-        // Though there are pull-ups on this net, we have to briefly push high
-        // for the codec to sense the change.  The mic select is multiplexed
-        // with the second digital microphone's data line (DMIC_DATA1), and this
-        // seems to cause the codec to switch the pad mux.
-        //
-        // Unfortunately this does not work on all devices.  In case it causes
-        // a shutoff, disable jack detect before asserting this, and re-enable
-        // it if it worked.
-        jack_detect_enable(false);
-        delay_ms(5);
-        GPOTF &= ~1;    // push-pull, go high briefly
-        delay_ms(10);
-        // We don't want to stay pushing high forever.  If the S3 plane powers
-        // off while pushing high (which can happen suddenly), we'll be
-        // backfeeding another rail and that rail will go into a safety shutoff
-        // until its own power is removed (disconnect AC adapter for 10
-        // seconds).  The codec will stay in this state until we actively pull
-        // low again.
-        GPOTF |= 1;     // back to open drain
-        // This worked, re-enable jack detect
-        jack_detect_enable(true);
-        INFO_EVENT(EventInfoJackDetectAssertDone, "Jack detect: done asserting\n");
-    } else {
-        INFO_EVENT(EventInfoJackDetectDeassert, "Jack detect: plug removed, deassert\n");
-        // Pull low, no plug
-        *(MIC_SELECT.data) &= ~MIC_SELECT.value;
+    switch(jd_state)
+    {
+    case JDStateInactive:
+        if(state)
+            WARN_EVENT(EventWarningJackDetectInvalidAssertion, "Jack detect: tried to assert when inactive");
+        // Otherwise, nothing to do, ignore unplug event when inactive
+        break;
+    case JDStateDeasserted:
+        if(state)
+        {
+            // Start asserting jack detect
+            INFO_EVENT(EventInfoJackDetectAssert, "Jack detect: plug inserted, assert\n");
+            jd_state = JDStateAssertPush;
+            jd_assert_push_time = time16_get();
+            // Tri-state, plug present
+            *(MIC_SELECT.data) |= MIC_SELECT.value;
+            // Though there are pull-ups on this net, we have to briefly push high
+            // for the codec to sense the change.  The mic select is multiplexed
+            // with the second digital microphone's data line (DMIC_DATA1), and this
+            // seems to cause the codec to switch the pad mux.
+            GPOTF &= ~1;    // push-pull, go high briefly
+            // After JDStateAssertPushTimeMs, we will go back to tristate
+        }
+        break;
+    case JDStateAssertPush:
+    case JDStateAssertTristate:
+        if(!state)
+        {
+            INFO_EVENT(EventInfoJackDetectDeassert, "Jack detect: plug removed, deassert\n");
+            jd_state = JDStateDeasserted;
+            // In case this happened during JDStateAssertPush, go back to open
+            // drain.
+            GPOTF |= 1;     // back to open drain
+            // Low, JD off
+            *(MIC_SELECT.data) &= ~MIC_SELECT.value;
+        }
+        break;
     }
 }
 
 static void jack_detect_activate(bool active)
 {
-    if (active == jack_detect_state.active)
-        return; // Nothing to do
-
-    jack_detect_state.active = active;
-    if (active) {
-        INFO_EVENT(EventInfoJackDetectActivated, "Jack detect is activated\n");
-        board_jack_detect_activate();
-    } else {
-        INFO_EVENT(EventInfoJackDetectDeactivated, "Jack detect is deactivated\n");
-        assert_jack_detect(false);
+    switch(jd_state)
+    {
+    case JDStateInactive:
+        if (active) {
+            INFO_EVENT(EventInfoJackDetectActivated, "Jack detect is activated\n");
+            jd_state = JDStateDeasserted;
+            board_jack_detect_activate();
+        }
+        break;
+    case JDStateDeasserted:
+    case JDStateAssertPush:
+    case JDStateAssertTristate:
+        if (!active) {
+            INFO_EVENT(EventInfoJackDetectDeactivated, "Jack detect is deactivated\n");
+            assert_jack_detect(false);
+            jd_state = JDStateInactive;
+        }
+        break;
     }
 }
 
 void jack_detect_event(void)
 {
+    // We can exit the JDStateAssertPush state in the fast event
+    if (jd_state == JDStateAssertPush) {
+        // If we are in JDStateAssertPush and the system has entered S5, then we
+        // most likely caused a shutoff by asserting jack detect.  Disable jack
+        // detect in that case.
+        //
+        // There is a chance that this could occur spuriously if the system
+        // intentionally shuts down in the small window where we are pushing
+        // high on jack detect.  However, that will still cause a backfeed and
+        // power rail shutoff, so if it does happen, it is still reasonable to
+        // disable jack detect in this case.
+        //
+        // Check just for S5, not DS5.  Since there's a delay to enter DS5 from
+        // S5, we would always observe S5 first.
+        if (power_state == POWER_STATE_S5) {
+            WARN_EVENT(EventWarningJackDetectShutoff,
+                "System in S5 while pushing jack detect, seems to have shut off");
+            jack_detect_enable(false);
+            // We'll deactivate and deassert below
+        }
+        // If we are in JDStateAssertPush and the time has elapsed, end the push
+        // phase of the assertion
+        else if (time16_get() - jd_assert_push_time >= JDStateAssertPushTimeMs) {
+            // We don't want to stay pushing high forever.  If the S3 plane
+            // powers off while pushing high (which can happen suddenly), we'll
+            // be backfeeding another rail and that rail will go into a safety
+            // shutoff until its own power is removed (disconnect AC adapter for
+            // 10 seconds).  The codec will stay in this state until we actively
+            // pull low again.
+            GPOTF |= 1;     // back to open drain
+            INFO_EVENT(EventInfoJackDetectAssertDone, "Jack detect: done asserting\n");
+            jd_state = JDStateAssertTristate;
+        }
+    }
+
     jack_detect_activate(jack_detect_enabled() && power_state == POWER_STATE_S0);
 }
 
 void jack_detect_1s_event(void)
 {
-    if (!jack_detect_state.active)
-        return; // Not active, nothing to do
-
-    bool new_jack_det = board_jack_detect_sense(jack_detect_state.last_jack_det);
-    assert_jack_detect(new_jack_det);
+    switch(jd_state)
+    {
+    case JDStateInactive:
+        // SDCC bug #3501 flags an empty case as unreachable.  It's fixed
+        // upstream but Bookworm still has the bug.
+        // https://sourceforge.net/p/sdcc/bugs/3501/
+        // This no-op statement works around it.
+        jd_state += 0;
+        break; // Not active, nothing to do
+    case JDStateDeasserted:
+        // Update jack detect, last state is 'not asserted'
+        assert_jack_detect(board_jack_detect_sense(false));
+        break;
+    case JDStateAssertPush:
+    case JDStateAssertTristate:
+        // Update jack detect, last state is 'asserted'
+        assert_jack_detect(board_jack_detect_sense(true));
+        break;
+    }
 }
 
 #endif // HAVE_JACK_DETECT

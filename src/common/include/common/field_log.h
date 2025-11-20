@@ -111,6 +111,8 @@ enum Event {
     EventWarningSbsProbeModeReadFailed,
     EventWarningSbsProbeModeWriteFailed,
     EventWarningSbsProbeModeVerifyFailed,
+    EventWarningJackDetectInvalidAssertion, // Jack detect assert occurred in invalid state
+    EventWarningJackDetectShutoff,      // System seems to have shut off due to jack detect assertion
 
 
     // Board-specific warnings can be defined in this range [B0-CF]
