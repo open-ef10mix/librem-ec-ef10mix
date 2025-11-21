@@ -71,6 +71,17 @@ enum Event {
     EventInfoDebugCommand,          // Invoking a debug command
     EventInfoSbsBatteryProbed,      // SBS battery probe completed successfully
     EventInfoSbsBatteryFound,       // SBS battery found and enumerated correctly, can charge
+    EventInfoJackDetectDeassert,    // Jack detect pulls low to indicate plug removed
+    EventInfoJackDetectActivated,   // Jack detect activated (in S0 and enabled)
+    EventInfoJackDetectDeactivated, // Jack detect deactivated (not in S0 or disabled)
+    EventInfoJackDetectEnabled,     // Jack detect enabled (by BRAM setting)
+    EventInfoJackDetectDisabled,    // Jack detect disabled (by BRAM setting)
+    EventInfoPowerStateDefault,     // Events for detected power state changes
+    EventInfoPowerStateDs5,
+    EventInfoPowerStateS5,
+    EventInfoPowerStateDs3,
+    EventInfoPowerStateS3,
+    EventInfoPowerStateS0,
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
@@ -106,6 +117,8 @@ enum Event {
     EventWarningSbsProbeModeReadFailed,
     EventWarningSbsProbeModeWriteFailed,
     EventWarningSbsProbeModeVerifyFailed,
+    EventWarningJackDetectInvalidAssertion, // Jack detect assert occurred in invalid state
+    EventWarningJackDetectShutoff,      // System seems to have shut off due to jack detect assertion
 
 
     // Board-specific warnings can be defined in this range [B0-CF]

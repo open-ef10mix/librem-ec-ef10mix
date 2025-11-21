@@ -44,6 +44,8 @@ enum Command {
     CMD_LED_SAVE = 18,
     // Get the field debug log
     CMD_FIELD_LOG_GET = 19,
+    // Enable or disable jack detect
+    CMD_JACK_DETECT_ENABLE = 20,
 
     // Debugging commands, to test functionality that cannot be tested
     // otherwise.

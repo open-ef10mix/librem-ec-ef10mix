@@ -24,6 +24,17 @@ use std::{
     thread,
 };
 
+fn probe(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
+    // Ec always probes at startup to check the protocol version.  Just show
+    // the results.
+
+    println!("probe:");
+    println!(" protocol version: {:02X?}", ec.protocol_version());
+    println!(" feature flags:    {:02X?}", ec.feature_flags());
+
+    Ok(())
+}
+
 unsafe fn console(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
     //TODO: driver support for reading debug region?
     let access = ec.access();
@@ -269,6 +280,11 @@ unsafe fn field_log(ec: &mut Ec<Box<dyn Access>>, current: bool) -> Result<(), E
     Ok(())
 }
 
+fn jack_detect(ec: &mut Ec<Box<dyn Access>>, enable: bool) -> Result<(), Error> {
+    ec.jack_detect_enable(enable)?;
+    Ok(())
+}
+
 unsafe fn print(ec: &mut Ec<Box<dyn Access>>, message: &[u8]) -> Result<(), Error> {
     ec.print(message)?;
 
@@ -351,6 +367,13 @@ fn parse_color(s: &str) -> Result<(u8, u8, u8), String> {
     }
 }
 
+fn validate_field_log_which(s: String) -> Result<(), String> {
+    match s.as_str() {
+        "current" | "failed" => Ok(()),
+        _ => Err(format!("Expected 'current' or 'failed' instead of '{}'", s))
+    }
+}
+
 fn main() {
     let matches = App::new("system76_ectool")
         .setting(AppSettings::SubcommandRequired)
@@ -359,6 +382,7 @@ fn main() {
             .possible_values(&["lpc-linux", "lpc-sim", "hid"])
             .default_value("lpc-linux")
         )
+        .subcommand(SubCommand::with_name("probe"))
         .subcommand(SubCommand::with_name("console"))
         .subcommand(SubCommand::with_name("fan")
             .arg(Arg::with_name("index")
@@ -429,12 +453,26 @@ fn main() {
         .subcommand(SubCommand::with_name("led_save"))
         .subcommand(SubCommand::with_name("matrix"))
         .subcommand(SubCommand::with_name("field_log")
-            .arg(Arg::with_name("current"))
+            .arg(Arg::with_name("which")
+                .help("Whether to get the current (default) or last failed log")
+                .long_help(
+"Get the current EC log if which = \"current\" or not specified.
+With which = \"failed\", get the log saved when the last EC failure occurred.
+The EC detects some types of failures automatically, and you can indicate a
+failure with Fn+X to save the log (even if the OS is frozen or shut down).")
+                .validator(validate_field_log_which)
+            )
         )
         .subcommand(SubCommand::with_name("print")
             .arg(Arg::with_name("message")
                 .required(true)
                 .multiple(true)
+            )
+        )
+        .subcommand(SubCommand::with_name("jack_detect")
+            .arg(Arg::with_name("enable")
+                .validator(validate_from_str::<bool>)
+                .required(true)
             )
         )
         .subcommand(SubCommand::with_name("debug_cmd")
@@ -482,6 +520,13 @@ fn main() {
     };
 
     match matches.subcommand() {
+        ("probe", Some(_sub_m)) => match { probe(&mut ec) } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to probe: {:X?}", err);
+                process::exit(1);
+            },
+        },
         ("console", Some(_sub_m)) => match unsafe { console(&mut ec) } {
             Ok(()) => (),
             Err(err) => {
@@ -648,7 +693,14 @@ fn main() {
                 process::exit(1);
             },
         },
-        ("field_log", Some(_sub_m)) => match unsafe { field_log(&mut ec, _sub_m.is_present("current")) } {
+        ("field_log", Some(_sub_m)) => match unsafe {
+            let current = match _sub_m.value_of("which") {
+                None => true,
+                Some("failed") => false,
+                _ => true
+            };
+            field_log(&mut ec, current)
+        } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read field log: {:X?}", err);
@@ -666,6 +718,16 @@ fn main() {
                 },
             }
         },
+        ("jack_detect", Some(sub_m)) => match {
+            jack_detect(&mut ec,
+                sub_m.value_of("enable").unwrap().parse::<bool>().unwrap())
+        } {
+            Ok(()) => (),
+            Err(err) => {
+                eprintln!("failed to set jack detect: {:X?}", err);
+                process::exit(1);
+            },
+        }
         ("debug_cmd", Some(_sub_m)) => match unsafe {
             debug_cmd(&mut ec, _sub_m.value_of("component").unwrap(),
                 _sub_m.value_of("command").unwrap())

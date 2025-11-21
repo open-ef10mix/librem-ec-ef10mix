@@ -82,22 +82,22 @@ void update_power_state(void) {
     #if LEVEL >= LEVEL_DEBUG
         switch (power_state) {
             case POWER_STATE_DEFAULT:
-                DEBUG("POWER_STATE_DEFAULT\n");
+                INFO_EVENT(EventInfoPowerStateDefault, "POWER_STATE_DEFAULT\n");
                 break;
             case POWER_STATE_DS5:
-                DEBUG("POWER_STATE_DS5\n");
+                INFO_EVENT(EventInfoPowerStateDs5, "POWER_STATE_DS5\n");
                 break;
             case POWER_STATE_S5:
-                DEBUG("POWER_STATE_S5\n");
+                INFO_EVENT(EventInfoPowerStateS5, "POWER_STATE_S5\n");
                 break;
             case POWER_STATE_DS3:
-                DEBUG("POWER_STATE_DS3\n");
+                INFO_EVENT(EventInfoPowerStateDs3, "POWER_STATE_DS3\n");
                 break;
             case POWER_STATE_S3:
-                DEBUG("POWER_STATE_S3\n");
+                INFO_EVENT(EventInfoPowerStateS3, "POWER_STATE_S3\n");
                 break;
             case POWER_STATE_S0:
-                DEBUG("POWER_STATE_S0\n");
+                INFO_EVENT(EventInfoPowerStateS0, "POWER_STATE_S0\n");
                 break;
         }
     #endif
@@ -442,13 +442,13 @@ void power_event(void) {
                 }
             }
         } else {
-            // If the power button is held, and we have left S0, assume this is
-            // a force-off and capture a failure log.  This is a bit imprecise,
+            // If the power button is held, and we are in S5, assume this is a
+            // force-off and capture a failure log.  This is a bit imprecise,
             // but it is pretty close.  For example, if the OS is shutting down
             // normally, and the OS starts pressing power just as it's shutting
             // off, we'd still trigger this failure.  But for diagnostic
             // purposes, it's close enough.
-            if (!ps_new) {
+            if (!ps_new && power_state == POWER_STATE_S5) {
                 ERROR_EVENT(EventFailureForceOff,
                     "Power button pressed, appears to be a forced S5 transition\n");
                 field_log_failure();
