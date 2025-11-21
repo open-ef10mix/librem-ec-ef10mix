@@ -5,6 +5,7 @@
 #include <board/flash.h>
 #include <board/flash_layout.h>
 #include <common/macro.h>
+#include <common/version.h>
 #include <ec/bram.h>
 #include <string.h>
 
@@ -28,7 +29,9 @@ struct field_log
 {
     // The event log contains significant events represented as log_events.
     // This is a ring buffer.
-    struct log_event events[61];
+    struct log_event events[59];
+    uint8_t battery_percent;   // Battery state of charge % or error indicator
+    uint8_t field_log_version[3];   // 24-bit Git commit; little-endian (0 for dirty)
     // Offset of the next position to write in events.  It's needed in
     // postmortem debugging as well so we know where the log ended.
     uint8_t next_event;
@@ -145,6 +148,15 @@ void field_log_init(void) {
         memset(current_log, 0, sizeof(struct field_log));
     }
 
+    // Battery status is initially unknown
+    current_log->battery_percent = FieldLogBatteryUnknown;
+
+    // Store the running EC version
+    uint32_t version = field_log_version();
+    current_log->field_log_version[0] = (uint8_t)(version); // Little-endian
+    current_log->field_log_version[1] = (uint8_t)(version >> 8);
+    current_log->field_log_version[2] = (uint8_t)(version >> 16);
+
     // The EC is running
     current_log->status |= FIELD_LOG_STATUS_RUNNING;
 
@@ -159,6 +171,11 @@ void field_log_init(void) {
 void field_log_shutdown(void) {
     // No longer running, ready to shut down
     current_log->status &= ~FIELD_LOG_STATUS_RUNNING;
+}
+
+void field_log_update_battery(uint8_t battery_percent)
+{
+    current_log->battery_percent = battery_percent;
 }
 
 void field_log_location(uint16_t file, uint16_t line) {

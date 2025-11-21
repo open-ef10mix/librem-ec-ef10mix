@@ -151,6 +151,19 @@ void field_log_init(void);
 // INFO_EVENT().
 void field_log_shutdown(void);
 
+// Update the current battery state.  The battery state should be a percentage
+// (0-100) or one of the error indicators defined here.  This is useful for
+// troubleshooting as the battery state of charge can indicate whether the
+// battery might play a role in a sudden shutoff, or what charge current we
+// were using, etc.
+enum FieldLogBattery
+{
+    FieldLogBatteryUnknown = 0x80,   // Not initialized yet, EC defaults to this
+    FieldLogBatteryNotPresent,  // No battery detected
+    FieldLogBatteryError,   // Battery indicates error
+};
+void field_log_update_battery(uint8_t battery_percent);
+
 // Log a location.  Debug tracing calls this to log the file/line of the trace.
 void field_log_location(uint16_t file, uint16_t line);
 

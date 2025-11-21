@@ -161,13 +161,17 @@ void battery_1s_event(void) {
         DEBUG_CHR('%');
         DEBUG_ENDL();
     }
+
     if (battery_status & 0x9000) {
         // battery reports an error or problem
         // disable charger by all means and
         // blink warning LED
+        field_log_update_battery(FieldLogBatteryError);
         battery_charger_disable();
         leds_set_charge_state(ChargeLedRuntimeCritical);
     } else {
+        field_log_update_battery(
+            battery_present ? battery_charge : FieldLogBatteryNotPresent);
         battery_charger_configure();
     }
 }
