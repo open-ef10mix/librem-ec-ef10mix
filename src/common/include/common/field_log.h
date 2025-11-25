@@ -82,6 +82,7 @@ enum Event {
     EventInfoPowerStateDs3,
     EventInfoPowerStateS3,
     EventInfoPowerStateS0,
+    EventInfoConfigReset,           // Reset persistent EC config (Fn+Esc at boot)
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,

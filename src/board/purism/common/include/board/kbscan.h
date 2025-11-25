@@ -8,10 +8,6 @@
 #include <board/keymap.h>
 #include <ec/kbscan.h>
 
-// EC config reset key combo: Fn+Esc
-extern bool kbscan_fn_held;
-extern bool kbscan_esc_held;
-
 extern bool kbscan_enabled;
 
 // ms between repeating key
@@ -27,5 +23,12 @@ void kbscan_event(void);
 
 bool kbscan_get_function_toggle_enabled(void);
 void kbscan_set_function_toggle_enabled(bool value);
+
+// Check if Fn+Esc is held using the realtime key state.  This bypasses all
+// logical state used for keyboard events, including debouncing, rejected
+// keypresses, ghosts, etc.  It works even when keyboard scanning is not active,
+// and it is only intended for use to check if the EC should reset its config
+// during boot.
+bool kbscan_realtime_fn_esc_state(void);
 
 #endif // _BOARD_KBSCAN_H

@@ -20,9 +20,6 @@
 #define KM_NKEY 0
 #endif // KM_NKEY
 
-bool kbscan_fn_held = false;
-bool kbscan_esc_held = false;
-
 // By default, F1-F12 activate F## by default, special functions activate with
 // Fn.  When function toggle is on (from the Fn Tg key), F1-F12 swap roles - the
 // special functions activate by default and F## activates with Fn.  This
@@ -36,14 +33,6 @@ uint16_t kbscan_repeat_delay = 500;
 uint8_t kbscan_matrix[KM_OUT] = { 0 };
 
 uint8_t sci_extra = 0;
-
-static inline bool matrix_position_is_esc(int row, int col) {
-    return (row == MATRIX_ESC_OUTPUT) && (col == MATRIX_ESC_INPUT);
-}
-
-static inline bool matrix_position_is_fn(int row, int col) {
-    return (row == MATRIX_FN_OUTPUT) && (col == MATRIX_FN_INPUT);
-}
 
 bool kbscan_get_function_toggle_enabled(void) {
     return kbscan_function_toggle_enabled;
@@ -441,12 +430,6 @@ void kbscan_event(void) {
                         kbscan.debounce = true;
                         kbscan.debounce_time = time_get();
 
-                        // Check keys used for config reset
-                        if (matrix_position_is_esc(i, j))
-                            kbscan_esc_held = new_b;
-                        if (matrix_position_is_fn(i, j))
-                            kbscan_fn_held = new_b;
-
                         // If the key is being pressed (not released), we need
                         // to decide what layer to active.
                         if (new_b) {
@@ -551,4 +534,9 @@ void kbscan_event(void) {
 
     // TODO: figure out optimal delay
     delay_ticks(10);
+}
+
+bool kbscan_realtime_fn_esc_state(void) {
+    return (kbscan_get_row(MATRIX_FN_OUTPUT) & (1 << MATRIX_FN_INPUT)) &&
+        (kbscan_get_row(MATRIX_ESC_OUTPUT) & (1 << MATRIX_ESC_INPUT));
 }
