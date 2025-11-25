@@ -10,6 +10,7 @@
 #include <board/features.h>
 #include <board/gpio.h>
 #include <board/kbled.h>
+#include <board/kbscan.h>
 #include <board/lid.h>
 #include <board/peci.h>
 #include <board/power.h>
@@ -366,7 +367,7 @@ void power_event(void) {
             // Enable S5 power if necessary, before sending PWR_BTN
             update_power_state();
             if (power_state == POWER_STATE_DS5) {
-                if (config_should_reset())
+                if (kbscan_realtime_fn_esc_state())
                     config_reset();
                 power_on_s5();
             }
