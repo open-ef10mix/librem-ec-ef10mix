@@ -54,7 +54,7 @@ bool gpio_wait(const struct Gpio __code *gpio, bool polarity, uint8_t timeout)
         }
     }
 
-    DEBUG("%s: up after %u ms\n", gpio->name, waited_time);
+    DEBUG("%s: reached %u after %u ms\n", gpio->name, polarity, waited_time);
     return true;
 }
 
@@ -74,5 +74,5 @@ void gpio_wait_indefinite(const struct Gpio __code *gpio, bool polarity)
         }
     }
 
-    DEBUG("%s: up after %u ms\n", gpio->name, waited_time);
+    DEBUG("%s: reached %u after %u ms\n", gpio->name, polarity, waited_time);
 }
