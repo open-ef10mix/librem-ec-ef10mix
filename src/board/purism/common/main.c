@@ -56,7 +56,16 @@ void init(void) {
     gctrl_init();
     field_log_init(); // No logging can occur before this point
     board_console_init();
+
+    // GPIOs must be before remaining init.  Avoid tracing here, as it will
+    // confusingly appear before the startup trace (would look like the end of
+    // the prior log).
     gpio_init();
+
+    // Console should be up now if enabled and connected.  Remaining init might
+    // trace, we want the board init trace first.
+    INFO("\n\nPurism EC board '%s', version '%s'\n", board(), version());
+    INFO("2025-09-23 04:27 PM\n");
 
     // Can happen in any order
     ecpm_init();
@@ -84,8 +93,6 @@ void init(void) {
 #endif
 
     //TODO: INTC
-
-    INFO("\n\nPurism EC board '%s', version '%s'\n", board(), version());
 
 #if HAVE_JACK_DETECT
     jack_detect_trace_initial_state();
