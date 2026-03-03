@@ -38,11 +38,6 @@ CFLAGS+=-DBOARD_FAN_POINTS="\
 	FAN_POINT(90, 100) \
 "
 
-CFLAGS+=\
-	-DPOWER_LIMIT_AC=65 \
-	-DPOWER_LIMIT_DC=25 \
-	-DPOWER_LIMIT_DC_LOW=10
-
 # Configuration flags in signature
 #
 # Check and mirror 64 KB - the current code size limit.  The mirror size from
