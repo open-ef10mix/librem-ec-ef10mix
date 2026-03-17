@@ -8,8 +8,6 @@
 // GPIOs only used internally in Librem 14 implementation.
 
 extern struct Gpio __code BT_EN;
-// Caps Lock LED output
-extern struct Gpio __code LED_CAPS_LOCK;
 // Input of same signal given to PCH_PWROK on SoC, typically from the
 // adjustable voltage regulator
 extern struct Gpio __code PCH_PWROK_EC;

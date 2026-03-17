@@ -14,8 +14,6 @@
 #include <librem_14/events.h>
 #include <librem_14/gpio.h>
 
-extern uint8_t main_cycle;
-
 // Librem 14 has a checksum for the BRAM values just after the settings region
 #define BRAM_CHECKSUM BRAM_OFFSET_MAX
 
@@ -99,15 +97,6 @@ void board_init(void) {
 
 // called every main loop cycle, careful
 void board_event(void) {
-    static uint8_t last_kbc_leds = 0;
-
-    if (main_cycle == 0) {
-        // Set keyboard LEDs
-        if (kbc_leds != last_kbc_leds) {
-            gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
-            last_kbc_leds = kbc_leds;
-        }
-    }
 }
 
 uint8_t board_pl4_watts(bool ac)

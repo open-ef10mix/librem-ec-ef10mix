@@ -50,6 +50,13 @@ extern struct Gpio __code LAN_WAKEUP_N;
 #endif
 // Airplane mode LED output
 extern struct Gpio __code LED_AIRPLANE;
+// Caps lock LED output.  Active low, active high, or neither can be present
+// (but not both).
+#if HAVE_LED_CAPS_LOCK_N
+extern struct Gpio __code LED_CAPS_LOCK_N;
+#elif HAVE_LED_CAPS_LOCK
+extern struct Gpio __code LED_CAPS_LOCK;
+#endif
 #if HAVE_LID_SW_N
 // Lid switch input (active low).  Active low, active high, or neither can be
 // present (but not both).

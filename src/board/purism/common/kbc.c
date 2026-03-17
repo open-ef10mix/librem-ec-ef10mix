@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <board/kbc.h>
+#include <board/gpio.h>
 #include <board/kbscan.h>
 #include <board/keymap.h>
 #include <common/debug.h>
 #include <common/macro.h>
 #include <ec/espi.h>
 #include <ec/ps2.h>
+
+extern uint8_t main_cycle;
 
 void kbc_init(void) {
     // Disable interrupts
@@ -442,4 +445,20 @@ void kbc_event(struct Kbc * kbc) {
     if (!(sts & KBC_STS_OBF)) {
         kbc_on_output_empty(kbc);
     }
+
+    // Update keyboard LEDs periodically
+#if HAVE_LED_CAPS_LOCK || HAVE_LED_CAPS_LOCK_N
+    static uint8_t last_kbc_leds = 0;
+    if (main_cycle == 0) {
+        // Set keyboard LEDs
+        if (kbc_leds != last_kbc_leds) {
+#if HAVE_LED_CAPS_LOCK_N
+            gpio_set(&LED_CAPS_LOCK_N, !(kbc_leds & 4));
+#else
+            gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
+#endif
+            last_kbc_leds = kbc_leds;
+        }
+    }
+#endif
 }
