@@ -12,6 +12,7 @@ GPIO(EC_RSMRST_N,        H, 0);
 // TODO: M.2 socket is also connected to this, probably can work as open-drain
 // (either can light LED), is that OK?
 GPIO(LED_AIRPLANE,       H, 3);   // Open-drain
+GPIO(LED_CAPS_LOCK_N,    E, 2);
 GPIO(LID_SW_N,           F, 1);
 GPIO(LED_BAT_FULL_N,     G, 6);
 GPIO(LED_BAT_CHG_N,      A, 6);
@@ -92,12 +93,12 @@ void gpio_init(void) {
     GPCRD7 = GPIO_OUT;  // AMP_MUTE#, open-drain
 
     // GPIO Port E
-    GPOTE = 0b10000000; // Open drain on E7
+    GPOTE = 0b10000100; // Open drain on E7, E2
     GPDRE = 0b10000000; // Raise E7
 
     GPCRE0 = GPIO_OUT;  // EC_ME_LOCK - flash desc. override strap, push-pull
     GPCRE1 = GPIO_OUT;  // EC_USBPWR_EN - 5V power gate to type-A ports, push-pull
-    GPCRE2 = GPIO_IN;   // CATERR# from SoC
+    GPCRE2 = GPIO_OUT;  // CAPS_LED#
     GPCRE3 = GPIO_OUT;  // wifi_poweron - gate Wi-Fi M.2 socket power, push-pull
     GPCRE4 = GPIO_IN;   // N/C (R647 is N/A)
     GPCRE5 = GPIO_OUT;  // PCH_PWROK to SoC, push-pull
