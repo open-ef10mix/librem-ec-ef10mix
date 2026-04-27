@@ -371,7 +371,7 @@ impl<'a, A: Access> EcSpi<'a, A> {
 
         match self.target {
             SpiTarget::Main => (),
-            SpiTarget::Backup => {
+            SpiTarget::Backup | SpiTarget::BackupF2hWrite => {
                 flags |= CMD_SPI_FLAG_BACKUP;
             },
         }

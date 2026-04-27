@@ -20,13 +20,21 @@ pub trait Spi {
     unsafe fn write(&mut self, data: &[u8]) -> Result<usize, Error>;
 }
 
-/// Target which will receive SPI commands
+/// Target which will receive SPI commands.  We can flash either the EC e-flash
+/// (if it has e-flash) or external flash.
+///
+/// Both flashes are connected with SPI, but the e-flash is internal to the EC.
+/// Some chips don't have e-flash, in which case they only have external flash,
+/// which is still called "Backup".
 #[derive(Clone, Copy)]
 pub enum SpiTarget {
-    /// The ROM normally used by the EC
+    /// EC embedded SPI flash (e-flash)
     Main,
-    /// The ROM used by the EC should the main ROM be invalid
+    /// EC external SPI flash
     Backup,
+    /// Librem 14 used an F2h write command.  Although this is not documented,
+    /// we are preserving the behavior so there is no risk of breakage.
+    BackupF2hWrite,
 }
 
 /// SPI ROM transactions
@@ -49,7 +57,7 @@ impl<'a, S: Spi, T: Timeout> SpiRom<'a, S, T> {
         //TODO: can this be determined automatically?
         match self.spi.target() {
             SpiTarget::Main => 1024,
-            SpiTarget::Backup => 4096,
+            SpiTarget::Backup | SpiTarget::BackupF2hWrite => 4096,
         }
     }
 
@@ -105,7 +113,7 @@ impl<'a, S: Spi, T: Timeout> SpiRom<'a, S, T> {
 
         let instruction = match self.spi.target() {
             SpiTarget::Main => 0xD7,
-            SpiTarget::Backup => 0x20,
+            SpiTarget::Backup | SpiTarget::BackupF2hWrite => 0x20,
         };
 
         self.write_enable()?;
@@ -178,7 +186,8 @@ impl<'a, S: Spi, T: Timeout> SpiRom<'a, S, T> {
                 // Poll status for busy unset
                 self.status_wait(1, 0)?;
             },
-            SpiTarget::Backup => for (i, page) in data.chunks(256).enumerate() {
+            SpiTarget::Backup | SpiTarget::BackupF2hWrite =>
+                for (i, page) in data.chunks(256).enumerate() {
                 let page_address = address + i as u32 * 256;
                 if page_address % 256 != 0 {
                     return Err(Error::Parameter);
@@ -191,7 +200,7 @@ impl<'a, S: Spi, T: Timeout> SpiRom<'a, S, T> {
 
                 self.spi.reset()?;
                 self.spi.write(&[
-                    0xF2,
+                    if let SpiTarget::BackupF2hWrite = self.spi.target() { 0xF2 } else { 0x02 },
                     (page_address >> 16) as u8,
                     (page_address >> 8) as u8,
                     page_address as u8,

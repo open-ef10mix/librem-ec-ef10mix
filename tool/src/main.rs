@@ -201,12 +201,33 @@ unsafe fn flash_reset(ec: &mut Ec<Box<dyn Access>>, mirror: bool) -> Result<(), 
     ec.reset(mirror)
 }
 
-unsafe fn flash(ec: &mut Ec<Box<dyn Access>>, path: &str, target: SpiTarget) -> Result<(), Error> {
-    //TODO: remove unwraps
+unsafe fn flash_main(ec: &mut Ec<Box<dyn Access>>, path: &str) -> Result<(), Error> {
     let firmware_data = fs::read(path).unwrap();
     let firmware = Firmware::new(&firmware_data).unwrap();
 
     flash_prepare(ec, &firmware)?;
+
+    let res = flash_inner(ec, &firmware, SpiTarget::Main, true);
+    eprintln!("Result: {:X?}", res);
+
+    flash_reset(ec, false)?;
+
+    res
+}
+
+unsafe fn flash_backup(ec: &mut Ec<Box<dyn Access>>, path: &str) -> Result<(), Error> {
+    let firmware_data = fs::read(path).unwrap();
+    let firmware = Firmware::new(&firmware_data).unwrap();
+
+    flash_prepare(ec, &firmware)?;
+
+    // Librem 14v1 uses SpiTarget::BackupF2hWrite.  It used write command 0xF2
+    // throughout its product lifetime, so continue to use it.
+    let target = if b"librem_14" == firmware.board {
+        SpiTarget::BackupF2hWrite
+    } else {
+        SpiTarget::Backup
+    };
 
     let res = flash_inner(ec, &firmware, target, true);
     eprintln!("Result: {:X?}", res);
@@ -680,7 +701,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         },
         ("flash", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
-            match unsafe { flash(&mut ec, &path, SpiTarget::Main) } {
+            match unsafe { flash_main(&mut ec, &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);
@@ -690,7 +711,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         },
         ("flash_backup", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
-            match unsafe { flash(&mut ec, &path, SpiTarget::Backup) } {
+            match unsafe { flash_backup(&mut ec, &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);
