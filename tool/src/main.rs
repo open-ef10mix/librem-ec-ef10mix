@@ -223,7 +223,7 @@ unsafe fn flash_backup(ec: &mut Ec<Box<dyn Access>>, path: &str) -> Result<(), E
 
     // Librem 14v1 uses SpiTarget::BackupF2hWrite.  It used write command 0xF2
     // throughout its product lifetime, so continue to use it.
-    let target = if b"librem_14" == firmware.board {
+    let target = if b"purism/librem_14" == firmware.board {
         SpiTarget::BackupF2hWrite
     } else {
         SpiTarget::Backup
