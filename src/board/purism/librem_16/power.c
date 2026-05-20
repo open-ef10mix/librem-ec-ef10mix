@@ -61,6 +61,8 @@ bool board_power_on_s5(void) {
     // Deassert RSMRST#.  This SoC has a fully integrated voltage regular, there
     // are no other power rails to enable.
     gpio_set(&EC_RSMRST_N, true);
+    // Enable USB-A port Vbus power.  (This does not affect USB-C ports.)
+    gpio_set(&EC_USBPWR_EN, true);
     // Wait at least 200 ms before we could assert the power button signal.
     delay_ms(200);
 
@@ -73,6 +75,8 @@ void board_power_off_s5(void) {
     // enabled channels in the eSPI module, which is necessary for another boot;
     // the SoC must enable them again during S5 exit.
     ec_vcc_power_status(false);
+    // Disable USB-A port Vbus power.
+    gpio_set(&EC_USBPWR_EN, false);
     gpio_set(&EC_RSMRST_N, false);
     gpio_set(&PCH_DPWROK_EC, false);
 }
@@ -114,7 +118,6 @@ bool board_power_on_s0(void) {
 
     gpio_set(&SYS_PWROK, true);
     gpio_set(&BKL_EN, true);
-    gpio_set(&EC_USBPWR_EN, true);
 
     return true;
 }
