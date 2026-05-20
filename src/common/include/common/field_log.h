@@ -83,6 +83,9 @@ enum Event {
     EventInfoPowerStateS3,
     EventInfoPowerStateS0,
     EventInfoConfigReset,           // Reset persistent EC config (Fn+Esc at boot)
+    EventInfoCypBcrHpiDeviceInterrupt,  // Cypress BCR-HPI device interrupt occurred
+    EventInfoCypBcrHpiPort1Interrupt,  // Cypress BCR-HPI port 1 interrupt occurred
+    EventInfoCypBcrHpiPort2Interrupt,  // Cypress BCR-HPI port 2 interrupt occurred
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,

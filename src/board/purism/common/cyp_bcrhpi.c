@@ -237,6 +237,19 @@ static uint8_t cyp_bcrhpi_has_interrupts(struct I2C *i2c) {
 bool cyp_bcrhpi_event(struct I2C *i2c) {
     uint8_t interrupts = cyp_bcrhpi_has_interrupts(i2c);
 
+    if (!interrupts)
+        return false;
+
+    DEBUG("CYP BCRHPI: interrupts: %02X\n", interrupts);
+
+    // Indicate the interrupts that occurred in the field log.
+    if (interrupts & CYP_BCRHPI_INTERRUPT_DEVICE)
+        INFO_EVENT(EventInfoCypBcrHpiDeviceInterrupt, "CYP BCRHPI: Device interrupt");
+    if (interrupts & CYP_BCRHPI_INTERRUPT_PORT_1)
+        INFO_EVENT(EventInfoCypBcrHpiPort1Interrupt, "CYP BCRHPI: Port 1 interrupt");
+    if (interrupts & CYP_BCRHPI_INTERRUPT_PORT_2)
+        INFO_EVENT(EventInfoCypBcrHpiPort2Interrupt, "CYP BCRHPI: Port 2 interrupt");
+
     // Update the PD sink power values for the affected ports.  If a device
     // event occurs, assume both ports are affected.  (There are few device
     // events, but they include things like "message queue overflow", etc.)
@@ -245,7 +258,7 @@ bool cyp_bcrhpi_event(struct I2C *i2c) {
     if (interrupts & (CYP_BCRHPI_INTERRUPT_DEVICE|CYP_BCRHPI_INTERRUPT_PORT_2))
         port_2_sink_watts = cyp_bcrhpi_port_pd_sink_watts(i2c, CYP_BCRHPI_PORT_2);
 
-    return interrupts ? true : false;
+    return true;
 }
 
 void cyp_bcrhpi_current_port_sink_watts(int8_t *p1_watts, int8_t *p2_watts) {
