@@ -135,7 +135,9 @@ uint16_t battery_serial = 0;
 uint16_t battery_temp = 0;
 uint16_t battery_voltage = 0;
 uint16_t battery_current = 0;
-uint16_t battery_charge = 100; // assume 100% for a start
+// Assume 100% if we cannot detect the battery.  We won't charge an unknown
+// battery, but we don't want to light the capacity alarms indicators either.
+uint16_t battery_charge = 100;
 uint16_t battery_remaining_capacity = 0;
 uint16_t battery_full_capacity = 0;
 uint16_t battery_status = 0;
