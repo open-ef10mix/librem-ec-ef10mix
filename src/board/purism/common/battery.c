@@ -61,7 +61,7 @@ bool battery_set_end_threshold(uint8_t value) {
 /**
  * Configure the charger based on charging threshold values.
  */
-static int battery_charger_configure(void) {
+static void battery_charger_configure(void) {
     static bool should_charge = false;
     bool charger_present = !gpio_get(&ACIN_N);
 
@@ -96,7 +96,6 @@ static int battery_charger_configure(void) {
             battery_charge_current = (battery_charge_max_current / 8);
 
         battery_charger_enable(battery_charge_current);
-        return 0;
     } else {
         battery_charger_disable();
 
@@ -122,8 +121,6 @@ static int battery_charger_configure(void) {
         }
         // charging has been stopped or interrupted (e.g. charger removed) -> clear flag
         should_charge = false;
-
-        return 0;
     }
 }
 
