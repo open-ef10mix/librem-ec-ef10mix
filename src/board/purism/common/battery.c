@@ -99,26 +99,48 @@ static void battery_charger_configure(void) {
     } else {
         battery_charger_disable();
 
-        if (power_state == POWER_STATE_DS3 ||
-            power_state == POWER_STATE_S3 ||
-            power_state == POWER_STATE_S0) {
+        // Not charging (for any reason - charger not plugged, or battery full,
+        // or battery not detected, etc.)  Set the correct LED indicators.
 
-            // BATTERY_TERMINATE_DISCHARGE_ALARM gets set at ~10%
-            // BATTERY_REMAINING_CAPACITY_ALARM gets set < 10%
-            // BATTERY_FULLY_DISCHARGED gets set <= 7%
-            if ((battery_charge < 20) || (battery_status & BATTERY_TERMINATE_DISCHARGE_ALARM)) {
-                if ((battery_charge < 10) || (battery_status & BATTERY_REMAINING_CAPACITY_ALARM)) {
-                    leds_set_charge_state(ChargeLedRuntimeCritical);
-                } else {
-                    leds_set_charge_state(ChargeLedRuntimeLow);
-                }
-            } else {
-                // Not charging, no runtime warning.  If the charger is present,
-                // battery is idle (system powered by AC, not discharging).
-                // Otherwise battery is discharging.
-                leds_set_charge_state(charger_present ? ChargeLedIdle : ChargeLedDischarge);
-            }
-        }
+        // Discharging indicators apply if the host system is in DS3, S3 or S0.
+        bool host_on = (power_state == POWER_STATE_DS3 ||
+            power_state == POWER_STATE_S3 ||
+            power_state == POWER_STATE_S0);
+
+        // Battery is critical if the battery SOC is below 10% or the capacity
+        // alarm is set.
+        //
+        // On Librem 14, the BATTERY_REMAINING_CAPACITY_ALARM is typically set
+        // <10%, but it varies.
+        bool battery_critical = (battery_charge < 10) ||
+            (battery_status & BATTERY_REMAINING_CAPACITY_ALARM);
+
+        // Battery is low if the battery SOC is below 20% or the terminate
+        // discharge alarm is set.
+        //
+        // On Librem 14, the BATTERY_TERMINATE_DISCHARGE_ALARM is typically
+        // set around 10%, but it varies.  There is also
+        // BATTERY_FULLY_DISCHARGED which is typically set around 7%, we
+        // don't use that flag.
+        bool battery_low = (battery_charge < 20) ||
+            (battery_status & BATTERY_TERMINATE_DISCHARGE_ALARM);
+
+        // If the host is on, and the battery is critical, show the critical
+        // indicator.  (This doesn't apply if there is no battery or we could
+        // not detect the battery, because we assume 100% capacity then.)
+        if (host_on && battery_critical)
+            leds_set_charge_state(ChargeLedRuntimeCritical);
+        // If the host is on, and the battery is low, show the low indicator.
+        else if (host_on && battery_low)
+            leds_set_charge_state(ChargeLedRuntimeLow);
+        // Otherwise, if the charger is plugged in, the battery is neither
+        // charging nor discharging.
+        else if (charger_present)
+            leds_set_charge_state(ChargeLedIdle);
+        // Otherwise, the battery is not charging or discharging.
+        else
+            leds_set_charge_state(ChargeLedDischarge);
+
         // charging has been stopped or interrupted (e.g. charger removed) -> clear flag
         should_charge = false;
     }
