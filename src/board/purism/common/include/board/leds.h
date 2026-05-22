@@ -28,8 +28,10 @@ enum PowerLedState
 // Possible states for the charge LED(s).
 enum ChargeLedState
 {
-    // Neither charging nor discharging (battery full and plugged in)
+    // Neither charging nor discharging; system off and charger not connected
     ChargeLedIdle,
+    // Neither charging nor discharging; charger connected and battery full
+    ChargeLedFull,
     // Discharging, no runtime warning
     ChargeLedDischarge,
     // Charging

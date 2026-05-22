@@ -134,12 +134,21 @@ static void battery_charger_configure(void) {
         else if (host_on && battery_low)
             leds_set_charge_state(ChargeLedRuntimeLow);
         // Otherwise, if the charger is plugged in, the battery is neither
-        // charging nor discharging.
+        // charging nor discharging.  This is typically because the battery is
+        // full (based on the charge thresholds), but could also be due to a
+        // battery error.
+        //
+        // It's important to have a clear indicator that the charger is
+        // recognized, because this is a common troubleshooting step.
         else if (charger_present)
-            leds_set_charge_state(ChargeLedIdle);
+            leds_set_charge_state(ChargeLedFull);
+        // Otherwise, if the host is on, we are discharging the battery
+        // normally.
+        else if (host_on)
+            leds_set_charge_state(ChargeLedDischarge);
         // Otherwise, the battery is not charging or discharging.
         else
-            leds_set_charge_state(ChargeLedDischarge);
+            leds_set_charge_state(ChargeLedIdle);
 
         // charging has been stopped or interrupted (e.g. charger removed) -> clear flag
         should_charge = false;

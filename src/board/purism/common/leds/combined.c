@@ -30,9 +30,6 @@
 //     * Orange-white alternating blink means S0
 //     * Orange blink+dimming occurs in S3
 //     * Orange-off alternating blink occurs in S5
-//
-// Orange LED states in S5 are only visible for 7 seconds after shutting down
-// before transitioning to DS5 on battery.
 
 // Enable output for power LED, active-low.
 extern struct Gpio __code LED_PWR_ENABLE_N;
@@ -131,6 +128,9 @@ void leds_set_charge_state(enum ChargeLedState state)
 
     // Changing the charge state can affect the power LED.
     update_pwr_enable();
+
+    // Librem 14 does not have a charge LED full light, so we do not
+    // differentiate ChargeLedIdle and ChargeLedFull.
 
     // The charge LED lights for the charge state only.
     gpio_set(&LED_BAT_CHG_N, chargeState != ChargeLedCharge);

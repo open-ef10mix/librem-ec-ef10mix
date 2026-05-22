@@ -94,7 +94,7 @@ void leds_set_charge_state(enum ChargeLedState state)
         return;
     chargeState = state;
 
-    gpio_set(&LED_BAT_FULL_N, state != ChargeLedIdle);
+    gpio_set(&LED_BAT_FULL_N, state != ChargeLedFull);
     gpio_set(&LED_BAT_CHG_N, state != ChargeLedCharge);
     gpio_set(&LED_BAT_WARN_N, !(state == ChargeLedRuntimeLow ||
         state == ChargeLedRuntimeCritical));
