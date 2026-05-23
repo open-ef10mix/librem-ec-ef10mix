@@ -21,6 +21,20 @@
     #define LEVEL LEVEL_INFO
 #endif
 
+// Get the 16th macro parameter.
+#define GET_16TH(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, ...) p16
+// Select ONE if __VA_ARGS__ contains one parameter, or MANY if it contains more
+// than one.  Works for __VA_ARGS__ containing 1-15 parameters.  (If it contains
+// more, extend GET_16TH().)
+//
+// This works by putting ONE at the end of a long list of MANY and selecting
+// whatever is in the 16th position.  If __VA_ARGS__ contains one thing, ONE
+// lands there.  If it contains more, ONE is pushed to 17th or later and a MANY
+// lands there.
+#define SELECT_ONE_MANY(ONE, MANY, ...) \
+    GET_16TH(__VA_ARGS__, MANY, MANY, MANY, MANY, MANY, MANY, MANY, \
+        MANY, MANY, MANY, MANY, MANY, MANY, MANY, ONE)
+
 #ifndef __SCRATCH__
     // Silent implementation - when level is not high enough, the trace doesn't
     // occur.  The field log event/location still occur, as that doesn't depend on
@@ -34,10 +48,23 @@
     #define DEBUG_SILENT_IMPL_EVENT(event)
 #endif
 
-// Output implementation - when level is high enough, the trace is written too.
-#define DEBUG_OUTPUT_IMPL(...) debug_print(FILE_DBG_ID, __LINE__, __VA_ARGS__)
+// Output implementation - the level-specific macros use this when the level is
+// high enough.
+//
+// DEBUG_OUTPUT_IMPL() automatically selects DEBUG_OUTPUT_FIXED() or
+// DEBUG_OUTPUT_FORMAT() because it saves several bytes per call if the message
+// string is fixed, and this occurs a lot, adding up to a significant amount of
+// ROM space.
+#define DEBUG_OUTPUT_FIXED(msg) debug_print_fixed(FILE_DBG_ID, __LINE__, msg)
+#define DEBUG_OUTPUT_FORMAT(...) debug_print_format(FILE_DBG_ID, __LINE__, __VA_ARGS__)
+#define DEBUG_OUTPUT_EVENT_FIXED(event, msg) \
+    debug_print_event_fixed(event, FILE_DBG_ID, __LINE__, msg)
+#define DEBUG_OUTPUT_EVENT_FORMAT(event, ...) \
+    debug_print_event_format(event, FILE_DBG_ID, __LINE__, __VA_ARGS__)
+#define DEBUG_OUTPUT_IMPL(...) \
+    SELECT_ONE_MANY(DEBUG_OUTPUT_FIXED, DEBUG_OUTPUT_FORMAT, __VA_ARGS__)(__VA_ARGS__)
 #define DEBUG_OUTPUT_IMPL_EVENT(event, ...) \
-    debug_print_event(event, FILE_DBG_ID, __LINE__, __VA_ARGS__)
+    SELECT_ONE_MANY(DEBUG_OUTPUT_EVENT_FIXED, DEBUG_OUTPUT_EVENT_FORMAT, __VA_ARGS__)(event, __VA_ARGS__)
 
 #if LEVEL >= LEVEL_TRACE
     // Trace level statements don't log locations to the field log, they only
@@ -65,11 +92,19 @@
     // is used in DEBUG(), etc., it's important to keep this down to a single
     // function call - adding a second costs 4+ KB of code space since these
     // are used so much.
-    void debug_print(uint16_t file, uint16_t line, const char *fmt, ...);
+    void debug_print_format(uint16_t file, uint16_t line, const char *fmt, ...);
+    // Log a file+line, then print a fixed string to debug output.  This saves
+    // some code space versus using the general debug_print() when formatting
+    // isn't needed, and it happens a lot.
+    void debug_print_fixed(uint16_t file, uint16_t line, const __code char *msg);
     // Log an event, file, and line to the field log, then print to debug
     // output.  Implements INFO_EVENT(), etc.
-    void debug_print_event(uint8_t event, uint16_t file, uint16_t line,
+    void debug_print_event_format(uint8_t event, uint16_t file, uint16_t line,
         const char *fmt, ...);
+    // Log an event, file, and line to the field log, then print a fixed message
+    // to debug output.
+    void debug_print_event_fixed(uint8_t event, uint16_t file, uint16_t line,
+        const char __code *msg);
     // Fast integer rendering, decimal routines also compensate for broken DA A.
     // These save about 0.5 ms per integer versus __[u]itoa(), important in
     // periodic tracing.

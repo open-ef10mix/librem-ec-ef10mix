@@ -23,7 +23,7 @@ void debug_puts_xdata(const __xdata char *s)
     }
 }
 
-void debug_print(uint16_t file, uint16_t line, const char *fmt, ...) {
+void debug_print_format(uint16_t file, uint16_t line, const char *fmt, ...) {
     field_log_location(file, line);
 
     va_list args;
@@ -32,7 +32,12 @@ void debug_print(uint16_t file, uint16_t line, const char *fmt, ...) {
     va_end(args);
 }
 
-void debug_print_event(uint8_t event, uint16_t file, uint16_t line,
+void debug_print_fixed(uint16_t file, uint16_t line, const __code char *msg) {
+    field_log_location(file, line);
+    debug_puts_code(msg);
+}
+
+void debug_print_event_format(uint8_t event, uint16_t file, uint16_t line,
     const char *fmt, ...) {
     field_log_event(event, file, line);
 
@@ -40,6 +45,12 @@ void debug_print_event(uint8_t event, uint16_t file, uint16_t line,
     va_start(args, fmt);
     vprintf(fmt, args);
     va_end(args);
+}
+
+void debug_print_event_fixed(uint8_t event, uint16_t file, uint16_t line,
+    const char __code *msg) {
+    field_log_event(event, file, line);
+    debug_puts_code(msg);
 }
 
 // BCD tables each nibble of a 16-bit value.  (Generated from a spreadsheet.)
