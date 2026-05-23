@@ -455,6 +455,7 @@ unsafe fn debug_cmd_debug_log(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result
     let component = 2u8; // ComponentDebugLog, debug_cmd.c
     match cmd {
         "check_fast_decimal" => ec.debug_cmd(component, 0),
+        "check_fast_hexadecimal" => ec.debug_cmd(component, 1),
         _ => Err(Error::Verify),
     }
 }

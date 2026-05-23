@@ -75,13 +75,14 @@
     // periodic tracing.
     const char __xdata *uint16_decimal_fast(uint16_t value, char __xdata *buf);
     const char __xdata *int16_decimal_fast(int16_t value, char __xdata *buf);
+    const char __xdata *uint16_hex_fast(uint16_t value, char __xdata *buf);
     #define DEBUG_CHR(v) putchar(v)
     #define DEBUG_STR(v) debug_puts_code(v)
     #define DEBUG_U16(v) debug_puts_xdata(uint16_decimal_fast(v, debug_integer_str))
     #define DEBUG_I16(v) debug_puts_xdata(int16_decimal_fast(v, debug_integer_str))
-    // printf_fast() has an assembly implementation of %x, it's the fastest
-    // implementation tested (though lacks field width or leading zeros)
-    #define DEBUG_H16(v) printf_fast("%x", v)
+    // Although printf_fast does work for "%x" (and is fast), it costs a lot of
+    // code space to link it in just for %x.
+    #define DEBUG_H16(v) debug_puts_xdata(uint16_hex_fast(v, debug_integer_str))
     #define DEBUG_ENDL() do { DEBUG_SILENT_IMPL(); putchar('\n'); } while (0)
 #else
     #define DEBUG(...) DEBUG_SILENT_IMPL()

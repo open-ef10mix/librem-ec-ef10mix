@@ -81,6 +81,12 @@ const uint8_t __code bcd_n3_d01[16] = {
     0x68, 0x64, 0x60, 0x56, 0x52, 0x48, 0x44, 0x40,
 };
 
+// Hexadecimal digits
+const char __code hexadecimalDigits[16] = {
+    '0', '1', '2', '3', '4', '5', '6', '7',
+    '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
+};
+
 // Add an 8-bit BCD value to a 3-digit BCD accumulator.  No carry is performed
 // out of the third BCD digit, so this works for sums up to BCD 999.
 static uint16_t bcd_accumulate_3digit(uint16_t accum, uint8_t add) __naked
@@ -222,6 +228,22 @@ const char __xdata *int16_decimal_fast(int16_t value, char __xdata *buf)
     return buf;
 }
 
+// Render a 16-bit unsigned integer to hexadecimal, using a 5-character buffer,
+// including a terminating null character and _with_ leading 0s.  Returns buf.
+const char __xdata *uint16_hex_fast(uint16_t value, char __xdata *buf)
+{
+    buf[4] = 0;
+    buf[3] = hexadecimalDigits[value & 0x0F];
+    value >>= 4;
+    buf[2] = hexadecimalDigits[value & 0x0F];
+    value >>= 4;
+    buf[1] = hexadecimalDigits[value & 0x0F];
+    value >>= 4;
+    buf[0] = hexadecimalDigits[value & 0x0F];
+    value >>= 4;
+    return buf;
+}
+
 void debug_hexdump_xdata(const uint8_t __xdata *start,
     const uint8_t __xdata *end)
 {
@@ -279,6 +301,8 @@ enum DebugLogDebugCmd
 {
     // Check the fast decimal rendering above against printf
     DebugLogDebugCmdCheckFastDecimal,
+    // Check the fast hexadecimal rendering above against printf
+    DebugLogDebugCmdCheckFastHexadecimal,
 };
 
 // We can only check a subset of values at a time without tripping WDT.  Run the
@@ -315,6 +339,28 @@ bool debug_log_debug_cmd(uint8_t cmd)
             }
             while(value != debug_check_fast_decimal_next);
             DEBUG("Finished checking fast decimal formatting\n");
+            return true;
+        }
+    case DebugLogDebugCmdCheckFastHexadecimal:
+        {
+            uint16_t value = 0;
+            DEBUG("Check fast hexadecimal rendering...\n",
+                value, debug_check_fast_decimal_next);
+            static char __xdata actual[5], expected[5];
+            actual[4] = 0;
+            expected[4] = 0;
+            do
+            {
+                sprintf(expected, "%04X", value);
+                uint16_hex_fast(value, actual);
+                if(memcmp(actual, expected, 4)) {
+                    DEBUG("Error at %04X: actual %s, expected %s\n", value,
+                        actual, expected);
+                }
+                ++value;
+            }
+            while(value);
+            DEBUG("Finished checking fast hexadecimal formatting\n");
             return true;
         }
     default:
