@@ -301,7 +301,10 @@ enum DebugLogDebugCmd
 {
     // Check the fast decimal rendering above against printf
     DebugLogDebugCmdCheckFastDecimal,
-    // Check the fast hexadecimal rendering above against printf
+    // The fast hexadecimal rendering self-test is no longer implemented - it
+    // costs much more ROM space than it's worth.  If any changes are made to
+    // the fast rendering implementation, bring back the test.  The enum value
+    // remains so we do not reuse the debug command index for an unrelated test.
     DebugLogDebugCmdCheckFastHexadecimal,
 };
 
@@ -339,28 +342,6 @@ bool debug_log_debug_cmd(uint8_t cmd)
             }
             while(value != debug_check_fast_decimal_next);
             DEBUG("Finished checking fast decimal formatting\n");
-            return true;
-        }
-    case DebugLogDebugCmdCheckFastHexadecimal:
-        {
-            uint16_t value = 0;
-            DEBUG("Check fast hexadecimal rendering...\n",
-                value, debug_check_fast_decimal_next);
-            static char __xdata actual[5], expected[5];
-            actual[4] = 0;
-            expected[4] = 0;
-            do
-            {
-                sprintf(expected, "%04X", value);
-                uint16_hex_fast(value, actual);
-                if(memcmp(actual, expected, 4)) {
-                    DEBUG("Error at %04X: actual %s, expected %s\n", value,
-                        actual, expected);
-                }
-                ++value;
-            }
-            while(value);
-            DEBUG("Finished checking fast hexadecimal formatting\n");
             return true;
         }
     default:
