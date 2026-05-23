@@ -299,52 +299,18 @@ bool has_assertion_changed(const char __code *trace_name, bool input,
 
 enum DebugLogDebugCmd
 {
-    // Check the fast decimal rendering above against printf
+    // The fast integer rendering self-tests are no longer implemented - they
+    // cost much more ROM space than they are worth.  If any changes are made to
+    // the fast rendering implementations, bring back the tests.  The enum
+    // values remain so we do not reuse the debug command indices for unrelated
+    // tests.
     DebugLogDebugCmdCheckFastDecimal,
-    // The fast hexadecimal rendering self-test is no longer implemented - it
-    // costs much more ROM space than it's worth.  If any changes are made to
-    // the fast rendering implementation, bring back the test.  The enum value
-    // remains so we do not reuse the debug command index for an unrelated test.
     DebugLogDebugCmdCheckFastHexadecimal,
-};
-
-// We can only check a subset of values at a time without tripping WDT.  Run the
-// debug command multiple times to check the whole range.  (WDT may still trip
-// if failures occur, because printing the output adds a lot of time, that's
-// OK.)
-static uint16_t debug_check_fast_decimal_next = 0;
-enum
-{
-    DebugCheckFastDecimalTestRange = 0x400,
 };
 
 bool debug_log_debug_cmd(uint8_t cmd)
 {
-    switch(cmd) {
-    case DebugLogDebugCmdCheckFastDecimal:
-        {
-            uint16_t value = debug_check_fast_decimal_next;
-            debug_check_fast_decimal_next += DebugCheckFastDecimalTestRange;
-            DEBUG("Check fast decimal rendering from %04X to %04X...\n",
-                value, debug_check_fast_decimal_next);
-            static char __xdata actual[6], expected[6];
-            actual[5] = 0;
-            expected[5] = 0;
-            do
-            {
-                sprintf(expected, "%05u", value);
-                uint16_5digit_fast(value, actual);
-                if(memcmp(actual, expected, 5)) {
-                    DEBUG("Error at %04X: actual %s, expected %s\n", value,
-                        actual, expected);
-                }
-                ++value;
-            }
-            while(value != debug_check_fast_decimal_next);
-            DEBUG("Finished checking fast decimal formatting\n");
-            return true;
-        }
-    default:
-        return false;
-    }
+    // There aren't any tests in this group implemented currently
+    cmd;
+    return false;
 }
