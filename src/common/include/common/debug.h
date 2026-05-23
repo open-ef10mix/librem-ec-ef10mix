@@ -35,8 +35,9 @@
 #endif
 
 // Output implementation - when level is high enough, the trace is written too.
-#define DEBUG_OUTPUT_IMPL(...) do { DEBUG_SILENT_IMPL(); printf(__VA_ARGS__); } while(0)
-#define DEBUG_OUTPUT_IMPL_EVENT(event, ...) do { DEBUG_SILENT_IMPL_EVENT(event); printf(__VA_ARGS__); } while (0)
+#define DEBUG_OUTPUT_IMPL(...) debug_print(FILE_DBG_ID, __LINE__, __VA_ARGS__)
+#define DEBUG_OUTPUT_IMPL_EVENT(event, ...) \
+    debug_print_event(event, FILE_DBG_ID, __LINE__, __VA_ARGS__)
 
 #if LEVEL >= LEVEL_TRACE
     // Trace level statements don't log locations to the field log, they only
@@ -55,16 +56,25 @@
     // sensitive tracing, such as periodic 1-second traces, construct the trace
     // manually.  Keep these traces to a minimum, avoid spamming the console.
     extern char debug_integer_str[7];
-    // Fast integer rendering, decimal routines also compensate for broken DA A.
-    // These save about 0.5 ms per integer versus __[u]itoa(), important in
-    // periodic tracing.
-    const char __xdata *uint16_decimal_fast(uint16_t value, char __xdata *buf);
-    const char __xdata *int16_decimal_fast(int16_t value, char __xdata *buf);
     // puts() appends a newline we don't want (but it's just a putchar loop
     // anyway).  Explicit __code/__xdata versions rather than a generic pointer
     // are significant; saves 2 ms for the battery 1-second trace.
     void debug_puts_code(const __code char *s);
     void debug_puts_xdata(const __xdata char *s);
+    // Log a file+line to the field log, then print to debug output.  Since this
+    // is used in DEBUG(), etc., it's important to keep this down to a single
+    // function call - adding a second costs 4+ KB of code space since these
+    // are used so much.
+    void debug_print(uint16_t file, uint16_t line, const char *fmt, ...);
+    // Log an event, file, and line to the field log, then print to debug
+    // output.  Implements INFO_EVENT(), etc.
+    void debug_print_event(uint8_t event, uint16_t file, uint16_t line,
+        const char *fmt, ...);
+    // Fast integer rendering, decimal routines also compensate for broken DA A.
+    // These save about 0.5 ms per integer versus __[u]itoa(), important in
+    // periodic tracing.
+    const char __xdata *uint16_decimal_fast(uint16_t value, char __xdata *buf);
+    const char __xdata *int16_decimal_fast(int16_t value, char __xdata *buf);
     #define DEBUG_CHR(v) putchar(v)
     #define DEBUG_STR(v) debug_puts_code(v)
     #define DEBUG_U16(v) debug_puts_xdata(uint16_decimal_fast(v, debug_integer_str))

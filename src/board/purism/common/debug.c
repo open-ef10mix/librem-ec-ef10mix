@@ -23,6 +23,25 @@ void debug_puts_xdata(const __xdata char *s)
     }
 }
 
+void debug_print(uint16_t file, uint16_t line, const char *fmt, ...) {
+    field_log_location(file, line);
+
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+}
+
+void debug_print_event(uint8_t event, uint16_t file, uint16_t line,
+    const char *fmt, ...) {
+    field_log_event(event, file, line);
+
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+}
+
 // BCD tables each nibble of a 16-bit value.  (Generated from a spreadsheet.)
 // n0 - least significant nibble, yields up to 2 digits.
 const uint8_t __code bcd_n0[16] = {
