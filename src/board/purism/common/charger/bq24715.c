@@ -432,46 +432,34 @@ bool battery_charger_is_enabled(void) {
     return charger_charge_current_mA != 0;
 }
 
-void battery_charger_debug(void) {
+void battery_charger_show_var(const char __code *name, uint8_t index,
+    const char __code *fmt) {
+    DEBUG("  %s: ", name);
     uint16_t data = 0;
-    int res = 0;
+    int res = smbus_read(CHARGER_ADDRESS, index, &data);
+    if (res < 0) {
+        DEBUG("ERROR %04X", -res);
+    } else {
+        DEBUG(fmt, data);
+    }
+    DEBUG("\n");
+}
 
+void battery_charger_debug(void) {
     // If the charger isn't powered, just say so.
     if (!bq24715_powered) {
         DEBUG("Charger (bq24715) is not powered\n");
         return;
     }
 
-    #define commandx(N, A, V) { \
-        DEBUG("  " #N ": "); \
-        res = smbus_read(A, V, &data); \
-        if (res < 0) { \
-            DEBUG("ERROR %04X\n", -res); \
-        } else { \
-            DEBUG("%04X\n", data); \
-        } \
-    }
-
-    #define command(N, A, V) { \
-        DEBUG("  " #N ": "); \
-        res = smbus_read(A, V, &data); \
-        if (res < 0) { \
-            DEBUG("ERROR %04X\n", -res); \
-        } else { \
-            DEBUG("%d\n", data); \
-        } \
-    }
-
     DEBUG("Charger (bq24715):\n");
-    commandx(ChargeOption0, CHARGER_ADDRESS, Bq24715RegChargeOption);
-    command(ChargeCurrent, CHARGER_ADDRESS, Bq24715RegChargeCurrent);
-    command(ChargeVoltage, CHARGER_ADDRESS, Bq24715RegChargeVoltage);
-    command(MinSysVoltage, CHARGER_ADDRESS, Bq24715RegMinSysVoltage);
-    command(InputCurrent, CHARGER_ADDRESS, Bq24715RegInputCurrent);
-    commandx(ManufacturerID, CHARGER_ADDRESS, Bq24715RegManufacturerID);
-    commandx(DeviceID, CHARGER_ADDRESS, Bq24715RegDeviceID);
-
-    #undef command
+    battery_charger_show_var("ChargeOption0", Bq24715RegChargeOption, "%04X");
+    battery_charger_show_var("ChargeCurrent", Bq24715RegChargeCurrent, "%d");
+    battery_charger_show_var("ChargeVoltage", Bq24715RegChargeVoltage, "%d");
+    battery_charger_show_var("MinSysVoltage", Bq24715RegMinSysVoltage, "%d");
+    battery_charger_show_var("InputCurrent", Bq24715RegInputCurrent, "%d");
+    battery_charger_show_var("ManufacturerID", Bq24715RegManufacturerID, "%04X");
+    battery_charger_show_var("DeviceID", Bq24715RegDeviceID, "%04X");
 }
 
 static bool bq24715_validate_param(uint8_t index, uint16_t expected)
