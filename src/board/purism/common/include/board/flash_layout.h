@@ -3,6 +3,8 @@
 #ifndef _FLASH_FLASH_LAYOUT_H
 #define _FLASH_FLASH_LAYOUT_H
 
+#include "features.h"
+
 // Some large (but infrequently-changed) data is stored in flash.
 //
 // All of our boards have backup flash.  Some (but not all) also have e-flash.
@@ -36,4 +38,8 @@
 // Flash data storage sector addresses
 #define KEYMAP_FLASH_ADDRESS DATA_FLASH_ADDRESS_FROM_END(1)
 #define FIELD_LOG_FLASH_ADDRESS DATA_FLASH_ADDRESS_FROM_END(2)
+#if LACK_RTC_WELL_BATTERY
+#define BRAM_FLASH_ADDRESS DATA_FLASH_ADDRESS_FROM_END(3)
+#endif
+
 #endif // _FLASH_FLASH_LAYOUT_H

@@ -5,6 +5,7 @@
 #include <board/acpi.h>
 #include <board/battery.h>
 #include <board/board.h>
+#include <board/bram.h>
 #include <board/config.h>
 #include <board/fan.h>
 #include <board/features.h>
@@ -150,6 +151,8 @@ static void power_off_s5(void) {
     board_power_off_s5();
 
     update_power_state();
+
+    bram_save();
 }
 
 static void power_on_s0(void) {

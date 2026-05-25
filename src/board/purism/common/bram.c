@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <board/bram.h>
+#include <board/features.h>
+#include <board/flash.h>
+#include <board/flash_layout.h>
 #include <common/debug.h>
 #include <ec/bram.h>
 #include <assert.h>
@@ -52,6 +55,11 @@ static void bram_update_parity(void) {
 }
 
 void bram_init(void) {
+#if LACK_RTC_WELL_BATTERY
+    flash_read(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
+        sizeof(*persistent_settings));
+#endif
+
     if (bram_calculate_parity() == persistent_settings->parity_check) {
         DEBUG("BRAM OK, start %d end %d\n", bram_get_battery_start_threshold(),
             bram_get_battery_end_threshold());
@@ -71,6 +79,14 @@ void bram_reset(void) {
 
     // Set default parity
     bram_update_parity();
+}
+
+void bram_save(void) {
+#if LACK_RTC_WELL_BATTERY
+    flash_erase(BRAM_FLASH_ADDRESS);
+    flash_write(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
+        sizeof(*persistent_settings));
+#endif
 }
 
 uint8_t bram_get_battery_start_threshold(void) {

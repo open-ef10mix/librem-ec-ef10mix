@@ -13,6 +13,10 @@ void bram_init(void);
 // Reset BRAM to defaults.
 void bram_reset(void);
 
+// Save BRAM.  (On boards lacking RTC well battery backup, this writes BRAM back
+// to flash.)
+void bram_save(void);
+
 // Default settings.  bram_*() doesn't implement any settings business logic, so
 // these are used elsewhere as defaults also if the setting values don't make
 // sense.
