@@ -248,8 +248,3 @@ void board_1s_event(void) {
 void board_battery_update_state(void) {
     sbs_battery_update(&I2C_1);
 }
-
-void bram_set_value(uint8_t offset, uint8_t value) {
-    offset;
-    value;
-}

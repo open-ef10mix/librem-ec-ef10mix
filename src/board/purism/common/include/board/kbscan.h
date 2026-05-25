@@ -21,9 +21,6 @@ extern uint8_t kbscan_matrix[KM_OUT];
 void kbscan_init(void);
 void kbscan_event(void);
 
-bool kbscan_get_function_toggle_enabled(void);
-void kbscan_set_function_toggle_enabled(bool value);
-
 // Check if Fn+Esc is held using the realtime key state.  This bypasses all
 // logical state used for keyboard events, including debouncing, rejected
 // keypresses, ghosts, etc.  It works even when keyboard scanning is not active,

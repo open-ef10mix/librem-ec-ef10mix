@@ -14,42 +14,6 @@
 #include <librem_14/events.h>
 #include <librem_14/gpio.h>
 
-// Librem 14 has a checksum for the BRAM values just after the settings region
-#define BRAM_CHECKSUM BRAM_OFFSET_MAX
-
-// see if BRAM has valid content, if not clear it and mark
-static bool bram_init(void) {
-    int i;
-    uint8_t sum=42;
-
-    for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
-        sum ^= BRAM[i];
-    if (sum == BRAM[BRAM_CHECKSUM]) {
-        INFO_EVENT(L14EventInfoBramOk, "BRAM valid\n");
-        return true;
-    } else {
-        INFO_EVENT(L14EventInfoBramReset, "BRAM invalid, clearing\n");
-        for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
-            BRAM[i] = 0x00;
-        BRAM[BRAM_CHECKSUM] = 42;
-        return false;
-    }
-}
-
-void bram_set_value(uint8_t offset, uint8_t value)
-{
-    int i;
-    uint8_t sum=42;
-
-    if (offset < BRAM_OFFSET)
-        return;
-
-    BRAM[offset] = value;
-    for (i=BRAM_OFFSET; i<BRAM_OFFSET_MAX; i++)
-        sum ^= BRAM[i];
-    BRAM[BRAM_CHECKSUM] = sum;
-}
-
 void board_console_init(void) {
 }
 
@@ -84,15 +48,6 @@ void board_init(void) {
     GCR2 |= (1 << 5); // SMB3E
 
     board_battery_init();
-
-    if (bram_init()) {
-        DEBUG("BRAM OK, start %d end %d\n", BRAM[BRAM_CHARGE_START_THRES], BRAM[BRAM_CHARGE_END_THRES]);
-        battery_set_start_threshold(BRAM[BRAM_CHARGE_START_THRES]);
-        battery_set_end_threshold(BRAM[BRAM_CHARGE_END_THRES]);
-        kbscan_set_function_toggle_enabled(BRAM[BRAM_FUNCTION_TOGGLE]);
-
-    } else
-        battery_reset();
 }
 
 // called every main loop cycle, careful

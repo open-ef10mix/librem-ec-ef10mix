@@ -2,6 +2,7 @@
 
 #include <arch/delay.h>
 #include <board/battery.h>
+#include <board/bram.h>
 #include <board/smbus.h>
 #include <board/gpio.h>
 #include <board/board.h>
@@ -10,24 +11,14 @@
 #include <board/peci.h>
 #include <common/debug.h>
 
-// Default values to disable battery charging thresholds
-#define BATTERY_START_DEFAULT   90
+// Minimum start threshold.  Never allow a start threshold below 20% - plugging
+// in the system while at 20% or less will always start chargin.
 #define BATTERY_START_MIN	20
-#define BATTERY_END_DEFAULT     100
-
-// Represents a battery percentage level, below which charging will begin.
-// Valid values are [0, 100]
-// A value of 0 turns off the start threshold control.
-static uint8_t battery_start_threshold = BATTERY_START_DEFAULT;
-
-// Represents a battery percentage level, above which charging will stop.
-// Valid values are [0, 100]
-// A value of 100 turns off the stop threshold control.
-static uint8_t battery_end_threshold = BATTERY_END_DEFAULT;
 
 uint8_t battery_get_start_threshold(void) {
+    uint8_t battery_start_threshold = bram_get_battery_start_threshold();
     if (battery_start_threshold > 100)
-        return BATTERY_START_DEFAULT;
+        return BRAM_BATTERY_START_THRESHOLD_DEFAULT;
     if (battery_start_threshold < BATTERY_START_MIN)
         return BATTERY_START_MIN;
 
@@ -35,26 +26,25 @@ uint8_t battery_get_start_threshold(void) {
 }
 
 bool battery_set_start_threshold(uint8_t value) {
-    if (value < BATTERY_START_MIN || value > 100 || value >= battery_end_threshold)
+    if (value < BATTERY_START_MIN || value > 100 || value >= battery_get_end_threshold())
         return false;
 
-    battery_start_threshold = value;
-    bram_set_value(BRAM_CHARGE_START_THRES, battery_start_threshold);
+    bram_set_battery_start_threshold(value);
     return true;
 }
 
 uint8_t battery_get_end_threshold(void) {
+    uint8_t battery_end_threshold = bram_get_battery_end_threshold();
     if (battery_end_threshold > 100)
-        return BATTERY_END_DEFAULT;
+        return BRAM_BATTERY_END_THRESHOLD_DEFAULT;
     return battery_end_threshold;
 }
 
 bool battery_set_end_threshold(uint8_t value) {
-    if (value > 100 || value <= battery_start_threshold)
+    if (value > 100 || value <= battery_get_start_threshold())
         return false;
 
-    battery_end_threshold = value;
-    bram_set_value(BRAM_CHARGE_END_THRES, battery_end_threshold);
+    bram_set_battery_end_threshold(value);
     return true;
 }
 
@@ -204,12 +194,6 @@ void battery_1s_event(void) {
             battery_present ? battery_charge : FieldLogBatteryNotPresent);
         battery_charger_configure();
     }
-}
-
-void battery_reset(void) {
-    DEBUG("battery_reset()\n");
-    battery_set_start_threshold(BATTERY_START_DEFAULT);
-    battery_set_end_threshold(BATTERY_END_DEFAULT);
 }
 
 void battery_print_batinfo(void)

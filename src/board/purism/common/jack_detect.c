@@ -4,6 +4,7 @@
 #include <board/gpio.h>
 #include <board/power.h>
 #include <board/board.h>
+#include <board/bram.h>
 #include <common/debug.h>
 #include <ec/bram.h>
 #include <arch/time.h>
@@ -56,8 +57,8 @@ enum
     JDStateAssertPushTimeMs = 10,
 };
 
-// The BRAM byte BRAM_JACK_DETECT_STATUS keeps track of the jack detect enable
-// setting.  The default '0' state is 'enabled' so support is activated by
+// The BRAM EC jack detect setting keeps track of the jack detect enable state.
+// The default '0' state is 'enabled' so support is activated by
 // default when updating.
 //
 // On v1-01, disabling EC jack detect causes coreboot to also disable jack
@@ -67,11 +68,6 @@ enum
 // jack detect assert never causes this shutoff; fallback is not needed).  If
 // the jack detect is disabled anyway, it will not be possible to select
 // headphones.
-enum BramJackDetect
-{
-    BramJackDetectEnabled = 0,
-    BramJackDetectDisabled = 1,
-};
 
 void jack_detect_trace_initial_state(void)
 {
@@ -87,17 +83,17 @@ void jack_detect_trace_initial_state(void)
 
 bool jack_detect_enabled(void)
 {
-    return BRAM[BRAM_JACK_DETECT_STATUS] == BramJackDetectEnabled;
+    return !bram_get_ec_jack_detect_disabled();
 }
 
 void jack_detect_enable(bool enable)
 {
     if(enable) {
         INFO_EVENT(EventInfoJackDetectEnabled, "Jack detect: enabled\n");
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectEnabled);
+        bram_set_ec_jack_detect_disabled(0);
     } else {
         INFO_EVENT(EventInfoJackDetectDisabled, "Jack detect: disabled\n");
-        bram_set_value(BRAM_JACK_DETECT_STATUS, BramJackDetectDisabled);
+        bram_set_ec_jack_detect_disabled(1);
     }
     // Fast event will update jd_state if needed and take appropriate action
 }

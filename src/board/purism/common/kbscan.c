@@ -3,7 +3,7 @@
 #include <arch/delay.h>
 #include <arch/time.h>
 #include <board/acpi.h>
-#include <board/board.h>
+#include <board/bram.h>
 #include <board/fan.h>
 #include <board/gpio.h>
 #include <board/kbc.h>
@@ -24,7 +24,6 @@
 // Fn.  When function toggle is on (from the Fn Tg key), F1-F12 swap roles - the
 // special functions activate by default and F## activates with Fn.  This
 // doesn't affect any other keys with Fn overlays.
-static bool kbscan_function_toggle_enabled = false;
 
 bool kbscan_enabled = false;
 uint16_t kbscan_repeat_period = 91;
@@ -33,15 +32,6 @@ uint16_t kbscan_repeat_delay = 500;
 uint8_t kbscan_matrix[KM_OUT] = { 0 };
 
 uint8_t sci_extra = 0;
-
-bool kbscan_get_function_toggle_enabled(void) {
-    return kbscan_function_toggle_enabled;
-}
-
-void kbscan_set_function_toggle_enabled(bool value) {
-    kbscan_function_toggle_enabled = value;
-    bram_set_value(BRAM_FUNCTION_TOGGLE, kbscan_function_toggle_enabled);
-}
 
 bool kbscan_apply_function_toggle(uint16_t key) {
     switch(key)
@@ -263,7 +253,7 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t *fn_pressed) {
                     break;
                 case FN_TOGGLE:
                     if (pressed) {
-                        kbscan_set_function_toggle_enabled(!kbscan_function_toggle_enabled);
+                        bram_set_fn_tg_enabled(!bram_get_fn_tg_enabled());
                     }
                     break;
             }
@@ -439,7 +429,7 @@ void kbscan_event(void) {
                             // For F## keys, if Fn Tg is enabled, we swap the
                             // layers.  Check layer 0 to see if it's an F## key.
                             keymap_get(0, i, j, &key);
-                            if (key && kbscan_function_toggle_enabled &&
+                            if (key && bram_get_fn_tg_enabled() &&
                                 kbscan_apply_function_toggle(key)) {
                                 kbscan.last_layer[i][j] = kbscan.fn_pressed ^ 1;
                             }

@@ -2,7 +2,7 @@
 
 #include <board/config.h>
 
-#include <board/battery.h>
+#include <board/bram.h>
 #include <board/keymap.h>
 #include <common/debug.h>
 
@@ -11,7 +11,7 @@
  */
 void config_reset(void) {
     INFO_EVENT(EventInfoConfigReset, "Reset configuration\n");
-    battery_reset();
+    bram_reset();
     keymap_erase_config();
     keymap_load_default();
 }

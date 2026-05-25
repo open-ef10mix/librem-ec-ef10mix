@@ -8,6 +8,7 @@
 #include <arch/time.h>
 #include <board/battery.h>
 #include <board/board.h>
+#include <board/bram.h>
 #include <board/ecpm.h>
 #include <board/espi.h>
 #include <board/gpio.h>
@@ -91,6 +92,7 @@ void init(void) {
     wdt_init(WDT_TMO_26B);
     wdt_enable();
 #endif
+    bram_init();
 
     //TODO: INTC
 

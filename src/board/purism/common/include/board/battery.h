@@ -65,14 +65,24 @@ extern uint16_t battery_full_capacity;      // mAh
 extern uint16_t battery_status;
 extern uint16_t battery_cycle_count;
 
+// Get the battery start threshold.  This applies business logic to ensure we
+// always return a valid start threshold, even if the BRAM setting has an
+// invalid value.
 uint8_t battery_get_start_threshold(void);
+// Set the battery start threshold.  The threshold can't be below the minimum or
+// above the end threshold - if it is, it's ignored and the function returns
+// false.
 bool battery_set_start_threshold(uint8_t value);
 
+// Get the battery end threshold.  This applies business logic to ensure we
+// always return a valid end threshold, even if the BRAM setting has an
+// invalid value.
 uint8_t battery_get_end_threshold(void);
+// Set the battery end threshold.  It can't be below the start threshold or
+// above 100% - if it is, it's ignored and the function returns false.
 bool battery_set_end_threshold(uint8_t value);
 
 void battery_1s_event(void);
-void battery_reset(void);
 
 // Print the battery information above to the debug console
 void battery_print_batinfo(void);
