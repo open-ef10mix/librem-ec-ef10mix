@@ -48,4 +48,9 @@
     #define HAVE_PWM_FAN1 0
 #endif
 
+// Board lacks RTC well battery backup (BRAM will reset if system powers off)
+#ifndef LACK_RTC_WELL_BATTERY
+    #define LACK_RTC_WELL_BATTERY 0
+#endif
+
 #endif

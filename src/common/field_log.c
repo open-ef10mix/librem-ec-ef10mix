@@ -2,6 +2,7 @@
 
 #include <common/field_log.h>
 #include <arch/time.h>
+#include <board/features.h>
 #include <board/flash.h>
 #include <board/flash_layout.h>
 #include <common/macro.h>
@@ -121,6 +122,15 @@ uint8_t event_elapsed_8bit(uint16_t elapsed_ms) {
 }
 
 void field_log_init(void) {
+#if LACK_RTC_WELL_BATTERY
+    // This board lacks RTC well battery backup.  Unfortunately, that means the
+    // field log can't store a sudden shutoff affecting the EC.  (Sudden
+    // shutoffs affecting the SoC only are still OK.)
+    //
+    // The BRAM starts up with junk every time the EC comes on, so zero it.
+    // Don't overwrite a potentially valid flash log with garbage from BRAM.
+    memset(current_log, 0, sizeof(struct field_log));
+#else
     // If the current log contains a failure, copy it to the failed log.
     // If the BRAM contains garbage, we might match this on garbage and copy
     // that to the failed log.  But in that case, both logs are garbage, so this
@@ -147,6 +157,7 @@ void field_log_init(void) {
         // Current log must be garbage.  Start from scratch.
         memset(current_log, 0, sizeof(struct field_log));
     }
+#endif
 
     // Battery status is initially unknown
     current_log->battery_percent = FieldLogBatteryUnknown;
