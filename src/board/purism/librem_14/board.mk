@@ -32,9 +32,6 @@ CFLAGS+=-DHAVE_POWER_TP_ON=1
 CFLAGS+=-DHAVE_XLP_OUT=0
 CFLAGS+=-DHAVE_PWM_FAN1=1
 
-# The EC in Librem 14 lacks e-flash, put runtime data in backup flash
-CFLAGS+=-DFLASH_RUNTIME_DATA_IN_BACKUP=1
-
 # Custom fan curve
 CFLAGS+=-DBOARD_HEATUP=5
 CFLAGS+=-DBOARD_COOLDOWN=20

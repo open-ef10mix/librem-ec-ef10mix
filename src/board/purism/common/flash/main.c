@@ -16,11 +16,7 @@ volatile uint8_t __xdata __at(0x103D) ECINDAR2;
 volatile uint8_t __xdata __at(0x103E) ECINDAR3;
 volatile uint8_t __xdata __at(0x103F) ECINDDR;
 
-#if FLASH_RUNTIME_DATA_IN_BACKUP
 #define SPI_DEVICE                  (0xF0)  // Backup flash
-#else
-#define SPI_DEVICE                  (0x70)  // e-flash
-#endif
 
 #define SPI_FOLLOW_MODE             (0x0F)
 #define SPI_CHIP_SELECT             (0xFD)
@@ -32,11 +28,7 @@ volatile uint8_t __xdata __at(0x103F) ECINDDR;
 #define SPI_WRITE_ENABLE_COMMAND    (0x06)
 #define SPI_READ_STATUS_COMMAND     (0x05)
 
-#if FLASH_RUNTIME_DATA_IN_BACKUP
 #define SPI_ERASE_SECTOR_COMMAND    (0x20)  // Backup flash 4K erase
-#else
-#define SPI_ERASE_SECTOR_COMMAND    (0xD7)  // e-flash 1K erase
-#endif
 
 #define SPI_STATUS_WIP              (0x01)
 
