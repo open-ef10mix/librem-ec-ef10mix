@@ -60,11 +60,6 @@ struct field_log __xdata *current_log = (struct field_log __xdata *)(&BRAM[0]);
 // failed log in the current log (the EC reset unexpectedly) it is copied to the
 // failed log.  If a failure occurs that does not reset the EC, the current log
 // is copied to the failed log then.
-//
-// The failed log is held in the second-to-last sector of flash, so we can use
-// the whole top BRAM for the current log, yet still persist the failed log
-// through EC resets.  (The keymap already has the last sector.)
-const uint32_t FailedLogFlashAddr = DATA_FLASH_ADDRESS_FROM_END(2);
 
 // Timestamp of last event
 uint16_t last_timestamp = 0;
@@ -210,8 +205,8 @@ void field_log_event(uint8_t event, uint16_t file, uint16_t line) {
 
 void field_log_failure() {
     // Store the failure log by copying the current log to the failed log
-    flash_erase(FailedLogFlashAddr);
-    flash_write(FailedLogFlashAddr, (uint8_t*)current_log, sizeof(struct field_log));
+    flash_erase(FIELD_LOG_FLASH_ADDRESS);
+    flash_write(FIELD_LOG_FLASH_ADDRESS, (uint8_t*)current_log, sizeof(struct field_log));
 }
 
 void field_log_copy(bool current, uint8_t __xdata *buffer) {
@@ -219,7 +214,7 @@ void field_log_copy(bool current, uint8_t __xdata *buffer) {
     if (current)
         *dest = *current_log;
     else
-        flash_read(FailedLogFlashAddr, (uint8_t*)buffer, sizeof(struct field_log));
+        flash_read(FIELD_LOG_FLASH_ADDRESS, (uint8_t*)buffer, sizeof(struct field_log));
 }
 
 void field_log_1s_event(void) {

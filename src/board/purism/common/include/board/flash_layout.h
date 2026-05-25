@@ -33,4 +33,7 @@
 #define DATA_FLASH_ADDRESS_FROM_END(sector_from_end) \
     (DATA_FLASH_SIZE - (sector_from_end)*DATA_FLASH_SECTOR_SIZE)
 
+// Flash data storage sector addresses
+#define KEYMAP_FLASH_ADDRESS DATA_FLASH_ADDRESS_FROM_END(1)
+#define FIELD_LOG_FLASH_ADDRESS DATA_FLASH_ADDRESS_FROM_END(2)
 #endif // _FLASH_FLASH_LAYOUT_H
