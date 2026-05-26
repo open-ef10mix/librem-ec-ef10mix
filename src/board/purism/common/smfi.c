@@ -18,6 +18,7 @@
 #include <string.h>
 
 #ifndef __SCRATCH__
+    #include <board/bram.h>
     #include <board/debug_cmd.h>
     #include <board/scratch.h>
     #include <board/jack_detect.h>
@@ -332,6 +333,9 @@ static enum Result cmd_spi(void) {
     return cmd_spi_scratch();
 #else // defined(__SCRATCH__)
     if (smfi_cmd[SMFI_CMD_DATA] & CMD_SPI_FLAG_SCRATCH) {
+        // Save BRAM, since we will not go to S5 before resetting in this case.
+        bram_save();
+
         // The scratch ROM will reset the EC to exit.  Indicate a clean shutdown
         // in the field log before entering scratch.
         INFO_EVENT(EventInfoEnterScratch, "Entering scratch ROM\n");
