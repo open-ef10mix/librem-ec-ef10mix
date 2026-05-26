@@ -13,4 +13,7 @@ void ec_init(void);
 // boot again after asserting RSMRST#).
 void ec_vcc_power_status(bool on);
 
+// This EC has wdt.h and a watchdog timer implementation
+#define EC_HAS_WDT
+
 #endif // _EC_EC_H
