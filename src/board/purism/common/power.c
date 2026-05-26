@@ -31,6 +31,8 @@
 extern uint8_t main_cycle;
 
 enum PowerState power_state = POWER_STATE_DEFAULT;
+// Elapsed timer started when we enter the current power state.
+static uint16_t power_state_elapsed_start = 0;
 
 // PECI result codes documented in Intel 326199-004 section 7.1.2
 enum PeciResult
@@ -81,6 +83,7 @@ void update_power_state(void) {
     enum PowerState new_power_state = calculate_power_state();
     if (power_state != new_power_state) {
         power_state = new_power_state;
+        power_state_elapsed_start = elapsed_time_saturating_start();
 
     #if LEVEL >= LEVEL_DEBUG
         switch (power_state) {
@@ -105,6 +108,12 @@ void update_power_state(void) {
         }
     #endif
     }
+}
+
+// Get the amount of time elapsed since we entered the current power state (in
+// ms), saturating at 32.768 seconds.
+static uint16_t power_state_elapsed(void) {
+    return elapsed_time_saturating_elapsed(&power_state_elapsed_start);
 }
 
 // Enable deep sleep well power
@@ -526,24 +535,11 @@ void power_event(void) {
     // Disable S5 power plane if not needed.  If CPU is in S5 for 7 seconds,
     // it is not restarting.  (During hard reset, the CPU enters S5 briefly
     // but PCH restarts it after a few seconds, do not cut power then.)
-    static uint16_t power_off_s5_start_time = 0;
     uint16_t now = time16_get();
-    if (power_state == POWER_STATE_S5) {
-        if (power_off_s5_start_time == 0) {
-            power_off_s5_start_time = now ? now : 1;    // In case 'now' is 0
-            INFO_EVENT(EventInfoPowerOffToDs5Delay,
-                "Power off to DS5 in 7 sec\n");
-        } else if (now - power_off_s5_start_time >= 7000) {
-            INFO_EVENT(EventInfoPowerOffToDs5Now,
-                "Power off to DS5 now\n");
-            power_off_s5();
-            power_off_s5_start_time = 0;
-        }
-    } else if (power_off_s5_start_time != 0) {
-        INFO_EVENT(EventInfoPowerOffToDs5Cancel,
-            "Cancel power off to DS5 after %d ms\n",
-            now - power_off_s5_start_time);
-        power_off_s5_start_time = 0;
+    if (power_state == POWER_STATE_S5 && power_state_elapsed() >= 7000) {
+        INFO_EVENT(EventInfoPowerOffToDs5Now,
+            "Power off to DS5 now\n");
+        power_off_s5();
     }
 #endif
 
@@ -586,7 +582,24 @@ void power_event(void) {
         // CPU off and AC adapter unplugged
         leds_set_power_state(PowerLedOff);
 
-        if (power_state == POWER_STATE_DS5) {
+        // When we first reach DS5, allow 2 seconds before shutting off.  If the
+        // AC adapter is plugged in with the system off, and if the charger is
+        // only powered by AC on this board, then both the EC and charger are
+        // starting up at the same time.  AC might actually be plugged, but we
+        // don't know it yet because the charger is still initializing.  Allow
+        // 2 seconds for it to start up.
+        //
+        // We don't need to wait any other time - if the AC adapter is unplugged
+        // when we are already in DS5, we can shut down immediately.  (If this
+        // is a transient reset, the system will come back up to DS5 again when
+        // the PD controller negotiates a new contract.)
+        //
+        // This adds a 2 second delay when we first reach DS5 following a host
+        // transition to S5 as well.  We don't really need the delay here
+        // either, but handling the delay this way allows us to share the power
+        // state timer with other states, and there's no need to use additional
+        // RAM to differentiate this state.
+        if (power_state == POWER_STATE_DS5 && power_state_elapsed() >= 2000) {
             INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
             field_log_shutdown();
             power_shutdown();

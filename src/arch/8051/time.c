@@ -41,3 +41,24 @@ void time_init(void) __critical {
 uint32_t time_get(void) __critical {
     return time_overflows;
 }
+
+uint16_t elapsed_time_saturating_elapsed(uint16_t __xdata *start)
+{
+    static const uint16_t saturate = 32768;
+
+    // If we previously saturated, we're at the maximum.  0 is used for the
+    // saturation indicator since it's the fastest to test against, and this may
+    // be used during fast events.
+    if(!*start)
+        return saturate;
+
+    // If the elapsed time exceeds the limit, saturate so we don't have to deal
+    // with wraparound.
+    uint16_t elapsed = elapsed_time_saturating_start() - *start;
+    if(elapsed >= saturate) {
+        *start = 0;
+        return saturate;
+    }
+
+    return elapsed;
+}
