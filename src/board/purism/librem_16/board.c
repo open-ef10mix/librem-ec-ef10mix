@@ -13,13 +13,8 @@
 #include <ec/i2c.h>
 #include <ec/pwm.h>
 #include <ec/smbus.h>
+#include <librem_16/events.h>
 #include <librem_16/gpio.h>
-
-// Board-specific events for Librem 16
-enum L16Event {
-    L16EventShutdownNoBattery = EventInfoBoard,     // Hard cutoff due to unknown battery
-    L16EventShutdownBatteryDischarged,              // Hard cutoff due to discharged battery
-};
 
 // Battery thresholds for "low" and "high" power available from battery.  In
 // between, the battery power limit is interpolated in 1% increments, to avoid
@@ -83,10 +78,18 @@ void board_init(void) {
     i2c_reset(&I2C_1, true);
 
     if (sbs_battery_probe(&I2C_1)) {
-        // Battery minimum voltage - causes a hard shutoff if battery voltage
-        // drops below this level, and reported over ACPI.  The battery doesn't
-        // provide this.
-        battery_min_voltage = 9000;
+        // Librem 16 only has one battery option.  Check for its design voltage.
+        if (battery_design_voltage == 11580) {
+            battery_charge_voltage = 13290;
+            battery_charge_max_current = 3000;
+            // Battery minimum voltage - reported over ACPI.  The battery
+            // doesn't provide this.
+            battery_min_voltage = 9000;
+        } else {
+            ERROR_EVENT(L16EventWarningUnknownBattery,
+                "Battery design voltage %d mV unknown, cannot enable charge\n",
+                battery_design_voltage);
+        }
     }
 
     battery_charger_init(9216 /* mV, minimum system voltage */,
