@@ -89,8 +89,7 @@ void init(void) {
     smbus_init();
     smfi_init();
 #ifdef EC_HAS_WDT
-    wdt_init(WDT_TMO_26B);
-    wdt_enable();
+    wdt_start();
 #endif
     bram_init();
 

@@ -3,40 +3,25 @@
 #ifndef _EC_WDT_H
 #define _EC_WDT_H
 
-volatile __sfr __at(0x008e) CKCON;
-#define WDTCNT17	(0x00 << 6) // ~14ms
-#define WDTCNT20	(0x01 << 6) // ~114ms
-#define WDTCNT23	(0x02 << 6) // ~810ms
-#define WDTCNT26	(0x03 << 6) // ~7294ms
-
-volatile __sfr __at(0x00d8) WDTCON;
-#define WDTRST		(1 << 0)
-#define WDTEN		(1 << 1)
-
 /*
- * wdt_init() will setuo the watchdog but not enable it yet
- * timeout:
- * 0 = ~14ms
- * 1 = ~114ms
- * 2 = ~810ms
- * 3 = ~7294ms
+ * Set up the watchdog timer and start it.  The EC configures an interval of
+ * 7-10 seconds, depending on how the EC implements this timer.
+ *
+ * IT8528E uses a 7.294 second watchdog timer.
  */
-void wdt_init(uint8_t timeout);
-/* convenience definitions for timeouts */
-#define WDT_TMO_17B	(0x00)
-#define WDT_TMO_20B	(0x01)
-#define WDT_TMO_23B	(0x02)
-#define WDT_TMO_26B	(0x03)
+void wdt_start();
 
-/* wdt_enable() enables the watchdog,
-   should call wdt_init() first */
-void wdt_enable(void);
-
-/* wdt_disable() resets and disables the watchdog */
+/* Reset and disable the watchdog timer */
 void wdt_disable(void);
 
-/* wdt_trigger() triggers / resets the watchdog,
-   must be called before timeout expires or the EC will reset itself */
+/* Reset the watchdog timer.  Call this periodically when servicing events.  If
+ * it's not called before the watchdog interval elapses, the EC will reset.
+ *
+ * Don't call it when busy doing work - it's the watchdog timer's purpose to
+ * reset the EC if it gets stuck in some way that's unable to process events.
+ * If you have work to do that takes longer than the watchdog interval, you must
+ * break it up into smaller pieces.
+ */
 void wdt_trigger(void);
 
 #endif
