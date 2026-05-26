@@ -83,9 +83,15 @@ void bram_reset(void) {
 
 void bram_save(void) {
 #if LACK_RTC_WELL_BATTERY
-    flash_erase(BRAM_FLASH_ADDRESS);
-    flash_write(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
-        sizeof(*persistent_settings));
+    if(flash_compare(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
+        sizeof(*persistent_settings))) {
+        INFO_EVENT(EventInfoBramNotChanged, "BRAM has not changed");
+    } else {
+        INFO_EVENT(EventInfoBramSave, "Save BRAM to flash now");
+        flash_erase(BRAM_FLASH_ADDRESS);
+        flash_write(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
+            sizeof(*persistent_settings));
+    }
 #endif
 }
 

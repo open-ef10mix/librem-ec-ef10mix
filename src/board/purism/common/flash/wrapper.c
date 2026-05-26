@@ -15,7 +15,9 @@ uint8_t __code __at(FLASH_OFFSET) flash_rom[] = {
     #include <flash.h>
 };
 
-static void flash_api(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command) {
+static uint8_t flash_api(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command) {
+    uint8_t result;
+
     // Use DMA mapping to copy flash ROM to scratch ROM
     SCARH = 0x80;
     SCARL = (uint8_t)(FLASH_OFFSET);
@@ -23,10 +25,12 @@ static void flash_api(uint32_t addr, uint8_t * data, uint32_t length, uint8_t co
     SCARH = 0;
 
     // Jump to flash ROM
-    flash_entry(addr, data, length, command);
+    result = flash_entry(addr, data, length, command);
 
     // Disable scratch ROM
     SCARH = 0x07;
+
+    return result;
 }
 
 void flash_read(uint32_t addr, __xdata uint8_t * data, uint32_t length) {
@@ -75,4 +79,8 @@ void flash_write_u8(uint32_t addr, uint8_t data) {
 
 void flash_erase(uint32_t addr) {
     flash_api(addr, NULL, 0, FLASH_COMMAND_ERASE_SECTOR);
+}
+
+bool flash_compare(uint32_t addr, __xdata uint8_t *data, uint32_t length) {
+    return flash_api(addr, data, length, FLASH_COMMAND_COMPARE) == FLASH_RESULT_SUCCESS;
 }

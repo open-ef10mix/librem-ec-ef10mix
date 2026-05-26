@@ -8,6 +8,7 @@
 #define _BOARD_FLASH_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /** \cond INTERNAL
  * Internal defines
@@ -15,6 +16,17 @@
 #define FLASH_COMMAND_READ          (0x0)
 #define FLASH_COMMAND_WRITE         (0x1)
 #define FLASH_COMMAND_ERASE_SECTOR  (0x2)
+#define FLASH_COMMAND_COMPARE       (0x3)
+
+// Result statuses
+
+// Read/write/erase: operation succeeded
+// Compare: operation succeeded, region matches
+#define FLASH_RESULT_SUCCESS        0
+// Operation rejected due to inavlid parameters, no action taken
+#define FLASH_RESULT_REJECTED       1
+// Compare: Regions differ
+#define FLASH_RESULT_COMPARE_DIFFER 2
 /** \endcond */
 
 /**
@@ -97,4 +109,11 @@ void flash_write_u32(uint32_t addr, uint32_t data);
  */
 void flash_erase(uint32_t addr);
 
+/**
+ * Compare a region of flash with xdata.  (Useful to check whether the data has
+ * changed and write flash only if it has.)
+ *
+ * Returns true if the data matches flash, or false if they differ.
+ */
+bool flash_compare(uint32_t addr, __xdata uint8_t *data, uint32_t length);
 #endif // _BOARD_FLASH_H

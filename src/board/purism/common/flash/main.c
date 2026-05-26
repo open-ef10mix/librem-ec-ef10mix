@@ -40,6 +40,9 @@ void flash_write_enable(void);
 /**
  * Main flash API entry point.
  *
+ * * addr: address to operate on (all commands)
+ * * data: data payload buffer for read/write/compare (ignored for erase)
+ *
  * NOTE: This *must* be the first function in this file to ensure that it is placed
  *          first in the resulting binary. This is required to ensure that address
  *          matches the address (FLASH_OFFSET) for flash_entry in wrapper.c.
@@ -48,13 +51,14 @@ void flash_write_enable(void);
  * NOTE: __critical to ensure interrupts are disabled. This does mean that interrupt
  *          such as the timer will be block until flash acccess is complete
  */
-void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command) __reentrant __critical {
+uint8_t flash_entry(uint32_t addr, uint8_t * data, uint32_t length,
+    uint8_t command) __reentrant __critical {
     // Only allow access above 64 KB
     if (addr < 0x10000)
-        return;
+        return FLASH_RESULT_REJECTED;
     // Only allow access up to the end of the data flash
     if (addr + length > DATA_FLASH_SIZE)
-        return;
+        return FLASH_RESULT_REJECTED;
 
     if (command == FLASH_COMMAND_READ) {
         while (length) {
@@ -70,6 +74,7 @@ void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command
             data++;
             length--;
         }
+        return FLASH_RESULT_SUCCESS;
     } else if (command == FLASH_COMMAND_WRITE) {
         flash_enter_follow_mode();
 
@@ -102,6 +107,7 @@ void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command
         }
 
         flash_exit_follow_mode();
+        return FLASH_RESULT_SUCCESS;
     } else if (command == FLASH_COMMAND_ERASE_SECTOR) {
         flash_enter_follow_mode();
 
@@ -124,7 +130,25 @@ void flash_entry(uint32_t addr, uint8_t * data, uint32_t length, uint8_t command
         flash_wait();
 
         flash_exit_follow_mode();
+        return FLASH_RESULT_SUCCESS;
+    } else if (command == FLASH_COMMAND_COMPARE) {
+        while (length) {
+            // Fast read.
+            ECINDAR3 = SPI_DEVICE;
+            ECINDAR2 = addr >> 16;
+            ECINDAR1 = addr >> 8;
+            ECINDAR0 = addr;
+
+            if(*data != ECINDDR)
+                return FLASH_RESULT_COMPARE_DIFFER;
+
+            addr++;
+            data++;
+            length--;
+        }
+        return FLASH_RESULT_SUCCESS;
     }
+    return FLASH_RESULT_REJECTED;
 }
 
 void flash_enter_follow_mode(void) {

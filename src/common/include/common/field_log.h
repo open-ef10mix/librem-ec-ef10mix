@@ -86,6 +86,8 @@ enum Event {
     EventInfoCypBcrHpiDeviceInterrupt,  // Cypress BCR-HPI device interrupt occurred
     EventInfoCypBcrHpiPort1Interrupt,  // Cypress BCR-HPI port 1 interrupt occurred
     EventInfoCypBcrHpiPort2Interrupt,  // Cypress BCR-HPI port 2 interrupt occurred
+    EventInfoBramNotChanged,        // BRAM not changed, no need to write flash
+    EventInfoBramSave,              // BRAM changed, writing to flash
 
     // Board-specific informational events can be defined in this range [60-7F]
     EventInfoBoard = 0x60,
