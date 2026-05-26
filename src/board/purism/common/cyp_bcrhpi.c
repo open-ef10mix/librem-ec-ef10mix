@@ -244,11 +244,11 @@ bool cyp_bcrhpi_event(struct I2C *i2c) {
 
     // Indicate the interrupts that occurred in the field log.
     if (interrupts & CYP_BCRHPI_INTERRUPT_DEVICE)
-        INFO_EVENT(EventInfoCypBcrHpiDeviceInterrupt, "CYP BCRHPI: Device interrupt");
+        INFO_EVENT(EventInfoCypBcrHpiDeviceInterrupt, "CYP BCRHPI: Device interrupt\n");
     if (interrupts & CYP_BCRHPI_INTERRUPT_PORT_1)
-        INFO_EVENT(EventInfoCypBcrHpiPort1Interrupt, "CYP BCRHPI: Port 1 interrupt");
+        INFO_EVENT(EventInfoCypBcrHpiPort1Interrupt, "CYP BCRHPI: Port 1 interrupt\n");
     if (interrupts & CYP_BCRHPI_INTERRUPT_PORT_2)
-        INFO_EVENT(EventInfoCypBcrHpiPort2Interrupt, "CYP BCRHPI: Port 2 interrupt");
+        INFO_EVENT(EventInfoCypBcrHpiPort2Interrupt, "CYP BCRHPI: Port 2 interrupt\n");
 
     // Update the PD sink power values for the affected ports.  If a device
     // event occurs, assume both ports are affected.  (There are few device
