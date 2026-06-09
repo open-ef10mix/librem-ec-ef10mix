@@ -81,7 +81,7 @@ void board_init(void) {
         // Librem 16 only has one battery option.  Check for its design voltage.
         if (battery_design_voltage == 11580) {
             battery_charge_voltage = 13290;
-            battery_charge_max_current = 3000;
+            battery_charge_max_current = 2350;
             // Battery minimum voltage - reported over ACPI.  The battery
             // doesn't provide this.
             battery_min_voltage = 9000;
