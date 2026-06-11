@@ -8,10 +8,7 @@ GPIO(AC_PRESENT,         C, 0);
 GPIO(BKL_EN,             F, 0);
 GPIO(CCD_EN,             G, 1);
 GPIO(EC_RSMRST_N,        H, 0);
-// TODO: active low
-// TODO: M.2 socket is also connected to this, probably can work as open-drain
-// (either can light LED), is that OK?
-GPIO(LED_AIRPLANE,       H, 3);   // Open-drain
+GPIO(LED_WLAN_N,         H, 3);
 GPIO(LED_CAPS_LOCK_N,    E, 2);
 GPIO(LID_SW_N,           F, 1);
 GPIO(LED_BAT_FULL_N,     G, 6);

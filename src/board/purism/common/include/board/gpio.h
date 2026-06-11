@@ -48,8 +48,13 @@ extern struct Gpio __code EC_RSMRST_N;
 // LAN wakeup input
 extern struct Gpio __code LAN_WAKEUP_N;
 #endif
-// Airplane mode LED output
-extern struct Gpio __code LED_AIRPLANE;
+#if HAVE_LED_WLAN
+// WLAN enabled LED output, active high
+extern struct Gpio __code LED_WLAN;
+#elif HAVE_LED_WLAN_N
+// WLAN enabled LED output, active low
+extern struct Gpio __code LED_WLAN_N;
+#endif
 // Caps lock LED output.  Active low, active high, or neither can be present
 // (but not both).
 #if HAVE_LED_CAPS_LOCK_N

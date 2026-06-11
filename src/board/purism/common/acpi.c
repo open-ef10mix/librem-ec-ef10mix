@@ -10,10 +10,6 @@
 #include <board/pwm.h>
 #include <common/debug.h>
 
-#ifndef HAVE_LED_AIRPLANE
-#define HAVE_LED_AIRPLANE 1
-#endif // HAVE_LED_AIRPLANE
-
 extern uint8_t sci_extra;
 
 enum EcOs acpi_ecos = EC_OS_NONE;
@@ -151,14 +147,18 @@ uint8_t acpi_read(uint8_t addr) {
         ACPI_8(0xD2, F2TLRR);
         ACPI_8(0xD3, F2TMRR);
 
-#if HAVE_LED_AIRPLANE
+#if HAVE_LED_WLAN || HAVE_LED_WLAN_N
         // Airplane mode LED
         case 0xD9:
-            if (!gpio_get(&LED_AIRPLANE)) {
+#if HAVE_LED_WLAN
+            if (!gpio_get(&LED_WLAN)) {
+#else // HAVE_LED_WLAN_N
+            if (gpio_get(&LED_WLAN_N)) {
+#endif
                 data |= (1 << 6);
             }
             break;
-#endif // HAVE_LED_AIRPLANE
+#endif
 
         // RGB notification LED
         ACPI_8(0xDA, DCR_OSNOT_R);
@@ -201,10 +201,17 @@ void acpi_write(uint8_t addr, uint8_t data) {
             battery_set_end_threshold(data);
             break;
 
-#if HAVE_LED_AIRPLANE
+#if HAVE_LED_WLAN || HAVE_LED_WLAN_N
         // Airplane mode LED
         case 0xD9:
-            gpio_set(&LED_AIRPLANE, !(bool)(data & (1 << 6)));
+            // ACPI specifies an "airplane mode" indicator (1 == in airplane
+            // mode), but the actual hardware indicator means "WiFi on", so the
+            // sense is inverted.
+#if HAVE_LED_WLAN
+            gpio_set(&LED_WLAN, !(bool)(data & (1 << 6)));
+#else // HAVE_LED_WLAN_N
+            gpio_set(&LED_WLAN_N, (bool)(data & (1 << 6)));
+#endif
             break;
 #endif
 

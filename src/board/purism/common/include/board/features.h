@@ -31,6 +31,16 @@
     #define HAVE_LID_SW 0
 #endif
 
+// Board has active-high WLAN GPIO
+#ifndef HAVE_LED_WLAN
+    #define HAVE_LED_WLAN 0
+#endif
+
+// Board has active-low WLAN GPIO
+#ifndef HAVE_LED_WLAN_N
+    #define HAVE_LED_WLAN_N 0
+#endif
+
 #ifndef HAVE_PCH_DPWROK_EC
     #define HAVE_PCH_DPWROK_EC 1
 #endif

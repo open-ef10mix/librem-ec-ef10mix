@@ -10,7 +10,7 @@ GPIO(BT_EN,				C, 7);	// BT_ON
 GPIO(BUF_PLT_RST_N,		D, 2);
 GPIO(CCD_EN,			J, 2);	// camera on/off
 GPIO(EC_RSMRST_N,		B, 7);
-GPIO(LED_AIRPLANE,		F, 3);	// WiFi HKS LED
+GPIO(LED_WLAN,  		F, 3);	// WiFi HKS LED
 GPIO(LED_BAT_CHG_N,		J, 5);	// green LED
 GPIO(LED_BAT_WARN_N,	J, 4);	// orange LED
 GPIO(LED_PWR_ENABLE_N,	C, 5);

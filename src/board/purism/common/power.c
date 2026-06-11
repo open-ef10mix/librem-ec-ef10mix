@@ -155,7 +155,11 @@ static void power_off_s5(void) {
     GPIO_SET_DEBUG(POWER_ETH_ON, false);	// power off ethernet
 #endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);		// power down WiFi/BT
-    GPIO_SET_DEBUG(LED_AIRPLANE, false);
+#if HAVE_LED_WLAN
+    GPIO_SET_DEBUG(LED_WLAN, false);
+#elif HAVE_LED_WLAN_N
+    GPIO_SET_DEBUG(LED_WLAN_N, true);
+#endif
 
     board_power_off_s5();
 
@@ -192,7 +196,11 @@ static void power_on_s0(void) {
     GPIO_SET_DEBUG(POWER_ETH_ON, true);
 #endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, true);
-    GPIO_SET_DEBUG(LED_AIRPLANE, true);
+#if HAVE_LED_WLAN
+    GPIO_SET_DEBUG(LED_WLAN, true);
+#elif HAVE_LED_WLAN_N
+    GPIO_SET_DEBUG(LED_WLAN_N, false);
+#endif
     GPIO_SET_DEBUG(BKL_EN, true);
     GPIO_SET_DEBUG(EC_MUTE_N, true);
 }
@@ -212,7 +220,11 @@ static void power_off_s0(void) {
     GPIO_SET_DEBUG(POWER_ETH_ON, false);
 #endif
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);
-    GPIO_SET_DEBUG(LED_AIRPLANE, false);
+#if HAVE_LED_WLAN
+    GPIO_SET_DEBUG(LED_WLAN, false);
+#elif HAVE_LED_WLAN_N
+    GPIO_SET_DEBUG(LED_WLAN_N, true);
+#endif
     GPIO_SET_DEBUG(BKL_EN, false);
 }
 
