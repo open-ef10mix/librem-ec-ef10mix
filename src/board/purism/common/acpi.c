@@ -8,6 +8,7 @@
 #include <board/lid.h>
 #include <board/peci.h>
 #include <board/pwm.h>
+#include <board/rgb.h>
 #include <common/debug.h>
 
 extern uint8_t sci_extra;
@@ -161,9 +162,9 @@ uint8_t acpi_read(uint8_t addr) {
 #endif
 
         // RGB notification LED
-        ACPI_8(0xDA, DCR_OSNOT_R);
-        ACPI_8(0xDB, DCR_OSNOT_G);
-        ACPI_8(0xDC, DCR_OSNOT_B);
+        ACPI_8(0xDA, rgb_get_r());
+        ACPI_8(0xDB, rgb_get_g());
+        ACPI_8(0xDC, rgb_get_b());
 
         // Set size of flash (from old firmware)
         ACPI_8 (0xE5, 0x80);
@@ -217,13 +218,13 @@ void acpi_write(uint8_t addr, uint8_t data) {
 
         // RGB notification LED
         case 0xDA:
-            DCR_OSNOT_R = data;
+            rgb_set_r(data);
             break;
         case 0xDB:
-            DCR_OSNOT_G = data;
+            rgb_set_g(data);
             break;
         case 0xDC:
-            DCR_OSNOT_B = data;
+            rgb_set_b(data);
             break;
 
         case 0xF8:

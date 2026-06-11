@@ -2,6 +2,7 @@
 
 #define BOARD_PWM_H_HIDE_DCR_DECLS
 #include <board/pwm.h>
+#include <board/rgb.h>
 
 // Power LED - PWM0
 volatile uint8_t __xdata __at(DCR_ADDR(0)) DCR_PWRLED;
@@ -68,9 +69,7 @@ void pwm_init(void) {
     // Clear all outputs
     DCR_PWRLED = 0;
     DCR_KBLED = 0;
-    DCR_OSNOT_R = 0;
-    DCR_OSNOT_G = 0;
-    DCR_OSNOT_B = 0;
+    rgb_off();
     DCR_FAN0 = 0;
 
     // Enable PWM

@@ -27,6 +27,10 @@ CFLAGS+=-DHAVE_XLP_OUT=0
 CFLAGS+=-DCYP_BCRHPI=1
 CFLAGS+=-DLACK_RTC_WELL_BATTERY=1
 
+# RGB LED white point.  The RGB LED is much brighter and skews towards green;
+# this calibration matches the white indicator LEDs very closely.
+CFLAGS+=-DBOARD_RGB_WHITE=0x804080
+
 CFLAGS+=-DBOARD_HEATUP=5
 CFLAGS+=-DBOARD_COOLDOWN=20
 CFLAGS+=-DBOARD_FAN_POINTS="\

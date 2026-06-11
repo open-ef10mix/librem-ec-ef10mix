@@ -19,6 +19,7 @@
 #include <board/leds.h>
 #include <board/pmc.h>
 #include <board/pnp.h>
+#include <board/rgb.h>
 #include <common/debug.h>
 #include <common/field_log.h>
 #include <ec/pwm.h>
@@ -136,7 +137,7 @@ static void power_on_s5(void) {
             main_cycle);
         board_power_off_s5();
         // Blink red, failed to power on S5 plane
-        pwm_blink_rgb_error(0xFF, 0, 0);
+        rgb_blink_rgb_error(0xFF, 0, 0);
         return;
     }
 
@@ -182,7 +183,7 @@ static void power_on_s0(void) {
         board_power_off_s0();
         board_power_off_s5();
         // Blink yellow, failed to power on S0 plane
-        pwm_blink_rgb_error(0xFF, 0xFF, 0);
+        rgb_blink_rgb_error(0xFF, 0xFF, 0);
         return;
     }
 

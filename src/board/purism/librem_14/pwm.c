@@ -2,6 +2,7 @@
 
 #define BOARD_PWM_H_HIDE_DCR_DECLS
 #include <board/pwm.h>
+#include <board/rgb.h>
 
 // PWM0 - Fan 0
 volatile uint8_t __xdata __at(DCR_ADDR(0)) DCR_FAN0;
@@ -51,9 +52,7 @@ void pwm_init(void) {
     DCR_FAN1 = 0x00;
 
     // turn off notification LED RGB
-    DCR_OSNOT_B = 0x00; // B
-    DCR_OSNOT_G = 0x00; // G
-    DCR_OSNOT_R = 0x00; // R
+    rgb_off();
 
     // enable power LED control full brightness
     DCR_PWRLED = 0xff;
