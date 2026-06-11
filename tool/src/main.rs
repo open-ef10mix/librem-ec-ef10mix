@@ -633,22 +633,27 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         )
         .get_matches();
 
-    let get_ec = || -> Result<_, Error> {
+    let get_ec = || -> _ {
         unsafe {
-            let access = AccessLpcLinux::new(Duration::new(1, 0))?;
-            Ok(Ec::new(access)?.into_dyn())
-        }
-    };
-    let mut ec = match get_ec() {
-        Ok(ec) => ec,
-        Err(err) => {
-            eprintln!("failed to connect to EC: {:X?}", err);
-            process::exit(1);
+            let access = match AccessLpcLinux::new(Duration::new(1, 0)) {
+                Ok(access) => access,
+                Err(err) => {
+                    eprintln!("failed to connect to EC: {:X?}", err);
+                    process::exit(1);
+                }
+            };
+            match Ec::new(access) {
+                Ok(ec) => ec.into_dyn(),
+                Err(err) => {
+                    eprintln!("failed to connect to EC: {:X?}", err);
+                    process::exit(1);
+                }
+            }
         }
     };
 
     match matches.subcommand() {
-        ("probe", Some(_sub_m)) => match { probe(&mut ec) } {
+        ("probe", Some(_sub_m)) => match { probe(&mut get_ec()) } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to probe: {:X?}", err);
@@ -665,6 +670,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         ("fan", Some(sub_m)) => {
             let index = sub_m.value_of("index").unwrap().parse::<u8>().unwrap();
             let duty_opt = sub_m.value_of("duty").map(|x| x.parse::<u8>().unwrap());
+            let mut ec = get_ec();
             match duty_opt {
                 Some(duty) => match unsafe { fan_set(&mut ec, index, duty) } {
                     Ok(()) => (),
@@ -684,7 +690,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         },
         ("flash", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
-            match unsafe { flash_main(&mut ec, &path) } {
+            match unsafe { flash_main(&mut get_ec(), &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);
@@ -694,7 +700,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         },
         ("flash_backup", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
-            match unsafe { flash_backup(&mut ec, &path) } {
+            match unsafe { flash_backup(&mut get_ec(), &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);
@@ -704,7 +710,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         },
         ("flash_mirror", Some(sub_m)) => {
             let path = sub_m.value_of("path").unwrap();
-            match unsafe { flash_mirror(&mut ec, &path) } {
+            match unsafe { flash_mirror(&mut get_ec(), &path) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to flash '{}': {:X?}", path, err);
@@ -712,7 +718,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
                 },
             }
         },
-        ("info", Some(_sub_m)) => match unsafe { info(&mut ec) } {
+        ("info", Some(_sub_m)) => match unsafe { info(&mut get_ec()) } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read info: {:X?}", err);
@@ -720,6 +726,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             },
         },
         ("keymap", Some(sub_m)) => {
+            let mut ec = get_ec();
             let layer = sub_m.value_of("layer").unwrap().parse::<u8>().unwrap();
             let output = sub_m.value_of("output").unwrap().parse::<u8>().unwrap();
             let input = sub_m.value_of("input").unwrap().parse::<u8>().unwrap();
@@ -747,6 +754,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             }
         },
         ("led_color", Some(sub_m)) => {
+            let mut ec = get_ec();
             let index = sub_m.value_of("index").unwrap().parse::<u8>().unwrap();
             let value = sub_m.value_of("value");
             if let Some(value) = value {
@@ -769,6 +777,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             }
         },
         ("led_value", Some(sub_m)) => {
+            let mut ec = get_ec();
             let index = sub_m.value_of("index").unwrap().parse::<u8>().unwrap();
             let value = sub_m.value_of("value").map(|x| x.parse::<u8>().unwrap());
             if let Some(value) = value {
@@ -793,6 +802,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             }
         },
         ("led_mode", Some(sub_m)) => {
+            let mut ec = get_ec();
             let layer = sub_m.value_of("layer").unwrap().parse::<u8>().unwrap();
             let mode = sub_m.value_of("mode").map(|x| x.parse::<u8>().unwrap());
             let speed = sub_m.value_of("speed").map(|x| x.parse::<u8>().unwrap());
@@ -817,14 +827,14 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
                 }
             }
         },
-        ("led_save", Some(_sub_m)) => match unsafe { ec.led_save() } {
+        ("led_save", Some(_sub_m)) => match unsafe { get_ec().led_save() } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to save LED settings: {:X?}", err);
                 process::exit(1);
             },
         },
-        ("matrix", Some(_sub_m)) => match unsafe { matrix(&mut ec) } {
+        ("matrix", Some(_sub_m)) => match unsafe { matrix(&mut get_ec()) } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read matrix: {:X?}", err);
@@ -837,7 +847,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
                 Some("failed") => false,
                 _ => true
             };
-            field_log(&mut ec, current)
+            field_log(&mut get_ec(), current)
         } {
             Ok(()) => (),
             Err(err) => {
@@ -848,7 +858,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
         ("print", Some(sub_m)) => for arg in sub_m.values_of("message").unwrap() {
             let mut arg = arg.to_owned();
             arg.push('\n');
-            match unsafe { print(&mut ec, &arg.as_bytes()) } {
+            match unsafe { print(&mut get_ec(), &arg.as_bytes()) } {
                 Ok(()) => (),
                 Err(err) => {
                     eprintln!("failed to print '{}': {:X?}", arg, err);
@@ -857,7 +867,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             }
         },
         ("jack_detect", Some(sub_m)) => match {
-            jack_detect(&mut ec,
+            jack_detect(&mut get_ec(),
                 sub_m.value_of("enable").unwrap().parse::<bool>().unwrap())
         } {
             Ok(()) => (),
@@ -867,7 +877,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
             },
         }
         ("debug_cmd", Some(_sub_m)) => match unsafe {
-            debug_cmd(&mut ec, _sub_m.value_of("component").unwrap(),
+            debug_cmd(&mut get_ec(), _sub_m.value_of("component").unwrap(),
                 _sub_m.value_of("command").unwrap())
         } {
             Ok(()) => (),
