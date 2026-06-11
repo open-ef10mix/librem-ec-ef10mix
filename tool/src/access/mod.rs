@@ -24,12 +24,6 @@ pub trait Access: Downcast {
 
     /// The maximum size that can be provided for the data argument
     fn data_size(&self) -> usize;
-
-    /// Read from the debug space
-    //TODO: better public interface
-    unsafe fn read_debug(&mut self, _addr: u8) -> Result<u8, Error> {
-        Err(Error::NotSupported)
-    }
 }
 
 impl Access for Box<dyn Access> {
@@ -39,10 +33,6 @@ impl Access for Box<dyn Access> {
 
     fn data_size(&self) -> usize {
         (**self).data_size()
-    }
-
-    unsafe fn read_debug(&mut self, addr: u8) -> Result<u8, Error> {
-        (**self).read_debug(addr)
     }
 }
 

@@ -13,4 +13,6 @@ const SMFI_CMD_DATA: u8 = 0x02;
 #[cfg(all(feature = "std", target_os = "linux"))]
 pub use self::linux::AccessLpcLinux;
 #[cfg(all(feature = "std", target_os = "linux"))]
+pub use self::linux::DebugLpcLinux;
+#[cfg(all(feature = "std", target_os = "linux"))]
 mod linux;

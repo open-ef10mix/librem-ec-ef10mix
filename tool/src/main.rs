@@ -4,6 +4,7 @@ use clap::{Arg, App, AppSettings, SubCommand};
 use ectool::{
     Access,
     AccessLpcLinux,
+    DebugLpcLinux,
     Ec,
     Error,
     Firmware,
@@ -32,20 +33,24 @@ fn probe(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
     Ok(())
 }
 
-unsafe fn console(ec: &mut Ec<Box<dyn Access>>) -> Result<(), Error> {
-    //TODO: driver support for reading debug region?
-    let access = ec.access();
+unsafe fn console() -> Result<(), Error> {
+    let mut debug = DebugLpcLinux::new()?;
 
-    let mut head = access.read_debug(0)? as usize;
+    // The debug space is a ring buffer.  The EC stores its current write
+    // position at offset 0, and offsets 1-255 are the data region.  Read the
+    // initial offset.
+    let mut head = debug.read_debug(0)? as usize;
     loop {
-        let tail = access.read_debug(0)? as usize;
+        // Whenever the EC's write position has advanced, read all the space
+        // in between and print it.
+        let tail = debug.read_debug(0)? as usize;
         if tail == 0 || head == tail {
             thread::sleep(Duration::from_millis(1));
         } else {
             while head != tail {
                 head += 1;
                 if head >= 256 { head = 1; }
-                let c = access.read_debug(head as u8)?;
+                let c = debug.read_debug(head as u8)?;
                 print!("{}", c as char);
             }
         }
@@ -650,7 +655,7 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
                 process::exit(1);
             },
         },
-        ("console", Some(_sub_m)) => match unsafe { console(&mut ec) } {
+        ("console", Some(_sub_m)) => match unsafe { console() } {
             Ok(()) => (),
             Err(err) => {
                 eprintln!("failed to read console: {:X?}", err);

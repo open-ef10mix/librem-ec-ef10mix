@@ -98,7 +98,6 @@ impl PortLock {
 /// Use /dev/port access with file locking
 pub struct AccessLpcLinux {
     cmd: PortLock,
-    dbg: PortLock,
     timeout: StdTimeout,
 }
 
@@ -114,10 +113,8 @@ impl AccessLpcLinux {
         }
 
         let cmd = PortLock::new(SMFI_CMD_BASE, SMFI_CMD_BASE + SMFI_CMD_SIZE as u16 - 1)?;
-        let dbg = PortLock::new(SMFI_DBG_BASE, SMFI_DBG_BASE + SMFI_DBG_SIZE as u16 - 1)?;
         Ok(Self {
             cmd,
-            dbg,
             timeout: StdTimeout::new(timeout),
         })
     }
@@ -176,8 +173,27 @@ impl Access for AccessLpcLinux {
     fn data_size(&self) -> usize {
         SMFI_CMD_SIZE - SMFI_CMD_DATA as usize
     }
+}
 
-    unsafe fn read_debug(&mut self, addr: u8) -> Result<u8, Error> {
+pub struct DebugLpcLinux {
+    dbg: PortLock,
+}
+
+impl DebugLpcLinux {
+    /// Locks ports and then returns access object
+    pub unsafe fn new() -> Result<Self, Error> {
+        if ! Path::new("/sys/bus/acpi/devices/PURI4543:00").is_dir() {
+            return Err(Error::Io(io::Error::new(
+                io::ErrorKind::NotFound,
+                "Failed to find Librem EC ACPI device",
+            )));
+        }
+
+        let dbg = PortLock::new(SMFI_DBG_BASE, SMFI_DBG_BASE + SMFI_DBG_SIZE as u16 - 1)?;
+        Ok(Self {dbg})
+    }
+
+    pub unsafe fn read_debug(&mut self, addr: u8) -> Result<u8, Error> {
         Ok(self.dbg.read(addr as u16)?)
     }
 }
