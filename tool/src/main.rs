@@ -524,11 +524,6 @@ fn validate_field_log_which(s: String) -> Result<(), String> {
 fn main() {
     let matches = App::new("system76_ectool")
         .setting(AppSettings::SubcommandRequired)
-        .arg(Arg::with_name("access")
-            .long("access")
-            .possible_values(&["lpc-linux"])
-            .default_value("lpc-linux")
-        )
         .subcommand(SubCommand::with_name("probe"))
         .subcommand(SubCommand::with_name("console"))
         .subcommand(SubCommand::with_name("fan")
@@ -635,13 +630,8 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
 
     let get_ec = || -> Result<_, Error> {
         unsafe {
-            match matches.value_of("access").unwrap() {
-                "lpc-linux" => {
-                    let access = AccessLpcLinux::new(Duration::new(1, 0))?;
-                    Ok(Ec::new(access)?.into_dyn())
-                },
-                _ => unreachable!(),
-            }
+            let access = AccessLpcLinux::new(Duration::new(1, 0))?;
+            Ok(Ec::new(access)?.into_dyn())
         }
     };
     let mut ec = match get_ec() {
