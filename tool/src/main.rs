@@ -460,11 +460,20 @@ unsafe fn debug_cmd_debug_log(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result
     }
 }
 
+unsafe fn debug_cmd_battery(ec: &mut Ec<Box<dyn Access>>, cmd: &str) -> Result<(), Error> {
+    let component = 3u8; // ComponentBattery, debug_cmd.c
+    match cmd {
+        "show_state" => ec.debug_cmd(component, 0),
+        _ => Err(Error::Verify),
+    }
+}
+
 unsafe fn debug_cmd(mut ec: &mut Ec<Box<dyn Access>>, component: &str, cmd: &str) -> Result<(), Error> {
     match component {
         "misc" => debug_cmd_misc(&mut ec, cmd),
         "charger" => debug_cmd_charger(&mut ec, cmd),
         "debug_log" => debug_cmd_debug_log(&mut ec, cmd),
+        "battery" => debug_cmd_battery(&mut ec, cmd),
         _ => Err(Error::Verify),
     }
 }

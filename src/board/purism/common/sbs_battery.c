@@ -203,7 +203,21 @@ static bool sbs_battery_mode_write(uint16_t set_mask, uint16_t set_value)
     return true;
 }
 
-bool sbs_battery_probe()
+static void sbs_battery_show_state(void)
+{
+    uint16_t mode = 0;
+    if (sbs_i2c_get_safe(SbsRegBatteryMode, &mode, INT16_MIN, INT16_MAX, 3)) {
+        show_battery_mode(mode);
+    } else {
+        INFO("SBS show state - unable to read battery mode\n");
+        // Continue and show the rest of the state anyway, it could still be
+        // meaningful
+    }
+
+    battery_print_batinfo();
+}
+
+bool sbs_battery_probe(void)
 {
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
@@ -248,7 +262,7 @@ bool sbs_battery_probe()
     return true;
 }
 
-void sbs_battery_update()
+void sbs_battery_update(void)
 {
     if(!(battery_status & BATTERY_INITIALIZED))
         return; // No battery, nothing to do
@@ -268,4 +282,22 @@ void sbs_battery_update()
     sbs_i2c_get_safe(SbsRegCycleCount, &battery_cycle_count, 0, INT16_MAX, 3);
 
     sbs_i2c_get_safe(SbsRegTemperature, &battery_temp, 0, INT16_MAX, 3);
+}
+
+enum BatteryDebugCmd
+{
+    // Show the battery probe and state information, which is otherwise only
+    // traced at POR.
+    BatteryShowState,
+};
+
+bool sbs_battery_debug_cmd(uint8_t cmd)
+{
+    switch(cmd) {
+    case BatteryShowState:
+        sbs_battery_show_state();
+        return true;
+    default:
+        return false;
+    }
 }

@@ -3,6 +3,7 @@
 #include <board/debug_cmd.h>
 #include <board/battery.h>
 #include <board/power.h>
+#include <board/sbs_battery.h>
 #include <common/debug.h>
 
 // Debug commands facilitate testing of EC functionality that cannot be tested
@@ -41,6 +42,8 @@ enum Component
     ComponentCharger,
     // Debug log - common/debug.c
     ComponentDebugLog,
+    // SBS battery - common/sbs_battery.c
+    ComponentBattery,
 };
 
 enum MiscDebugCmd
@@ -89,6 +92,8 @@ bool debug_cmd(uint8_t debug_version, uint8_t component, uint8_t cmd)
         return battery_charger_debug_cmd(cmd);
     case ComponentDebugLog:
         return debug_log_debug_cmd(cmd);
+    case ComponentBattery:
+        return sbs_battery_debug_cmd(cmd);
     default:
         WARN("debug: Unknown component %u\n", component);
         return false;

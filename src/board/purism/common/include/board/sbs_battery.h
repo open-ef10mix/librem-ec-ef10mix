@@ -15,9 +15,11 @@
 // is sensed.  If the probe succeeds, this initializes all the battery
 // parameters in battery.h and sets the BATTERY_INITIALIZED bit.  Otherwise, the
 // BATTERY_INITIALIZED bit is cleared.
-bool sbs_battery_probe();
+bool sbs_battery_probe(void);
 // Update the battery parameters that must be updated periodically, if the
 // battery was initialized.  (If not, does nothing.)
-void sbs_battery_update();
+void sbs_battery_update(void);
+
+bool sbs_battery_debug_cmd(uint8_t cmd);
 
 #endif // _COMMON_SBS_BATTERY_H
