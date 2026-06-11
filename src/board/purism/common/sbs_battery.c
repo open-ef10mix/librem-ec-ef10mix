@@ -124,6 +124,32 @@ static bool i2c_write_safe(struct I2C *i2c, uint8_t index, int16_t value,
     return false;
 }
 
+// Log the battery mode (SbsRegBatteryMode; SBS register 0x03), following a
+// probe of the battery.
+static void show_battery_mode(uint16_t mode)
+{
+    INFO("SBS current mode %04X\n", mode);
+    if (mode & SbsBatteryModeInternalChargeController)
+        DEBUG("  has internal chg-ctl support\n");
+    if (mode & SbsBatteryModePrimaryBatterySupport)
+        DEBUG("  has primary battery support\n");
+    if (mode & SbsBatteryModeConditionFlag)
+        DEBUG("  condition cycle requested\n");
+    if (mode & SbsBatteryModeChargeControllerEnabled)
+        DEBUG("  internal chg-ctl enabled\n");
+    if (mode & SbsBatteryModePrimaryBattery)
+        DEBUG("  is primary\n");
+    // Both of these bits _disable_ broadcasts - 1=disabled, 0=enabled
+    DEBUG("  alarm warning broadcasts: %sabled\n",
+        (mode & SbsBatteryModeAlarmMode) ? "dis" : "en");
+    DEBUG("  charge param broadcasts %sabled\n",
+        (mode & SbsBatteryModeChargerMode) ? "dis" : "en");
+    if (mode & SbsBatteryModeCapacityMode)
+        DEBUG("  capacity 10 mW mode active\n");
+    if (mode & SbsBatteryModeReserved)
+        DEBUG("  mode reserved bits: %04X\n", mode & SbsBatteryModeReserved);
+}
+
 // Update the battery mode by performing a read-modify-write of the battery mode
 // register, with validation.  Fill set_mask with the bits to set, and set_value
 // with the new values of those bits.
@@ -173,25 +199,8 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
 
     INFO_EVENT(EventInfoSbsBatteryProbed,
             "SBS probe - is SBS, current mode %04X\n", verify_mode);
-    if (verify_mode & SbsBatteryModeInternalChargeController)
-        DEBUG("  has internal chg-ctl support\n");
-    if (verify_mode & SbsBatteryModePrimaryBatterySupport)
-        DEBUG("  has primary battery support\n");
-    if (verify_mode & SbsBatteryModeConditionFlag)
-        DEBUG("  condition cycle requested\n");
-    if (verify_mode & SbsBatteryModeChargeControllerEnabled)
-        DEBUG("  internal chg-ctl enabled\n");
-    if (verify_mode & SbsBatteryModePrimaryBattery)
-        DEBUG("  is primary\n");
-    // Both of these bits _disable_ broadcasts - 1=disabled, 0=enabled
-    DEBUG("  alarm warning broadcasts: %sabled\n",
-        (verify_mode & SbsBatteryModeAlarmMode) ? "dis" : "en");
-    DEBUG("  charge param broadcasts %sabled\n",
-        (verify_mode & SbsBatteryModeChargerMode) ? "dis" : "en");
-    if (verify_mode & SbsBatteryModeCapacityMode)
-        DEBUG("  capacity 10 mW mode active\n");
-    if (verify_mode & SbsBatteryModeReserved)
-        DEBUG("  mode reserved bits: %04X\n", verify_mode & SbsBatteryModeReserved);
+
+    show_battery_mode(verify_mode);
 
     return true;
 }
