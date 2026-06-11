@@ -3,9 +3,7 @@
 use clap::{Arg, App, AppSettings, SubCommand};
 use ectool::{
     Access,
-    AccessHid,
     AccessLpcLinux,
-    AccessLpcSim,
     Ec,
     Error,
     Firmware,
@@ -14,7 +12,6 @@ use ectool::{
     SpiRom,
     SpiTarget,
 };
-use hidapi::HidApi;
 use std::{
     fmt::Display,
     fs,
@@ -529,7 +526,7 @@ fn main() {
         .setting(AppSettings::SubcommandRequired)
         .arg(Arg::with_name("access")
             .long("access")
-            .possible_values(&["lpc-linux", "lpc-sim", "hid"])
+            .possible_values(&["lpc-linux"])
             .default_value("lpc-linux")
         )
         .subcommand(SubCommand::with_name("probe"))
@@ -643,25 +640,6 @@ failure with Fn+X to save the log (even if the OS is frozen or shut down).")
                     let access = AccessLpcLinux::new(Duration::new(1, 0))?;
                     Ok(Ec::new(access)?.into_dyn())
                 },
-                "lpc-sim" => {
-                    let access = AccessLpcSim::new(Duration::new(1, 0))?;
-                    Ok(Ec::new(access)?.into_dyn())
-                },
-                "hid" => {
-                    let api = HidApi::new()?;
-                    for info in api.device_list() {
-                        match (info.vendor_id(), info.product_id(), info.interface_number()) {
-                            // System76 launch_1
-                            (0x3384, 0x0001, 1) => {
-                                let device = info.open_device(&api)?;
-                                let access = AccessHid::new(device, 10, 100)?;
-                                return Ok(Ec::new(access)?.into_dyn());
-                            }
-                            _ => {},
-                        }
-                    }
-                    Err(hidapi::HidError::OpenHidDeviceError.into())
-                }
                 _ => unreachable!(),
             }
         }

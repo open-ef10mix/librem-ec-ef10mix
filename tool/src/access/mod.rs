@@ -6,11 +6,6 @@ use downcast_rs::Downcast;
 #[cfg(not(feature = "std"))]
 use alloc::boxed::Box;
 
-#[cfg(feature = "hidapi")]
-pub use self::hid::AccessHid;
-#[cfg(feature = "hidapi")]
-mod hid;
-
 #[cfg(any(
     feature = "redox_hwio",
     all(feature = "std", target_os = "linux")

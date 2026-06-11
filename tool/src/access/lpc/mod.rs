@@ -10,17 +10,7 @@ const SMFI_CMD_CMD: u8 = 0x00;
 const SMFI_CMD_RES: u8 = 0x01;
 const SMFI_CMD_DATA: u8 = 0x02;
 
-#[cfg(feature = "redox_hwio")]
-pub use self::direct::AccessLpcDirect;
-#[cfg(feature = "redox_hwio")]
-mod direct;
-
 #[cfg(all(feature = "std", target_os = "linux"))]
 pub use self::linux::AccessLpcLinux;
 #[cfg(all(feature = "std", target_os = "linux"))]
 mod linux;
-
-#[cfg(feature = "std")]
-mod sim;
-#[cfg(feature = "std")]
-pub use self::sim::AccessLpcSim;
