@@ -203,6 +203,7 @@ void battery_print_batinfo(void)
 
     DEBUG(" man date    : 0x%04x\n", battery_manufacturing_date);
     DEBUG(" serial      : %u\n", battery_serial);
+    DEBUG(" status      : %04X\n", battery_status);
     DEBUG(" cycle#      : %u\n", battery_cycle_count);
     DEBUG(" voltage     : %u mV\n", battery_voltage);
     DEBUG(" temp        : %u.%u °C\n", (temp_celsius/10), (temp_celsius%10));
