@@ -74,8 +74,8 @@ enum SbsBatteryMode
 // Read a 16-bit battery parameter from I2C addr BAT_GAS_GAUGE_ADDR into *value,
 // with retries and an expected value range.  *value is not modified if the
 // value can't be read or is invalid.
-static bool i2c_get_safe(struct I2C *i2c, uint8_t index, int16_t *value,
-    int16_t min, int16_t max, uint8_t tries)
+static bool sbs_i2c_get_safe(uint8_t index, int16_t *value, int16_t min,
+    int16_t max, uint8_t tries)
 {
     int res;
     int16_t tval;
@@ -84,7 +84,7 @@ static bool i2c_get_safe(struct I2C *i2c, uint8_t index, int16_t *value,
     res=-1;
 
     while (tries--) {
-        res = i2c_get(i2c, BAT_GAS_GAUGE_ADDR, index, &tval, 2);
+        res = i2c_get(&I2C_BATTERY, BAT_GAS_GAUGE_ADDR, index, &tval, 2);
         if (res < 0)
             WARN("SBS: get 0x%02x unexpected result %d\n", index, res);
         else if (res != 2)
@@ -104,13 +104,12 @@ static bool i2c_get_safe(struct I2C *i2c, uint8_t index, int16_t *value,
 }
 
 // Write a 16-bit battery parameter, with retries.
-static bool i2c_write_safe(struct I2C *i2c, uint8_t index, int16_t value,
-    uint8_t tries)
+static bool sbs_i2c_write_safe(uint8_t index, int16_t value, uint8_t tries)
 {
     int res = -1;
 
     while (tries--) {
-        res = i2c_set(i2c, BAT_GAS_GAUGE_ADDR, index, &value, 2);
+        res = i2c_set(&I2C_BATTERY, BAT_GAS_GAUGE_ADDR, index, &value, 2);
         if (res < 0)
             WARN("SBS: set 0x%02x unexpected result %d\n", index, res);
         else if (res != 2)
@@ -153,13 +152,12 @@ static void show_battery_mode(uint16_t mode)
 // Update the battery mode by performing a read-modify-write of the battery mode
 // register, with validation.  Fill set_mask with the bits to set, and set_value
 // with the new values of those bits.
-static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
-    uint16_t set_value)
+static bool sbs_battery_mode_write(uint16_t set_mask, uint16_t set_value)
 {
     uint16_t initial_mode = 0;
 
     // Read the current battery mode
-    if (!i2c_get_safe(i2c, SbsRegBatteryMode, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
+    if (!sbs_i2c_get_safe(SbsRegBatteryMode, &initial_mode, INT16_MIN, INT16_MAX, 3)) {
         ERROR_EVENT(EventWarningSbsProbeModeReadFailed,
             "SBS set mode - failure reading mode\n");
         return false;
@@ -171,7 +169,7 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
     desired_mode |= set_mask & set_value;
 
     // Write the mode
-    if (!i2c_write_safe(i2c, SbsRegBatteryMode, desired_mode, 3)) {
+    if (!sbs_i2c_write_safe(SbsRegBatteryMode, desired_mode, 3)) {
         ERROR_EVENT(EventWarningSbsProbeModeWriteFailed,
             "SBS set mode - failure writing mode\n");
         return false;
@@ -179,7 +177,7 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
 
     // Verify the mode is now correct
     uint16_t verify_mode = 0;
-    if (!i2c_get_safe(i2c, SbsRegBatteryMode, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
+    if (!sbs_i2c_get_safe(SbsRegBatteryMode, &verify_mode, INT16_MIN, INT16_MAX, 3)) {
         ERROR_EVENT(EventWarningSbsProbeModeVerifyFailed,
             "SBS set mode - failure verifying mode\n");
         return false;
@@ -205,7 +203,7 @@ static bool sbs_battery_mode_write(struct I2C *i2c, uint16_t set_mask,
     return true;
 }
 
-bool sbs_battery_probe(struct I2C *i2c)
+bool sbs_battery_probe()
 {
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
@@ -221,7 +219,7 @@ bool sbs_battery_probe(struct I2C *i2c)
     // Probe by configuring the needed battery mode.  We need the charger mode
     // set (do not broadcast charge params, EC will manage it), and the
     // capacity mode must be clear (mA/mAh reporting)
-    if (!sbs_battery_mode_write(i2c,
+    if (!sbs_battery_mode_write(
         SbsBatteryModeChargerMode | SbsBatteryModeCapacityMode,
         SbsBatteryModeChargerMode)) {
         ERROR_EVENT(EventWarningSbsProbeFailed,
@@ -229,20 +227,20 @@ bool sbs_battery_probe(struct I2C *i2c)
         return false;
     }
 
-    i2c_get_safe(i2c, SbsRegDesignCapacity, &battery_design_capacity, 0, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegDesignCapacity, &battery_design_capacity, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegDesignVoltage, &battery_design_voltage, 0, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegDesignVoltage, &battery_design_voltage, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegManufactureDate, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegManufactureDate, &battery_manufacturing_date, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegSerialNumber, &battery_serial, INT16_MIN, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegSerialNumber, &battery_serial, INT16_MIN, INT16_MAX, 3);
 
     INFO_EVENT(EventInfoSbsBatteryFound, "SBS: bat found\n");
 
     battery_status |= BATTERY_INITIALIZED;
 
     // Also read all parameters we read for an update
-    sbs_battery_update(i2c);
+    sbs_battery_update();
 
     // Print the initial battery state
     battery_print_batinfo();
@@ -250,24 +248,24 @@ bool sbs_battery_probe(struct I2C *i2c)
     return true;
 }
 
-void sbs_battery_update(struct I2C *i2c)
+void sbs_battery_update()
 {
     if(!(battery_status & BATTERY_INITIALIZED))
         return; // No battery, nothing to do
 
-    i2c_get_safe(i2c, SbsRegBatteryStatus, &battery_status, INT16_MIN, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegBatteryStatus, &battery_status, INT16_MIN, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegVoltage, &battery_voltage, 5500, 14000, 3);
+    sbs_i2c_get_safe(SbsRegVoltage, &battery_voltage, 5500, 14000, 3);
 
-    i2c_get_safe(i2c, SbsRegCurrent, &battery_current, -15000, 15000, 3);
+    sbs_i2c_get_safe(SbsRegCurrent, &battery_current, -15000, 15000, 3);
 
-    i2c_get_safe(i2c, SbsRegRelativeStateOfCharge, &battery_charge, 0, 100, 3);
+    sbs_i2c_get_safe(SbsRegRelativeStateOfCharge, &battery_charge, 0, 100, 3);
 
-    i2c_get_safe(i2c, SbsRegRemainingCapacity, &battery_remaining_capacity, 0, 12000, 3);
+    sbs_i2c_get_safe(SbsRegRemainingCapacity, &battery_remaining_capacity, 0, 12000, 3);
 
-    i2c_get_safe(i2c, SbsRegFullChargeCapacity, &battery_full_capacity, 0, 12000, 3);
+    sbs_i2c_get_safe(SbsRegFullChargeCapacity, &battery_full_capacity, 0, 12000, 3);
 
-    i2c_get_safe(i2c, SbsRegCycleCount, &battery_cycle_count, 0, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegCycleCount, &battery_cycle_count, 0, INT16_MAX, 3);
 
-    i2c_get_safe(i2c, SbsRegTemperature, &battery_temp, 0, INT16_MAX, 3);
+    sbs_i2c_get_safe(SbsRegTemperature, &battery_temp, 0, INT16_MAX, 3);
 }

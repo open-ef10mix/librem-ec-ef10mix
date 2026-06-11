@@ -8,8 +8,9 @@ SRC+=$(BOARD_DIR)/keymap/$(KEYMAP).c
 KBLED=white_pwm
 LEDS=separate
 
-# Set charger I2C bus
+# Set charger and battery I2C bus
 CFLAGS+=-DI2C_SMBUS=I2C_1
+CFLAGS+=-DI2C_BATTERY=I2C_1
 
 # Set I2C bus for debug output
 # Connects to CN2964, at top edge of board near MH7 hole.
@@ -25,7 +26,6 @@ CFLAGS+=-DHAVE_XLP_OUT=0
 CFLAGS+=-DCYP_BCRHPI=1
 CFLAGS+=-DLACK_RTC_WELL_BATTERY=1
 
-# TODO: Custom fan curve
 CFLAGS+=-DBOARD_HEATUP=5
 CFLAGS+=-DBOARD_COOLDOWN=20
 CFLAGS+=-DBOARD_FAN_POINTS="\

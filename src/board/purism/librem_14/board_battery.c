@@ -96,7 +96,7 @@ void board_trace_sys_current(void)
 
 void board_battery_update_state(void)
 {
-    sbs_battery_update(&I2C_0);
+    sbs_battery_update();
     board_trace_sys_current();
 }
 
@@ -118,7 +118,7 @@ void board_battery_init(void)
 
     uint16_t charger_min_system_voltage = 0;
 
-    if (sbs_battery_probe(&I2C_0)) {
+    if (sbs_battery_probe()) {
         // min voltage is not reported by SBS
         if (battery_design_voltage == Batt3SDesignVoltagemV) {
             // 3-cell, 3S

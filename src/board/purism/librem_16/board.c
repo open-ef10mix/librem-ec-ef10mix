@@ -77,7 +77,7 @@ void board_init(void) {
 
     i2c_reset(&I2C_1, true);
 
-    if (sbs_battery_probe(&I2C_1)) {
+    if (sbs_battery_probe()) {
         // Librem 16 only has one battery option.  Check for its design voltage.
         if (battery_design_voltage == 11580) {
             battery_charge_voltage = 13290;
@@ -249,5 +249,5 @@ void board_1s_event(void) {
 }
 
 void board_battery_update_state(void) {
-    sbs_battery_update(&I2C_1);
+    sbs_battery_update();
 }
