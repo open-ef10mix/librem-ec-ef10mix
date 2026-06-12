@@ -24,6 +24,18 @@ static const uint32_t __code COLORS[] = {
     0xFFFF00
 };
 
+void kbled_init(void) {
+    kbled_reset();
+}
+
+void kbled_reset(void) {
+    // Set default brightness and color
+    COLOR_I = 0;
+    kbled_set_color(COLORS[COLOR_I]);
+    LEVEL_I = 4;
+    kbled_set(LEVELS[LEVEL_I]);
+}
+
 void kbled_hotkey_color(void) {
     if (COLOR_I < (ARRAY_SIZE(COLORS) - 1)) {
         COLOR_I += 1;

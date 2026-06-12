@@ -8,16 +8,6 @@
 // aliases in pwm.h.
 extern volatile uint8_t __xdata DCR_KBLED;
 
-void kbled_init(void) {
-    kbled_reset();
-}
-
-void kbled_reset(void) {
-    // Set default brightness and color
-    kbled_set_color(0xFFFFFF);
-    kbled_set(0xfe);
-}
-
 uint8_t kbled_get(void) {
     // Get PWM for power
     return DCR_KBLED;
