@@ -204,6 +204,7 @@ static void power_on_s0(void) {
 #endif
     GPIO_SET_DEBUG(BKL_EN, true);
     GPIO_SET_DEBUG(EC_MUTE_N, true);
+    kbled_reset();
 }
 
 static void power_off_s0(void) {
@@ -228,6 +229,7 @@ static void power_off_s0(void) {
 #endif
     GPIO_SET_DEBUG(BKL_EN, false);
     rgb_off();
+    kbled_off();
 }
 
 // Write PL4 with a specific value.  Used by power_peci_limit() and also used
@@ -330,8 +332,6 @@ static void power_cpu_reset(void) {
     acpi_reset();
     // Reset fans
     fan_reset();
-    //TODO: reset KBC and touchpad states
-    kbled_reset();
 }
 
 static bool power_button_disabled(void) {

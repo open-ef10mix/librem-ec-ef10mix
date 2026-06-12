@@ -36,6 +36,13 @@ void kbled_reset(void) {
     kbled_set(LEVELS[LEVEL_I]);
 }
 
+void kbled_off(void) {
+    COLOR_I = 0;
+    kbled_set_color(COLORS[COLOR_I]);
+    LEVEL_I = 0;
+    kbled_set(LEVELS[LEVEL_I]);
+}
+
 void kbled_hotkey_color(void) {
     if (COLOR_I < (ARRAY_SIZE(COLORS) - 1)) {
         COLOR_I += 1;

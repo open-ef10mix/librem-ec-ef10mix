@@ -18,6 +18,7 @@ void kbled_set_color(uint32_t color);
 // Provided by common code
 void kbled_init(void);
 void kbled_reset(void);
+void kbled_off(void);
 void kbled_hotkey_color(void);
 void kbled_hotkey_down(void);
 void kbled_hotkey_up(void);
