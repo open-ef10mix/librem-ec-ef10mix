@@ -3,7 +3,11 @@
 #include <board/kbled.h>
 #include <common/macro.h>
 
-static int LEVEL_I = 4;
+enum
+{
+    InitialLevel = 4,
+    InitialColor = 0,
+};
 static const uint8_t __code LEVELS[] = {
     0,
     128,
@@ -13,7 +17,7 @@ static const uint8_t __code LEVELS[] = {
     255
 };
 
-static int COLOR_I = 0;
+static int COLOR_I = InitialColor;
 static const uint32_t __code COLORS[] = {
     0xFFFFFF,
     0x0000FF,
@@ -30,17 +34,15 @@ void kbled_init(void) {
 
 void kbled_reset(void) {
     // Set default brightness and color
-    COLOR_I = 0;
+    COLOR_I = InitialColor;
     kbled_set_color(COLORS[COLOR_I]);
-    LEVEL_I = 4;
-    kbled_set(LEVELS[LEVEL_I]);
+    kbled_set(LEVELS[InitialLevel]);
 }
 
 void kbled_off(void) {
-    COLOR_I = 0;
+    COLOR_I = InitialColor;
     kbled_set_color(COLORS[COLOR_I]);
-    LEVEL_I = 0;
-    kbled_set(LEVELS[LEVEL_I]);
+    kbled_set(0);
 }
 
 void kbled_hotkey_color(void) {
@@ -53,26 +55,50 @@ void kbled_hotkey_color(void) {
 }
 
 void kbled_hotkey_down(void) {
-    if (LEVEL_I > 0) {
-        LEVEL_I -= 1;
-    } else {
-        LEVEL_I = ARRAY_SIZE(LEVELS) - 1;
+    // Find the next level lower than the current output level.
+    uint8_t current = kbled_get();
+    // If current output is at or below the lowest level, wrap to the max.
+    if(current <= LEVELS[0]) {
+        kbled_set(LEVELS[ARRAY_SIZE(LEVELS)-1]);
+        return;
     }
-    kbled_set(LEVELS[LEVEL_I]);
+
+    // Output is not 0, so find the next lower level.  (The output might not be
+    // one of our predefined levels, the OS can set it freely.)
+    for(uint8_t i=ARRAY_SIZE(LEVELS)-1; i>0; --i) {
+        // If this level is lower than the current output, use it.
+        if(LEVELS[i] < current) {
+            kbled_set(LEVELS[i]);
+            return;
+        }
+    }
+
+    kbled_set(LEVELS[0]);
 }
 
 void kbled_hotkey_up(void) {
-    if (LEVEL_I < (ARRAY_SIZE(LEVELS) - 1)) {
-        LEVEL_I += 1;
-    } else {
-        LEVEL_I = 0;
+    // Find the next higher level than the current output level.
+    uint8_t current = kbled_get();
+    // If it's at or above the highest level, wrap to the minimum.
+    if(current >= LEVELS[ARRAY_SIZE(LEVELS)-1]) {
+        kbled_set(LEVELS[0]);
+        return;
     }
-    kbled_set(LEVELS[LEVEL_I]);
+
+    // Find the next higher level.
+    for(uint8_t i=0; i<ARRAY_SIZE(LEVELS)-1; ++i) {
+        if(LEVELS[i] > current) {
+            kbled_set(LEVELS[i]);
+            return;
+        }
+    }
+
+    kbled_set(LEVELS[ARRAY_SIZE(LEVELS)-1]);
 }
 
 void kbled_hotkey_toggle(void) {
     if (kbled_get() == 0) {
-        kbled_set(LEVELS[LEVEL_I]);
+        kbled_set(LEVELS[InitialLevel]);
     } else {
         kbled_set(0);
     }
