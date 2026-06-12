@@ -91,7 +91,7 @@ void gpio_init(void) {
 
     // GPIO Port E
     GPOTE = 0b10000100; // Open drain on E7, E2
-    GPDRE = 0b10000000; // Raise E7
+    GPDRE = 0b10000100; // Raise E7, E2
 
     GPCRE0 = GPIO_OUT;  // EC_ME_LOCK - flash desc. override strap, push-pull
     GPCRE1 = GPIO_OUT;  // EC_USBPWR_EN - 5V power gate to type-A ports, push-pull
