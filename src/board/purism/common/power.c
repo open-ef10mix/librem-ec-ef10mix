@@ -227,6 +227,7 @@ static void power_off_s0(void) {
     GPIO_SET_DEBUG(LED_WLAN_N, true);
 #endif
     GPIO_SET_DEBUG(BKL_EN, false);
+    rgb_off();
 }
 
 // Write PL4 with a specific value.  Used by power_peci_limit() and also used
