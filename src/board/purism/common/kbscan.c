@@ -186,7 +186,8 @@ static void hardware_hotkey(uint16_t key) {
             fan_max = !fan_max;
             break;
         case K_KBD_BKL:
-            kbled_hotkey_up();
+            if (power_state == POWER_STATE_S0)
+                kbled_hotkey_up();
             break;
         case K_KBD_COLOR:
             if (acpi_ecos != EC_OS_FULL) kbled_hotkey_color();
