@@ -26,24 +26,31 @@ void pwm_init(void) {
     // Each of the 8 PWMs is assigned a prescaler (PCSSGL/PCSSGH).  Each of the
     // 4 prescalers (clock groups) is assigned a clock source (CLK5MSEL/PCFSR).
     //
-    // Use channel 0 for LEDs:
+    // Use channel 0 for the power LED and keyboard backlight:
     // * 32768 Hz clock, no prescale, cycle time 256 = 128 Hz PWM
-    // Use channel 1 for fans:
+    // * The power LED's breathing animation uses the hardware dimmer, which
+    //   creates a smooth animation even with a low PWM frequency.
+    // Use channel 1 for fans and the RGB LED channels:
     // * 6.14 MHz clock, no prescale, cycle time 256 = 23.98 kHz PWM
+    // * Animations on the RGB LED are done by the EC firmware, and each change
+    //   to the duty causes a discontinuity.  A high PWM frequency hides this
+    //   discontinuity.
     //
     // Fans must target 21-28 kHz (target 25 kHz), 23.98 kHz is fine.
 
-    // Assign clock sources - FreqEC*2/3 (6.14 MHz) for fans on channel 1,
+    // Assign clock sources - FreqEC*2/3 (6.14 MHz) for channel 1,
     // 32768 Hz elsewhere.
     // Each of the 4 channels uses one bit from CLK6MSEL.G6MSEL[0-3] and one bit
     // from PCFSR.PCFS[0-3].  0b00 = 32768 Hz, 0b01 = FreqEC, 0b10 = FreqEC*2/3.
     CLK6MSEL = 0b0010;
     PCFSR = 0b0000;
 
-    // PWM 7 (fans) uses prescaler 1.  All others use prescaler 0.
-    // Use C0CPRS and CTR0 for all channels, no prescalers needed.
-    PCSSGL = 0b00000000;
-    PCSSGH = 0b01000000; // PWM7 = 0b01 = prescaler 1
+    // PWM 3-5 (RGB) and 7 (fans) use prescaler 1.  All others use
+    // prescaler 0.
+    PCSSGL = 0b01000000;
+    //  PWM:--^ 3 2 1 0
+    PCSSGH = 0b01000101;
+    //  PWM:--^ 7 6 5 4
 
     // Set prescaler 0 (channel 0) to 0 + 1
     C0CPRS = 0;

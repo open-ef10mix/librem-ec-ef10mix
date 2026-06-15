@@ -46,6 +46,8 @@ enum Command {
     CMD_FIELD_LOG_GET = 19,
     // Enable or disable jack detect
     CMD_JACK_DETECT_ENABLE = 20,
+    // Enable or disable long-boot indicator (memory training)
+    CMD_LONG_BOOT_ENABLE = 21,
 
     // Debugging commands, to test functionality that cannot be tested
     // otherwise.

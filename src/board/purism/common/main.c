@@ -25,6 +25,7 @@
 #include <board/leds.h>
 #include <board/ps2.h>
 #include <board/pwm.h>
+#include <board/rgb.h>
 #include <board/smbus.h>
 #include <board/smfi.h>
 #include <common/debug.h>
@@ -299,6 +300,8 @@ void main(void) {
         // Jack detect fast event
         jack_detect_event();
 #endif
+
+        rgb_event();
 
         // Idle until next timer interrupt
         //Disabled until interrupts used: PCON |= 1;

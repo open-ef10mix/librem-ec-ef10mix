@@ -24,6 +24,7 @@
     #include <board/jack_detect.h>
     #include <board/kbled.h>
     #include <board/kbscan.h>
+    #include <board/rgb.h>
 #endif
 #include <board/pwm.h>
 #include <board/smfi.h>
@@ -266,6 +267,11 @@ static enum Result cmd_jack_detect_enable(void) {
 #endif
 }
 
+static enum Result cmd_long_boot_enable(void) {
+    rgb_long_boot_enable(smfi_cmd[SMFI_CMD_DATA]);
+    return RES_OK;
+}
+
 static enum Result cmd_debug_cmd(void) {
     uint8_t debug_version = smfi_cmd[SMFI_CMD_DATA];
     uint8_t component = smfi_cmd[SMFI_CMD_DATA+1];
@@ -451,6 +457,9 @@ void smfi_event(void) {
                 break;
             case CMD_JACK_DETECT_ENABLE:
                 smfi_cmd[SMFI_CMD_RES] = cmd_jack_detect_enable();
+                break;
+            case CMD_LONG_BOOT_ENABLE:
+                smfi_cmd[SMFI_CMD_RES] = cmd_long_boot_enable();
                 break;
             case CMD_DEBUG_CMD:
                 smfi_cmd[SMFI_CMD_RES] = cmd_debug_cmd();

@@ -4,6 +4,7 @@
 #define _BOARD_RGB_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // Boards must assign the PWM outputs for each channel; see pwm.h.  Also
 // define the RGB LED white point in board.mk, e.g.:
@@ -25,6 +26,19 @@ uint8_t rgb_get_b(void);
 void rgb_set_r(uint8_t r);
 void rgb_set_g(uint8_t g);
 void rgb_set_b(uint8_t b);
+
+void rgb_event(void);
+
+// Show a delayed long-boot indicator on the RGB notiication LED.  This pattern
+// means that the boot will take longer than normal (memory training) and that
+// boot is working - the user should wait for memory training to complete.
+// (Otherwise, without this indicator, many users won't wait the 1-2 minutes
+// needed and will assume the boot has frozen.)
+//
+// The long-boot indicator overrides any other RGB value currently set.  You can
+// still set the RGB value in the meantime, but it won't appear until the
+// long-boot indicator ends.
+void rgb_long_boot_enable(bool en);
 
 // Blink the RGB notification LED with the specified color to show a critical
 // error, such as failure to power on.  Using colors to indicate these errors is
