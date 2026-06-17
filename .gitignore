@@ -5,3 +5,5 @@ backup.rom
 /.release-api-key
 # LibreOffice lock file
 .~lock*
+# CI build outputs
+/Librem_*_EC/

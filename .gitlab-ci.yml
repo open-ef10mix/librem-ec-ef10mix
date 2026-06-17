@@ -3,8 +3,8 @@ image: pureos/byzantium:latest
 
 # Update packages
 before_script:
-  - DEBIAN_FRONTEND=noninteractive apt -yqq update
-  - DEBIAN_FRONTEND=noninteractive apt -y install build-essential devscripts sdcc
+  - DEBIAN_FRONTEND=noninteractive apt-get -yqq update
+  - DEBIAN_FRONTEND=noninteractive apt-get -y install build-essential devscripts sdcc
 
 stages:
   - build
@@ -13,19 +13,14 @@ stages:
 build:
   stage: build
   script:
-        - echo "Setting up config.mk"
-        - echo "BOARD?=purism/librem_14" > ./config.mk
-        - echo "Building..."
-        - make
-        - mkdir Librem_14_EC
-        - mv ./build/purism/librem_14/*/ec*.rom Librem_14_EC
+    - ./build_ci.sh
   tags:
     - librem5
   artifacts:
     when: on_success
     name: "L14-EC-${CI_COMMIT_REF_NAME}-${CI_JOB_NAME}"
     paths:
-      - "Librem_14_EC/ec*.rom"
+      - "Librem_*_EC/ec*.rom"
 
 trigger:
   stage: trigger
