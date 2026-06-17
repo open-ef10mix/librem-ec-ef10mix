@@ -79,11 +79,17 @@ void board_init(void) {
 
     if (sbs_battery_probe()) {
         // Librem 16 only has one battery option.  Check for its design voltage.
-        if (battery_design_voltage == 11580) {
-            battery_charge_voltage = 13290;
+        if (battery_design_voltage == 11550) {
+            battery_charge_voltage = 13050;
             battery_charge_max_current = 2350;
             // Battery minimum voltage - reported over ACPI.  The battery
             // doesn't provide this.
+            battery_min_voltage = 9000;
+        } else if (battery_design_voltage == 11580) {
+            // This is the production sample battery, none of these were
+            // shipped but some production samples are still in use for now.
+            battery_charge_voltage = 13290;
+            battery_charge_max_current = 2350;
             battery_min_voltage = 9000;
         } else {
             ERROR_EVENT(L16EventWarningUnknownBattery,
