@@ -25,6 +25,8 @@ pause () {
 	read -r _
 }
 
+BUILD_BOARDS=(librem_14 librem_16)
+
 # API key to access the repo
 if [[ ! -f .release-api-key ]]; then
     echo "Api key not found. Configure and save an api key to .release-api-key"
@@ -86,7 +88,7 @@ do
 done
 
 if [[ -z $ISO_JOB_ID ]]; then
-    echo "Error: Didn't found ISO job triggered by EC job."
+    echo "Error: Didn't find ISO job triggered by EC job."
     exit 1
 fi
 
@@ -120,26 +122,28 @@ echo "Downloading $RELEASE_BRANCH/RC$RC_NUM..."
 DATE=$(git show --format="%cd" --date="format:%Y-%m-%d" --no-patch "$TAG")
 VERSION="${TAG}_${DATE}"
 
-filename="ec-${VERSION}.rom"
-
-# Download build artifact
-curl -s -L --output "$filename" \
---header "PRIVATE-TOKEN: $(cat .release-api-key)" \
-"https://source.puri.sm/api/v4/projects/$ROM_REPO_ID/jobs/$ROM_JOB_ID/artifacts/Librem_14_EC/$filename"
-
-curl -s -L --output "Librem_14_EC_Update.iso" \
+# There's only one EC update ISO, it will include all boards when it is updated
+# to include Librem 16.
+curl -s -L --output "$SCRATCHDIR/Librem_14_EC_Update.iso" \
 --header "PRIVATE-TOKEN: $(cat .release-api-key)" \
 "https://source.puri.sm/api/v4/projects/$ISO_REPO_ID/jobs/$ISO_JOB_ID/artifacts/livework/Librem_14_EC_Update.iso"
+# Update ISO in releases repo
+mv "$SCRATCHDIR/Librem_14_EC_Update.iso" "../releases/librem_14"
 
-# compress
-gzip -k "${filename}"
+for BUILD_BOARD in "${BUILD_BOARDS[@]}"; do
+    filename="ec-${VERSION}.rom"
+    curl -s -L --output "$SCRATCHDIR/$filename" \
+    --header "PRIVATE-TOKEN: $(cat .release-api-key)" \
+    "https://source.puri.sm/api/v4/projects/$ROM_REPO_ID/jobs/$ROM_JOB_ID/artifacts/${BUILD_BOARD^}_EC/$filename"
 
-# update in releases repo
-mkdir -p "../releases/librem_14/" 2>/dev/null || true
-rm "../releases/librem_14/ec-"* 2>/dev/null || true
-mv "${filename}.gz" "../releases/librem_14/"
+    (cd "$SCRATCHDIR" && gzip -k "${filename}")
 
-mv "Librem_14_EC_Update.iso" "../releases/librem_14"
+    # update in releases repo
+    mkdir -p "../releases/$BUILD_BOARD/" 2>/dev/null || true
+    rm "../releases/$BUILD_BOARD/ec-"* 2>/dev/null || true
+    mv "$SCRATCHDIR/${filename}.gz" "../releases/$BUILD_BOARD/"
+    rm "$SCRATCHDIR/$filename"
+done
 
 # Prepare commit message template
 COMMITMSG_TMP="$SCRATCHDIR/commitmsg"
