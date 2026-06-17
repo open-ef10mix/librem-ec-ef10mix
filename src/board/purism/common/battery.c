@@ -182,13 +182,17 @@ void battery_1s_event(void) {
         DEBUG_ENDL();
     }
 
-    if (battery_status & 0x9000) {
+    if (battery_status & (BATTERY_OVER_CHARGED_ALARM | BATTERY_OVER_TEMP_ALARM) ) {
         // battery reports an error or problem
         // disable charger by all means and
         // blink warning LED
         field_log_update_battery(FieldLogBatteryError);
         battery_charger_disable();
         leds_set_charge_state(ChargeLedRuntimeCritical);
+        if(battery_status & BATTERY_OVER_CHARGED_ALARM)
+            WARN_EVENT(EventWarningBatteryOverCharged, "Battery indicates over-charged alarm\n");
+        if(battery_status & BATTERY_OVER_TEMP_ALARM)
+            WARN_EVENT(EventWarningBatteryOverTemp, "Battery indicates over-temp alarm\n");
     } else {
         field_log_update_battery(
             battery_present ? battery_charge : FieldLogBatteryNotPresent);
