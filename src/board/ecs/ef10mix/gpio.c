@@ -44,7 +44,7 @@ void gpio_init(void)
 {
     GCR = 0x06;
 
-    GPDRA = 0x04;
+    GPDRA = 0xC4;
     GPCRA0 = GPIO_OUT;
     GPCRA1 = GPIO_OUT;
     GPCRA2 = GPIO_OUT;
@@ -74,7 +74,7 @@ void gpio_init(void)
     GPCRC6 = GPIO_IN;
     GPCRC7 = GPIO_IN;
 
-    GPDRD = 0x80;
+    GPDRD = 0x98;
     GPCRD0 = GPIO_OUT;
     GPCRD1 = GPIO_OUT;
     GPCRD2 = GPIO_ALT;

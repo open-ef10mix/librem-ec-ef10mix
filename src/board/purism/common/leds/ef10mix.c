@@ -12,7 +12,7 @@ static enum ChargeLedState charge_state = ChargeLedIdle;
 
 void leds_init(void)
 {
-    gpio_set(&LED_PWR, false);
+    gpio_set(&LED_PWR, true);
     gpio_set(&LED_BAT_CHG, false);
     gpio_set(&LED_BAT_OK, false);
 }
@@ -34,7 +34,7 @@ void leds_set_power_state(enum PowerLedState state)
     if (power_state == state)
         return;
     power_state = state;
-    gpio_set(&LED_PWR, state == PowerLedOn);
+    gpio_set(&LED_PWR, state != PowerLedOn);
 }
 
 void leds_set_charge_state(enum ChargeLedState state)
