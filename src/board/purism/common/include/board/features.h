@@ -76,6 +76,16 @@
     #define HAVE_PWR_SW_ACTIVE_HIGH 0
 #endif
 
+// EC-side forced power-off hold duration in ms (0 disables)
+#ifndef HAVE_PWR_BTN_FORCE_OFF_MS
+    #define HAVE_PWR_BTN_FORCE_OFF_MS 0
+#endif
+
+// Non-blocking power-button release debounce in ms (0 disables)
+#ifndef HAVE_PWR_BTN_RELEASE_DEBOUNCE_MS
+    #define HAVE_PWR_BTN_RELEASE_DEBOUNCE_MS 0
+#endif
+
 // Board uses active-low AC_PRESENT_N output instead of active-high AC_PRESENT
 #ifndef HAVE_AC_PRESENT_N
     #define HAVE_AC_PRESENT_N 0

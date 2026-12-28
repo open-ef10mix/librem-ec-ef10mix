@@ -419,7 +419,31 @@ void power_event(void) {
 
     // Read power switch state
     static bool ps_last = true;
+#if HAVE_PWR_BTN_FORCE_OFF_MS
+    static uint16_t ps_hold_start = 0;
+    static bool ps_force_off = false;
+#endif
+#if HAVE_PWR_BTN_RELEASE_DEBOUNCE_MS
+    static uint16_t ps_rel_start = 0;
+    static bool ps_rel_pending = false;
+#endif
     bool ps_new = pwr_sw_n_get();
+#if HAVE_PWR_BTN_RELEASE_DEBOUNCE_MS
+    if (!ps_last) {
+        if (!ps_new) {
+            ps_rel_pending = false;
+        } else if (!ps_rel_pending) {
+            ps_rel_pending = true;
+            ps_rel_start = elapsed_time_saturating_start();
+            ps_new = false;
+        } else if (elapsed_time_saturating_elapsed(&ps_rel_start) <
+            HAVE_PWR_BTN_RELEASE_DEBOUNCE_MS) {
+            ps_new = false;
+        } else {
+            ps_rel_pending = false;
+        }
+    }
+#endif
     if (!ps_new && ps_last) {
         // Ensure press is not spurious
         for (int i = 0; i < 10/*100*/; i++) {
@@ -439,6 +463,9 @@ void power_event(void) {
         if (ps_new != ps_last) {
             INFO_EVENT(EventInfoPowerButtonPress, "%02X: Power switch press\n",
                 main_cycle);
+#if HAVE_PWR_BTN_FORCE_OFF_MS
+            ps_hold_start = elapsed_time_saturating_start();
+#endif
 
             // Enable S5 power if necessary, before sending PWR_BTN
             update_power_state();
@@ -452,6 +479,9 @@ void power_event(void) {
     else if (ps_new && !ps_last) {
         INFO_EVENT(EventInfoPowerButtonRelease, "%02X: Power switch release\n",
             main_cycle);
+#if HAVE_PWR_BTN_FORCE_OFF_MS
+        ps_force_off = false;
+#endif
     }
     if (ps_last != ps_new) {
         // Send power signal to PCH
@@ -460,6 +490,18 @@ void power_event(void) {
         ps_last = ps_new;
         delay_ms(1);
     }
+#if HAVE_PWR_BTN_FORCE_OFF_MS
+    else if (!ps_new && !ps_force_off && power_state != POWER_STATE_DS5 &&
+        elapsed_time_saturating_elapsed(&ps_hold_start) >= HAVE_PWR_BTN_FORCE_OFF_MS) {
+        ps_force_off = true;
+        GPIO_SET_DEBUG(PWR_BTN_N, true);
+        power_off_s0();
+        power_off_s5();
+        if (ac_new) {
+            power_shutdown();
+        }
+    }
+#endif
 
     // Update power state before determining actions
     update_power_state();
