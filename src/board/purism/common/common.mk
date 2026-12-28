@@ -19,8 +19,13 @@ CFLAGS+=-DLEVEL=4
 PROGRAMMER=$(wildcard /dev/serial/by-id/usb-Arduino*)
 
 # Include purism common source
+BOARD_ACPI?=0
 PURISM_COMMON_DIR=src/board/purism/common
-SRC+=$(wildcard $(PURISM_COMMON_DIR)/*.c)
+PURISM_COMMON_SRC=$(wildcard $(PURISM_COMMON_DIR)/*.c)
+ifeq ($(BOARD_ACPI),1)
+PURISM_COMMON_SRC:=$(filter-out $(PURISM_COMMON_DIR)/acpi.c,$(PURISM_COMMON_SRC))
+endif
+SRC+=$(PURISM_COMMON_SRC)
 INCLUDE+=$(wildcard $(PURISM_COMMON_DIR)/include/common/*.h) $(PURISM_COMMON_DIR)/common.mk
 CFLAGS+=-I$(PURISM_COMMON_DIR)/include
 

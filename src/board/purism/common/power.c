@@ -382,7 +382,7 @@ void power_event(void) {
     if (ac_send_sci) {
         // Send SCI 0x16 for AC detect event if ACPI OS is loaded
         if (acpi_ecos != EC_OS_NONE) {
-            if (pmc_sci(&PMC_1, 0x16)) {
+            if (pmc_sci(&PMC_1, SCI_CODE_AC)) {
                 ac_send_sci = false;
             }
         }

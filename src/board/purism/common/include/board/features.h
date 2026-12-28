@@ -73,4 +73,16 @@
     #define LACK_RTC_WELL_BATTERY 0
 #endif
 
+#ifndef SCI_CODE_AC
+    #define SCI_CODE_AC 0x16
+#endif
+
+#ifndef SCI_CODE_LID_OPEN
+    #define SCI_CODE_LID_OPEN 0x1B
+#endif
+
+#ifndef SCI_CODE_LID_CLOSE
+    #define SCI_CODE_LID_CLOSE 0x1B
+#endif
+
 #endif

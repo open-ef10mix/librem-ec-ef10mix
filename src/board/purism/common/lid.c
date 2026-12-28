@@ -42,7 +42,7 @@ void lid_event(void) {
     if (send_sci) {
         // Send SCI 0x1B for lid event if ACPI OS is loaded
         if (acpi_ecos != EC_OS_NONE) {
-            if (pmc_sci(&PMC_1, 0x1B)) {
+            if (pmc_sci(&PMC_1, lid_state ? SCI_CODE_LID_OPEN : SCI_CODE_LID_CLOSE)) {
                 send_sci = false;
             }
         }
