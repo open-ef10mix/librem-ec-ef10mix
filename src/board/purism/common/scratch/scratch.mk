@@ -27,7 +27,13 @@ SCRATCH_CC=\
 	--model-small \
 	--code-loc $(SCRATCH_OFFSET) \
 	--code-size $(SCRATCH_SIZE) \
-	--Werror
+	--Werror \
+	--disable-warning 110 \
+	--disable-warning 126 \
+	--disable-warning 196 \
+	--disable-warning 283 \
+	--disable-warning 356 \
+	--disable-warning 357
 
 # Convert from binary file to C header
 $(BUILD)/include/scratch.h: $(SCRATCH_BUILD)/scratch.rom
