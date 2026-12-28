@@ -36,17 +36,22 @@ struct bram_settings
 static_assert(sizeof(struct bram_settings) == EC_BRAM_SIZE - BRAM_SETTINGS_OFFSET,
     "struct bram_settings must fit top 64 bytes of BRAM exactly");
 
+#if BRAM_SETTINGS_IN_XRAM
+static struct bram_settings __xdata bram_settings_xram;
+struct bram_settings __xdata * const persistent_settings = &bram_settings_xram;
+#else
 struct bram_settings __xdata * const persistent_settings = (struct bram_settings __xdata *)(&BRAM[BRAM_SETTINGS_OFFSET]);
+#endif
 
 // Calculate the parity of the BRAM persistent settings
 static uint8_t bram_calculate_parity(void) {
     uint8_t i;
     uint8_t parity = 42;
-    uint8_t parity_bram_offset = (uint8_t)(BRAM_SETTINGS_OFFSET +
-        sizeof(*persistent_settings) - sizeof(persistent_settings->parity_check));
+    const uint8_t __xdata * bytes = (const uint8_t __xdata *)persistent_settings;
+    uint8_t len = (uint8_t)(sizeof(*persistent_settings) - sizeof(persistent_settings->parity_check));
 
-    for (i=BRAM_SETTINGS_OFFSET; i<parity_bram_offset; ++i)
-        parity ^= BRAM[i];
+    for (i = 0; i < len; ++i)
+        parity ^= bytes[i];
 
     return parity;
 }
@@ -56,6 +61,10 @@ static void bram_update_parity(void) {
 }
 
 void bram_init(void) {
+#if BRAM_SETTINGS_IN_XRAM
+    bram_reset();
+    return;
+#endif
 #if LACK_RTC_WELL_BATTERY
     flash_read(BRAM_FLASH_ADDRESS, (uint8_t*)persistent_settings,
         sizeof(*persistent_settings));
