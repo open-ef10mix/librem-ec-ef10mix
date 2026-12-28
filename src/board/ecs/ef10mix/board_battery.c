@@ -4,6 +4,7 @@
 #include <board/acpi.h>
 #include <board/battery.h>
 #include <board/pmc.h>
+#include <board/power.h>
 #include <ec/adc.h>
 #include <ec/smbus.h>
 #include <ef10mix/gpio.h>
@@ -15,6 +16,9 @@ enum {
     Batt2SMinimumVoltagemV = 6000,
     Batt3SInputCurrentmA = 3648,
     BattPackRintmOhm = 250,
+    SysThermalShutdownCounts = 119,
+    SysThermalResumeCounts = 136,
+    SysThermalDebounceS = 3,
 };
 
 // Bank 1 thermistor curve from EC v1.06 (0..69 C, 1 C per entry, 3 kOhm pull-up).
@@ -36,6 +40,7 @@ static uint8_t pack_cells = 3;
 static uint16_t pack_max_chg_i = Batt3SChargeMaxCurrentmA;
 static int32_t soc_mas = 0;
 static uint8_t full_taper_s = 0;
+static uint8_t sys_overtemp_s = 0;
 static uint8_t last_reported_soc = 0xFF;
 static bool last_charger_en = false;
 
@@ -101,9 +106,10 @@ static bool smb0_read_u16(uint8_t addr, uint8_t cmd, uint16_t *val)
     return true;
 }
 
-static uint16_t adc_read_ch(uint8_t ch)
+static bool adc_read_ch_checked(uint8_t ch, uint16_t *out)
 {
     uint16_t timeout;
+    bool valid = false;
     uint16_t val = 0;
 
     ADCCTL = 0x15;
@@ -117,9 +123,18 @@ static uint16_t adc_read_ch(uint8_t ch)
     }
     if (VCH0CTL & 0x80) {
         val = (uint16_t)VCH0DATL | ((uint16_t)(VCH0DATM & 0x03) << 8);
+        valid = true;
     }
     VCH0CTL = 0x80 | (ch & 0x1F);
     ADCCFG = 0x20;
+    *out = val;
+    return valid;
+}
+
+static uint16_t adc_read_ch(uint8_t ch)
+{
+    uint16_t val = 0;
+    adc_read_ch_checked(ch, &val);
     return val;
 }
 
@@ -301,5 +316,27 @@ void board_battery_update_state(void)
             last_reported_soc = battery_charge;
             last_charger_en = chg_en;
         }
+    }
+}
+
+void board_thermal_1s_event(void)
+{
+    uint16_t raw_sys;
+
+    if (!adc_read_ch_checked(5, &raw_sys))
+        return;
+
+    if (raw_sys <= SysThermalShutdownCounts) {
+        if (sys_overtemp_s < SysThermalDebounceS)
+            sys_overtemp_s++;
+        if (sys_overtemp_s >= SysThermalDebounceS &&
+            power_state != POWER_STATE_DS5) {
+            board_power_off_s0();
+            board_power_off_s5();
+            if (!acin_is_present())
+                power_shutdown();
+        }
+    } else if (raw_sys >= SysThermalResumeCounts) {
+        sys_overtemp_s = 0;
     }
 }

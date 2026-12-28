@@ -7,6 +7,7 @@
 #include <ef10mix/gpio.h>
 
 void board_battery_init(void);
+void board_thermal_1s_event(void);
 
 void board_console_init(void)
 {
@@ -32,6 +33,7 @@ uint8_t board_pl4_watts(bool ac)
 
 void board_1s_event(void)
 {
+    board_thermal_1s_event();
     if ((battery_status & BATTERY_INITIALIZED) &&
         battery_voltage > 1000 &&
         battery_voltage <= battery_min_voltage) {
