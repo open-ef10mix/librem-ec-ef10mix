@@ -9,8 +9,6 @@
 #include <ec/espi.h>
 #include <ec/ps2.h>
 
-extern uint8_t main_cycle;
-
 void kbc_init(void) {
     // Disable interrupts
     *(KBC.control) = 0;
@@ -516,22 +514,19 @@ void kbc_event(struct Kbc * kbc) {
         }
     }
 
-    // Update keyboard LEDs periodically
+    // Update keyboard LEDs on change
 #if HAVE_LED_CAPS_LOCK || HAVE_LED_CAPS_LOCK_N || HAVE_LED_NUM_LOCK_N
     static uint8_t last_kbc_leds = 0;
-    if (main_cycle == 0) {
-        // Set keyboard LEDs
-        if (kbc_leds != last_kbc_leds) {
+    if (kbc_leds != last_kbc_leds) {
 #if HAVE_LED_CAPS_LOCK_N
-            gpio_set(&LED_CAPS_LOCK_N, !(kbc_leds & 4));
+        gpio_set(&LED_CAPS_LOCK_N, !(kbc_leds & 4));
 #elif HAVE_LED_CAPS_LOCK
-            gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
+        gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
 #endif
 #if HAVE_LED_NUM_LOCK_N
-            gpio_set(&LED_NUM_LOCK_N, !(kbc_leds & 2));
+        gpio_set(&LED_NUM_LOCK_N, !(kbc_leds & 2));
 #endif
-            last_kbc_leds = kbc_leds;
-        }
+        last_kbc_leds = kbc_leds;
     }
 #endif
 }
