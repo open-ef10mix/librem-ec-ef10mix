@@ -9,7 +9,6 @@ extern struct Gpio __code CORE_PWROK;
 extern struct Gpio __code PWR_KEEP;
 extern struct Gpio __code CELL_STRAP;
 extern struct Gpio __code EC_PROCHOT;
-extern struct Gpio __code LED_NUM_LOCK_N;
 extern struct Gpio __code LED_PWR;
 extern struct Gpio __code LED_BAT_CHG;
 extern struct Gpio __code LED_BAT_OK;

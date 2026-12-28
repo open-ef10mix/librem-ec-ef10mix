@@ -447,15 +447,18 @@ void kbc_event(struct Kbc * kbc) {
     }
 
     // Update keyboard LEDs periodically
-#if HAVE_LED_CAPS_LOCK || HAVE_LED_CAPS_LOCK_N
+#if HAVE_LED_CAPS_LOCK || HAVE_LED_CAPS_LOCK_N || HAVE_LED_NUM_LOCK_N
     static uint8_t last_kbc_leds = 0;
     if (main_cycle == 0) {
         // Set keyboard LEDs
         if (kbc_leds != last_kbc_leds) {
 #if HAVE_LED_CAPS_LOCK_N
             gpio_set(&LED_CAPS_LOCK_N, !(kbc_leds & 4));
-#else
+#elif HAVE_LED_CAPS_LOCK
             gpio_set(&LED_CAPS_LOCK, (kbc_leds & 4));
+#endif
+#if HAVE_LED_NUM_LOCK_N
+            gpio_set(&LED_NUM_LOCK_N, !(kbc_leds & 2));
 #endif
             last_kbc_leds = kbc_leds;
         }

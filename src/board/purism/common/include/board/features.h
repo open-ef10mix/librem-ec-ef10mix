@@ -41,6 +41,10 @@
     #define HAVE_LED_WLAN_N 0
 #endif
 
+#ifndef HAVE_LED_NUM_LOCK_N
+    #define HAVE_LED_NUM_LOCK_N 0
+#endif
+
 #ifndef HAVE_PCH_DPWROK_EC
     #define HAVE_PCH_DPWROK_EC 1
 #endif

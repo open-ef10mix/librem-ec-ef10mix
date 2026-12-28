@@ -76,6 +76,9 @@ extern struct Gpio __code LED_CAPS_LOCK_N;
 #elif HAVE_LED_CAPS_LOCK
 extern struct Gpio __code LED_CAPS_LOCK;
 #endif
+#if HAVE_LED_NUM_LOCK_N
+extern struct Gpio __code LED_NUM_LOCK_N;
+#endif
 #if HAVE_LID_SW_N
 // Lid switch input (active low).  Active low, active high, or neither can be
 // present (but not both).
