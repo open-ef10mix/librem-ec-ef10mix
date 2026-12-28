@@ -129,6 +129,10 @@ static void pmc_on_input_command(struct Pmc * pmc, uint8_t data) {
         // Clear SCI queue
         pmc_sci_queue = 0;
         break;
+    case 0x87:
+        state = PMC_STATE_WRITE;
+        state_data = 0x00;
+        break;
     }
 }
 
