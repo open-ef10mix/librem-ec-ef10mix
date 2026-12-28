@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include <board/battery.h>
+#include <board/board.h>
+#include <board/power.h>
+#include <ef10mix/gpio.h>
+
+void board_battery_init(void);
+
+void board_console_init(void)
+{
+}
+
+void board_init(void)
+{
+    gpio_set(&SCI_N, true);
+    gpio_set(&SWI_N, true);
+    gpio_set(&PWR_KEEP, true);
+    board_battery_init();
+}
+
+void board_event(void)
+{
+}
+
+uint8_t board_pl4_watts(bool ac)
+{
+    return ac ? POWER_LIMIT_AC : POWER_LIMIT_DC;
+}
+
+void board_1s_event(void)
+{
+    if ((battery_status & BATTERY_INITIALIZED) &&
+        battery_voltage <= battery_min_voltage) {
+        power_shutdown();
+    }
+}
