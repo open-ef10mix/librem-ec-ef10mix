@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
-CC=sdcc -mmcs51 --model-large --code-size $(CODE_SIZE) --xram-size $(SRAM_SIZE) --Werror --disable-warning 110 --disable-warning 126 --disable-warning 196 --disable-warning 283 --disable-warning 356 --disable-warning 357 --stack-auto
+CC=sdcc -mmcs51 --model-large --code-size $(CODE_SIZE) --xram-size $(SRAM_SIZE) --Werror --disable-warning 110 --disable-warning 126 --disable-warning 196 --disable-warning 283 --disable-warning 356 --disable-warning 357 --stack-auto --norestartseqatomics
 OBJ=$(sort $(patsubst src/%.c,$(BUILD)/%.rel,$(SRC)))
 
 # Run EC rom in simulator
