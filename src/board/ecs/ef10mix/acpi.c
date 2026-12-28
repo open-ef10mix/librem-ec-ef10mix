@@ -9,12 +9,18 @@
 
 enum EcOs acpi_ecos = EC_OS_NONE;
 
+void board_accel_reset(void);
+bool board_accel_present(void);
+bool board_accel_read(uint8_t addr, uint8_t *data);
+bool board_accel_write(uint8_t addr, uint8_t data);
+
 static uint8_t __xdata ec_ram[256];
 
 void acpi_reset(void)
 {
     lid_wake = false;
     acpi_ecos = EC_OS_NONE;
+    board_accel_reset();
     ec_ram[0x40] = 0;
     ec_ram[0x50] = 0x28;
     ec_ram[0x51] = 0x85;
@@ -95,8 +101,13 @@ uint8_t acpi_read(uint8_t addr)
 
         ACPI_8(0x7E, 0xEC);
 
+        case 0xD0:
+            data = (ec_ram[0xD0] & ~(1 << 3)) | (board_accel_present() ? (1 << 3) : 0);
+            break;
+
         default:
-            data = ec_ram[addr];
+            if (!board_accel_read(addr, &data))
+                data = ec_ram[addr];
             break;
     }
 
@@ -107,6 +118,9 @@ uint8_t acpi_read(uint8_t addr)
 void acpi_write(uint8_t addr, uint8_t data)
 {
     TRACE("acpi_write %02X = %02X\n", addr, data);
+
+    if (board_accel_write(addr, data))
+        return;
 
     ec_ram[addr] = data;
     if (addr == 0x40) {

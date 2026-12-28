@@ -27,5 +27,6 @@ extern struct Gpio __code V1P35S_ON;
 extern struct Gpio __code V1P05S_ON;
 extern struct Gpio __code V1P0S_ON;
 extern struct Gpio __code CORE_VCC_VNN_ON;
+extern struct Gpio __code G_SENSOR_INT;
 
 #endif

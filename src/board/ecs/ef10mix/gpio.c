@@ -18,6 +18,7 @@ GPIO(PWR_KEEP,         B, 7);
 GPIO(CORE_VCC_VNN_ON,  C, 3);
 GPIO(V1P05S_ON,        C, 4);
 GPIO(V3P3S_ON,         C, 5);
+GPIO(G_SENSOR_INT,     C, 7);
 
 GPIO(EC_MUTE_N,        D, 0);
 GPIO(PMU_BATLOW_N_EC,  D, 1);

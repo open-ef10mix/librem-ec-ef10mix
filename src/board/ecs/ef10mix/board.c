@@ -8,6 +8,7 @@
 
 void board_battery_init(void);
 void board_thermal_1s_event(void);
+void board_accel_event(void);
 
 void board_console_init(void)
 {
@@ -24,6 +25,7 @@ void board_init(void)
 
 void board_event(void)
 {
+    board_accel_event();
 }
 
 uint8_t board_pl4_watts(bool ac)
