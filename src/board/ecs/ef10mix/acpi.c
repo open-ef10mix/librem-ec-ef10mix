@@ -81,7 +81,9 @@ uint8_t acpi_read(uint8_t addr)
                 data |= 1 << 2;
             break;
 
+#if HAVE_PECI
         ACPI_8(0x3F, peci_temp >> 6);
+#endif
         ACPI_8(0x40, ec_xsec);
         ACPI_8(0x43, ec_bklg);
 

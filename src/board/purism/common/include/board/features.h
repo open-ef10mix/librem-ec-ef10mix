@@ -58,6 +58,10 @@
     #define HAVE_PWM_FAN1 0
 #endif
 
+#ifndef HAVE_PECI
+    #define HAVE_PECI 1
+#endif
+
 // Board uses active-high AC_IN instead of active-low ACIN_N
 #ifndef HAVE_ACIN_ACTIVE_HIGH
     #define HAVE_ACIN_ACTIVE_HIGH 0

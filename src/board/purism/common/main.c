@@ -84,7 +84,9 @@ void init(void) {
         kbscan_init();
     }
     keymap_init();
+#if HAVE_PECI
     peci_init();
+#endif
     pmc_init();
     pwm_init();
     smbus_init();
@@ -207,7 +209,9 @@ static void check_1s_event(void)
         labels = label_1s_checkpoints_phase1;
 
         // Updates fan status and temps
+#if HAVE_PECI
         peci_1s_event();
+#endif
         stopwatch_checkpoint(checkpoint_times, &next_idx);
 
         power_1s_event();

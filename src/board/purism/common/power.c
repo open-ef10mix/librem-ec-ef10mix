@@ -49,11 +49,13 @@ enum PeciResult
     PeciResultLogicError = 0x91,
 };
 
+#if HAVE_PECI
 // Last PL4 setting we sent, in watts.  It is updated after the CPU responds
 // successfully, so this should always match the CPU's PL4 setting.  The CPU
 // does not retain this setting in any sleep state, so power_event() resets it
 // to 0 if we are not in S0.
 uint8_t last_pl4_watts = 0;
+#endif
 
 enum PowerState calculate_power_state(void) {
 
@@ -248,6 +250,7 @@ static void power_off_s0(void) {
     kbled_off();
 }
 
+#if HAVE_PECI
 // Write PL4 with a specific value.  Used by power_peci_limit() and also used
 // just after powering on S0 to set the initial PL4 limit (which is critical to
 // set before the CPU starts to boot or resume).
@@ -339,6 +342,7 @@ static void power_check_pl4() {
         last_pl4_watts = 0;
     }
 }
+#endif // HAVE_PECI
 
 // This function is run when the CPU is reset
 static void power_cpu_reset(void) {
@@ -389,8 +393,10 @@ void power_event(void) {
         // Send SCI to update AC and battery information
         ac_send_sci = true;
 
+#if HAVE_PECI
         // Update PL4 ASAP even though we will do it below
         power_peci_limit(!ac_new);
+#endif
 
         // Invoke AC events for components that need to know when AC changes.
         invoke_ac_events(!ac_new);
@@ -475,6 +481,7 @@ void power_event(void) {
         if (all_sys_pwrgd) {
             power_on_s0();
 
+#if HAVE_PECI
             // Set PL4 as soon as possible after PLTRST# deasserts.  It is
             // critical that a PL4 limit is applied as soon as possible.  If the
             // CPU starts to boot or resume without PL4 applied, and we are on
@@ -512,6 +519,7 @@ void power_event(void) {
                     break;
                 }
             }
+#endif // HAVE_PECI
         } else {
             // If the power button is held, and we are in S5, assume this is a
             // force-off and capture a failure log.  This is a bit imprecise,
@@ -595,7 +603,9 @@ void power_event(void) {
     wake_last = wake_new;
 #endif // HAVE_LAN_WAKEUP_N
 
+#if HAVE_PECI
     power_peci_limit(!ac_new);
+#endif
     if (power_state == POWER_STATE_S0) {
 #if EC_MODERN_STANDBY
         if (!gpio_get(&CPU_C10_GATE_N)) {
@@ -646,7 +656,9 @@ void power_event(void) {
 }
 
 void power_1s_event(void) {
+#if HAVE_PECI
     power_check_pl4();
+#endif
 }
 
 void power_shutdown(void) {
