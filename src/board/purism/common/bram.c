@@ -42,7 +42,8 @@ struct bram_settings __xdata * const persistent_settings = (struct bram_settings
 static uint8_t bram_calculate_parity(void) {
     uint8_t i;
     uint8_t parity = 42;
-    uint8_t parity_bram_offset = sizeof(*persistent_settings) - sizeof(persistent_settings->parity_check);
+    uint8_t parity_bram_offset = (uint8_t)(BRAM_SETTINGS_OFFSET +
+        sizeof(*persistent_settings) - sizeof(persistent_settings->parity_check));
 
     for (i=BRAM_SETTINGS_OFFSET; i<parity_bram_offset; ++i)
         parity ^= BRAM[i];
