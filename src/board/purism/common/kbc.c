@@ -148,8 +148,10 @@ static void kbc_on_input_command(struct Kbc * kbc, uint8_t data) {
     TRACE("kbc cmd: %02X\n", data);
     // Controller commands always reset the state
     state = KBC_STATE_NORMAL;
-    // Controller commands clear the output buffer
-    kbc_clear_output(kbc);
+    // Keep OBF intact when BIOS brackets reads with 0xAD/0xAE
+    if (data != 0xA7 && data != 0xA8 && data != 0xAD && data != 0xAE) {
+        kbc_clear_output(kbc);
+    }
     switch (data) {
         case 0x20:
             TRACE("  read configuration byte\n");
