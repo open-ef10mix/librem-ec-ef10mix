@@ -59,6 +59,8 @@ uint16_t keymap_translate(uint16_t key);
 #define K_DISPLAY_MODE (KT_COMBO | COMBO_DISPLAY_MODE)
 #define COMBO_PRINT_SCREEN 1
 #define K_PRINT_SCREEN (KT_COMBO | COMBO_PRINT_SCREEN)
+#define COMBO_PAUSE 2
+#define K_PAUSE (KT_COMBO | COMBO_PAUSE)
 
 // SCI
 #define KT_SCI (0x4000)
@@ -254,6 +256,7 @@ uint16_t keymap_translate(uint16_t key);
 // Numpad
 
 #define K_NUM_LOCK (0x77)
+#define K_SCROLL_LOCK (0x7E)
 #define K_NUM_SLASH (KF_E0 | 0x4A)
 #define K_NUM_ASTERISK (0x7C)
 #define K_NUM_MINUS (0x7B)

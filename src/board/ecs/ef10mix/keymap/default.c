@@ -18,7 +18,7 @@ uint16_t __code KEYMAP[KM_LAY][KM_OUT][KM_IN] = {
         { K_LEFT, K_APP, K_INT_1, K_INT_2, K_F9, K_F8, ___, ___ },
         { ___, ___, ___, K_RIGHT_CTRL, ___, ___, K_LEFT_CTRL, ___ },
         { K_SEMICOLON, K_BRACE_OPEN, K_P, K_0, K_F12, K_MINUS, K_UP, K_SLASH },
-        { K_BACKSLASH, K_BRACE_CLOSE, K_BKSP, K_EQUALS, K_NUM_LOCK, ___, K_ENTER, K_QUOTE },
+        { K_BACKSLASH, K_BRACE_CLOSE, K_BKSP, K_EQUALS, K_PAUSE, ___, K_ENTER, K_QUOTE },
         { K_PGDN, K_PGUP, K_HOME, K_DEL, K_PRINT_SCREEN, ___, K_RIGHT, K_END },
     },
     {
@@ -36,7 +36,7 @@ uint16_t __code KEYMAP[KM_LAY][KM_OUT][KM_IN] = {
         { K_HOME, K_APP, K_INT_1, K_INT_2, K_F9, K_BRIGHTNESS_UP, ___, ___ },
         { ___, ___, ___, K_RIGHT_CTRL, ___, ___, K_LEFT_CTRL, ___ },
         { K_SEMICOLON, K_BRACE_OPEN, K_P, K_0, K_F12, K_MINUS, K_PGUP, K_SLASH },
-        { K_BACKSLASH, K_BRACE_CLOSE, K_BKSP, K_EQUALS, K_NUM_LOCK, ___, K_ENTER, K_QUOTE },
-        { K_PGDN, K_PGUP, K_HOME, K_DEL, K_PRINT_SCREEN, ___, K_END, K_END },
+        { K_BACKSLASH, K_BRACE_CLOSE, K_BKSP, K_EQUALS, K_PAUSE, ___, K_ENTER, K_QUOTE },
+        { K_PGDN, K_PGUP, K_HOME, K_SCROLL_LOCK, K_PRINT_SCREEN, ___, K_END, K_END },
     },
 };

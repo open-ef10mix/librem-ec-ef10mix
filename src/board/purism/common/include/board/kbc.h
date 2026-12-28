@@ -11,6 +11,7 @@ extern uint8_t kbc_leds;
 
 void kbc_init(void);
 bool kbc_scancode(struct Kbc * kbc, uint16_t key, bool pressed);
+bool kbc_scancode_pause(struct Kbc * kbc);
 void kbc_event(struct Kbc * kbc);
 
 #endif // _BOARD_KBC_H

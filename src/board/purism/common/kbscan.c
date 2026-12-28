@@ -287,6 +287,11 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t *fn_pressed) {
                         }
                     }
                     break;
+                case COMBO_PAUSE:
+                    if (kbscan_enabled && pressed) {
+                        kbc_scancode_pause(&KBC);
+                    }
+                    break;
             }
             break;
         case (KT_SCI):
@@ -335,6 +340,7 @@ static inline bool key_should_repeat(uint16_t key) {
     case K_KBD_BKL:
     case K_KBD_COLOR:
     case K_KBD_TOGGLE:
+    case K_PAUSE:
         return false;
     }
 

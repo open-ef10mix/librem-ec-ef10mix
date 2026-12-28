@@ -101,6 +101,16 @@ bool kbc_scancode(struct Kbc * kbc, uint16_t key, bool pressed) {
     return true;
 }
 
+bool kbc_scancode_pause(struct Kbc * kbc) {
+    if (!kbc_first) return true;
+    return kbc_keyboard(kbc, 0xE1, KBC_TIMEOUT)
+        && kbc_scancode(kbc, K_LEFT_CTRL, true)
+        && kbc_scancode(kbc, K_NUM_LOCK, true)
+        && kbc_keyboard(kbc, 0xE1, KBC_TIMEOUT)
+        && kbc_scancode(kbc, K_LEFT_CTRL, false)
+        && kbc_scancode(kbc, K_NUM_LOCK, false);
+}
+
 enum KbcState {
     // Input buffer states
     KBC_STATE_NORMAL,
