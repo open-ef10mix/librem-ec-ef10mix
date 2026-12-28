@@ -95,6 +95,32 @@ impl PortLock {
     }
 }
 
+fn has_librem_ec_device() -> bool {
+    if Path::new("/sys/bus/acpi/devices/PURI4543:00").is_dir() {
+        return true;
+    }
+    let mut port = match PortLock::new(0x2E, 0x2F) {
+        Ok(p) => p,
+        Err(_) => return false,
+    };
+    let read_sio = |p: &mut PortLock, reg: u8| -> io::Result<u8> {
+        p.write(0, reg)?;
+        p.read(1)
+    };
+    let id_hi = read_sio(&mut port, 0x20).unwrap_or(0);
+    let id_lo = read_sio(&mut port, 0x21).unwrap_or(0);
+    if id_hi != 0x85 || id_lo != 0x28 {
+        return false;
+    }
+    if port.write(0, 0x07).is_err() || port.write(1, 0x0F).is_err() {
+        return false;
+    }
+    let active = read_sio(&mut port, 0x30).unwrap_or(0);
+    let f5 = read_sio(&mut port, 0xF5).unwrap_or(0xFF);
+    let f6 = read_sio(&mut port, 0xF6).unwrap_or(0xFF);
+    (active & 1) != 0 && f5 == 0x00 && f6 == 0x01
+}
+
 /// Use /dev/port access with file locking
 pub struct AccessLpcLinux {
     cmd: PortLock,
@@ -104,8 +130,7 @@ pub struct AccessLpcLinux {
 impl AccessLpcLinux {
     /// Locks ports and then returns access object
     pub unsafe fn new(timeout: Duration) -> Result<Self, Error> {
-        // TODO: is there a better way to probe before running a command?
-        if ! Path::new("/sys/bus/acpi/devices/PURI4543:00").is_dir() {
+        if !has_librem_ec_device() {
             return Err(Error::Io(io::Error::new(
                 io::ErrorKind::NotFound,
                 "Failed to find Librem EC ACPI device",
@@ -182,7 +207,7 @@ pub struct DebugLpcLinux {
 impl DebugLpcLinux {
     /// Locks ports and then returns access object
     pub unsafe fn new() -> Result<Self, Error> {
-        if ! Path::new("/sys/bus/acpi/devices/PURI4543:00").is_dir() {
+        if !has_librem_ec_device() {
             return Err(Error::Io(io::Error::new(
                 io::ErrorKind::NotFound,
                 "Failed to find Librem EC ACPI device",
