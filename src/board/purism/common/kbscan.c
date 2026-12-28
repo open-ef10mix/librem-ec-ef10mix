@@ -295,6 +295,27 @@ bool kbscan_press(uint16_t key, bool pressed, uint8_t *fn_pressed) {
             }
             break;
         case (KT_SCI):
+#if defined(SCI_AIRPLANE_MODE_OFF) || defined(SCI_DISPLAY_TOGGLE_OFF) || \
+    defined(SCI_BRIGHTNESS_DOWN_OFF) || defined(SCI_BRIGHTNESS_UP_OFF)
+            if (!pressed) {
+                uint8_t rel = 0;
+#ifdef SCI_AIRPLANE_MODE_OFF
+                if (key == K_AIRPLANE_MODE) rel = SCI_AIRPLANE_MODE_OFF;
+#endif
+#ifdef SCI_DISPLAY_TOGGLE_OFF
+                if (key == K_DISPLAY_TOGGLE) rel = SCI_DISPLAY_TOGGLE_OFF;
+#endif
+#ifdef SCI_BRIGHTNESS_DOWN_OFF
+                if (key == K_BRIGHTNESS_DOWN) rel = SCI_BRIGHTNESS_DOWN_OFF;
+#endif
+#ifdef SCI_BRIGHTNESS_UP_OFF
+                if (key == K_BRIGHTNESS_UP) rel = SCI_BRIGHTNESS_UP_OFF;
+#endif
+                if (rel && acpi_ecos != EC_OS_NONE && !pmc_sci(&PMC_1, rel))
+                    return false;
+                break;
+            }
+#endif
             if (pressed) {
                 // Send SCI if ACPI OS is loaded
                 if (acpi_ecos != EC_OS_NONE) {
