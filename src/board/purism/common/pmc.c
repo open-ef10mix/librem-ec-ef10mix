@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <arch/delay.h>
+#include <arch/time.h>
 #include <board/acpi.h>
 #include <board/gpio.h>
 #include <board/pmc.h>
@@ -26,7 +27,29 @@ enum PmcState {
 #endif
 };
 
-static uint8_t pmc_sci_queue = 0;
+#define PMC_SCI_QUEUE_SIZE 16
+
+static uint8_t pmc_sci_fifo[PMC_SCI_QUEUE_SIZE];
+static uint8_t pmc_sci_head = 0;
+static uint8_t pmc_sci_tail = 0;
+static uint8_t pmc_sci_count = 0;
+static uint16_t pmc_sci_last_ms = 0;
+
+static void pmc_sci_push(uint8_t sci) {
+    pmc_sci_fifo[pmc_sci_tail] = sci;
+    pmc_sci_tail = (pmc_sci_tail + 1) & (PMC_SCI_QUEUE_SIZE - 1);
+    pmc_sci_count++;
+}
+
+static uint8_t pmc_sci_pop(void) {
+    uint8_t sci;
+    if (pmc_sci_count == 0)
+        return 0;
+    sci = pmc_sci_fifo[pmc_sci_head];
+    pmc_sci_head = (pmc_sci_head + 1) & (PMC_SCI_QUEUE_SIZE - 1);
+    pmc_sci_count--;
+    return sci;
+}
 
 static void pmc_sci_interrupt(void) {
 #if EC_ESPI
@@ -59,19 +82,14 @@ static void pmc_sci_interrupt(void) {
 }
 
 bool pmc_sci(struct Pmc * pmc, uint8_t sci) {
-    // Set SCI pending bit
-    pmc_set_status(pmc, pmc_status(pmc) | (1 << 5));
-
-    // Send SCI
-    pmc_sci_interrupt();
-
-    // Set SCI queue if not already set
-    if (pmc_sci_queue == 0) {
-        pmc_sci_queue = sci;
-        return true;
-    } else {
+    if (pmc_sci_count >= PMC_SCI_QUEUE_SIZE)
         return false;
-    }
+
+    pmc_sci_push(sci);
+    pmc_set_status(pmc, pmc_status(pmc) | (1 << 5));
+    pmc_sci_last_ms = time16_get();
+    pmc_sci_interrupt();
+    return true;
 }
 
 void pmc_swi(void) {
@@ -187,13 +205,14 @@ static void pmc_on_input_command(struct Pmc * pmc, struct PmcCtx * ctx, uint8_t 
         break;
     case 0x84:
         TRACE("  SCI queue\n");
-        // Clear SCI pending bit
-        pmc_set_status(pmc, pmc_status(pmc) & ~(1 << 5));
-        // Send SCI queue
         ctx->state = PMC_STATE_WRITE;
-        ctx->data = pmc_sci_queue;
-        // Clear SCI queue
-        pmc_sci_queue = 0;
+        ctx->data = pmc_sci_pop();
+        if (pmc_sci_count > 0) {
+            pmc_set_status(pmc, pmc_status(pmc) | (1 << 5));
+            pmc_sci_last_ms = time16_get();
+        } else {
+            pmc_set_status(pmc, pmc_status(pmc) & ~(1 << 5));
+        }
         break;
     case 0x87:
         ctx->state = PMC_STATE_WRITE;
@@ -297,5 +316,16 @@ void pmc_event(struct Pmc * pmc) {
     sts = pmc_status(pmc);
     if (!(sts & PMC_STS_OBF)) {
         pmc_on_output_empty(pmc, ctx);
+    }
+
+    // Re-pulse SCI_N if queued events were missed by the host
+    if (pmc == &PMC_1 && acpi_ecos != EC_OS_NONE && pmc_sci_count > 0) {
+        sts = pmc_status(pmc);
+        if (!(sts & (PMC_STS_IBF | PMC_STS_OBF)) &&
+            (uint16_t)(time16_get() - pmc_sci_last_ms) >= 50) {
+            pmc_set_status(pmc, sts | (1 << 5));
+            pmc_sci_last_ms = time16_get();
+            pmc_sci_interrupt();
+        }
     }
 }
