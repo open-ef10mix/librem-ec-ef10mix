@@ -104,7 +104,7 @@ void gpio_init(void)
     GPCRE6 = GPIO_IN | GPIO_DOWN;
     GPCRE7 = GPIO_OUT;
 
-    GPDRF = 0xC8;
+    GPDRF = 0x86;
     GPCRF0 = GPIO_OUT;
     GPCRF1 = GPIO_IN;
     GPCRF2 = GPIO_IN;
