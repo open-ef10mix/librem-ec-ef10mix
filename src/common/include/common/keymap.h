@@ -65,17 +65,29 @@ uint16_t keymap_translate(uint16_t key);
 // SCI
 #define KT_SCI (0x4000)
 
+#ifndef SCI_DISPLAY_TOGGLE
 #define SCI_DISPLAY_TOGGLE (0x0B)
+#endif
 #define K_DISPLAY_TOGGLE (KT_SCI | SCI_DISPLAY_TOGGLE)
+#ifndef SCI_BRIGHTNESS_DOWN
 #define SCI_BRIGHTNESS_DOWN (0x11)
+#endif
 #define K_BRIGHTNESS_DOWN (KT_SCI | SCI_BRIGHTNESS_DOWN)
+#ifndef SCI_BRIGHTNESS_UP
 #define SCI_BRIGHTNESS_UP (0x12)
+#endif
 #define K_BRIGHTNESS_UP (KT_SCI | SCI_BRIGHTNESS_UP)
+#ifndef SCI_CAMERA_TOGGLE
 #define SCI_CAMERA_TOGGLE (0x13)
+#endif
 #define K_CAMERA_TOGGLE (KT_SCI | SCI_CAMERA_TOGGLE)
+#ifndef SCI_AIRPLANE_MODE
 #define SCI_AIRPLANE_MODE (0x14)
+#endif
 #define K_AIRPLANE_MODE (KT_SCI | SCI_AIRPLANE_MODE)
+#ifndef SCI_SUSPEND
 #define SCI_SUSPEND (0x15)
+#endif
 #define K_SUSPEND (KT_SCI | SCI_SUSPEND)
 #define SCI_EXTRA (0x50)
 
