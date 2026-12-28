@@ -63,6 +63,11 @@
     #define HAVE_ACIN_ACTIVE_HIGH 0
 #endif
 
+// Board uses active-high PWR_SW instead of active-low PWR_SW_N
+#ifndef HAVE_PWR_SW_ACTIVE_HIGH
+    #define HAVE_PWR_SW_ACTIVE_HIGH 0
+#endif
+
 // Board uses active-low AC_PRESENT_N output instead of active-high AC_PRESENT
 #ifndef HAVE_AC_PRESENT_N
     #define HAVE_AC_PRESENT_N 0

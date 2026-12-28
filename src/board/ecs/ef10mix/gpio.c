@@ -26,7 +26,7 @@ GPIO(PWR_BTN_N,        D, 7);
 GPIO(V1P8S_ON,         E, 1);
 GPIO(EC_RSMRST_N,      E, 2);
 GPIO(V5S_ON,           E, 3);
-GPIO(PWR_SW_N,         E, 4);
+GPIO(PWR_SW,           E, 4);
 GPIO(PM_SLP_S3_N,      E, 5);
 GPIO(PM_SLP_S4_N,      E, 6);
 GPIO(CORE_PWROK,       E, 7);

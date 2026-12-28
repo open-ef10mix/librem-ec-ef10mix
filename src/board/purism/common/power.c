@@ -413,12 +413,12 @@ void power_event(void) {
 
     // Read power switch state
     static bool ps_last = true;
-    bool ps_new = gpio_get(&PWR_SW_N);
+    bool ps_new = pwr_sw_n_get();
     if (!ps_new && ps_last) {
         // Ensure press is not spurious
         for (int i = 0; i < 10/*100*/; i++) {
             delay_ms(1);
-            if (gpio_get(&PWR_SW_N) != ps_new) {
+            if (pwr_sw_n_get() != ps_new) {
                 INFO_EVENT(EventInfoPowerButtonSpurious,
                     "%02X: Spurious press\n", main_cycle);
                 ps_new = ps_last;

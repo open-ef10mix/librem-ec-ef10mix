@@ -93,7 +93,13 @@ extern struct Gpio __code PCH_DPWROK_EC;
 // PWRBTN# output to SoC
 extern struct Gpio __code PWR_BTN_N;
 // Power switch input from physical power switch
+#if HAVE_PWR_SW_ACTIVE_HIGH
+extern struct Gpio __code PWR_SW;
+inline bool pwr_sw_n_get(void) { return !gpio_get(&PWR_SW); }
+#else
 extern struct Gpio __code PWR_SW_N;
+inline bool pwr_sw_n_get(void) { return gpio_get(&PWR_SW_N); }
+#endif
 #if !EC_ESPI
 // Output to trigger SCI, active-low.  Route to a GPIO on the SoC configured as
 // active-low SCI.  Common code pulls low to trigger an SCI or tristates by
