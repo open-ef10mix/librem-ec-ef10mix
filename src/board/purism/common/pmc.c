@@ -141,6 +141,10 @@ static void pmc_on_input_command(struct Pmc * pmc, struct PmcCtx * ctx, uint8_t 
         case 0xA5:
             ctx->state = PMC_STATE_MEM_WRITE;
             break;
+        case 0xD7:
+            ctx->state = PMC_STATE_WRITE_RAW;
+            ctx->data = 0x46;
+            break;
         case 0xE0:
         case 0xE1:
         case 0xE2:
