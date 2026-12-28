@@ -138,6 +138,30 @@ static uint16_t adc_read_ch(uint8_t ch)
     return val;
 }
 
+static uint16_t adc_read_ch_trimmed(uint8_t ch)
+{
+    uint16_t sum = 0;
+    uint16_t lo = 0xFFFF;
+    uint16_t hi = 0;
+    uint8_t count = 0;
+
+    for (uint8_t i = 0; i < 6; i++) {
+        uint16_t v;
+        if (adc_read_ch_checked(ch, &v)) {
+            sum += v;
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+            count++;
+        }
+        delay_ms(1);
+    }
+    if (count == 0)
+        return 0;
+    if (count >= 3)
+        return (sum - lo - hi) / (count - 2);
+    return sum / count;
+}
+
 static uint16_t batt_th_to_dk(uint16_t raw)
 {
     for (uint8_t i = 0; i < 70; i++) {
@@ -182,8 +206,8 @@ static bool ef10_pack_probe(void)
     battery_charge_max_current = max_chg_i;
     battery_min_voltage = (cells == 2) ? Batt2SMinimumVoltagemV : Batt3SMinimumVoltagemV;
 
-    raw_i = adc_read_ch(2);
-    raw_v = adc_read_ch(3);
+    raw_i = adc_read_ch_trimmed(2);
+    raw_v = adc_read_ch_trimmed(3);
     battery_voltage = (uint16_t)((uint32_t)raw_v * 2344 / 100);
     battery_current = (uint16_t)(int16_t)(((int32_t)raw_i - 581) * 10);
 
