@@ -70,6 +70,9 @@ static void battery_charger_configure(void) {
         leds_set_charge_state(ChargeLedCharge);
 
         uint16_t battery_charge_current;
+#if BATTERY_FULL_CHARGE_CURRENT
+        battery_charge_current = battery_charge_max_current;
+#else
         if (battery_charge < 10)
             battery_charge_current = (battery_charge_max_current / 8);
         else if (battery_charge < 20)
@@ -84,6 +87,7 @@ static void battery_charger_configure(void) {
             battery_charge_current = (battery_charge_max_current / 6);
         else
             battery_charge_current = (battery_charge_max_current / 8);
+#endif
 
         battery_charger_enable(battery_charge_current);
     } else {
