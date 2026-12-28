@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 EC=it8528e
+CFLAGS+=-DSIGNATURE_8TH=0xB5
 
 KEYMAP?=default
 SRC+=$(BOARD_DIR)/keymap/$(KEYMAP).c
