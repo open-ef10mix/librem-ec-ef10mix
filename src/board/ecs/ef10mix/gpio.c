@@ -2,12 +2,16 @@
 
 #include <ef10mix/gpio.h>
 
+GPIO(V1P0S_ON,         A, 1);
 GPIO(LED_PWR,          A, 2);
 GPIO(LED_BAT_CHG,      A, 4);
 GPIO(LED_BAT_OK,       A, 5);
 GPIO(LED_CAPS_LOCK_N,  A, 6);
 GPIO(LED_NUM_LOCK_N,   A, 7);
 
+GPIO(LAN_PWR_ON,       B, 1);
+GPIO(V3P3_ON,          B, 2);
+GPIO(V1P35_ON,         B, 5);
 GPIO(CELL_STRAP,       B, 6);
 GPIO(PWR_KEEP,         B, 7);
 
@@ -16,6 +20,7 @@ GPIO(V1P05S_ON,        C, 4);
 GPIO(V3P3S_ON,         C, 5);
 
 GPIO(EC_MUTE_N,        D, 0);
+GPIO(PMU_BATLOW_N_EC,  D, 1);
 GPIO(BUF_PLT_RST_N,    D, 2);
 GPIO(SCI_N,            D, 3);
 GPIO(SWI_N,            D, 4);
@@ -35,7 +40,12 @@ GPIO(EC_PROCHOT,       F, 0);
 GPIO(ACIN,             F, 1);
 GPIO(LID_SW_N,         F, 2);
 
+GPIO(V1P8_ON,          G, 1);
 GPIO(V1P5S_ON,         G, 6);
+
+GPIO(V1P0_ON,          H, 0);
+
+GPIO(V5_ON,            J, 4);
 
 // GPB7 (PWR_KEEP) latches system power on battery.
 GPIO(SMC_SHUTDOWN_N,   B, 7);
@@ -54,7 +64,7 @@ void gpio_init(void)
     GPCRA6 = GPIO_OUT;
     GPCRA7 = GPIO_OUT;
 
-    GPDRB = 0x82;
+    GPDRB = 0x80;
     GPCRB0 = GPIO_IN;
     GPCRB1 = GPIO_OUT;
     GPCRB2 = GPIO_OUT;
