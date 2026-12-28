@@ -151,11 +151,15 @@ static void power_off_s5(void) {
 #if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, false);		// no need for TP in S5
 #endif
+#if HAVE_CCD_EN
     GPIO_SET_DEBUG(CCD_EN, false);		// no need for camera in S5
+#endif
 #if HAVE_POWER_ETH_ON
     GPIO_SET_DEBUG(POWER_ETH_ON, false);	// power off ethernet
 #endif
+#if HAVE_WLAN_PWR_EN
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);		// power down WiFi/BT
+#endif
 #if HAVE_LED_WLAN
     GPIO_SET_DEBUG(LED_WLAN, false);
 #elif HAVE_LED_WLAN_N
@@ -192,17 +196,23 @@ static void power_on_s0(void) {
 #if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, true);
 #endif
+#if HAVE_CCD_EN
     GPIO_SET_DEBUG(CCD_EN, true);
+#endif
 #if HAVE_POWER_ETH_ON
     GPIO_SET_DEBUG(POWER_ETH_ON, true);
 #endif
+#if HAVE_WLAN_PWR_EN
     GPIO_SET_DEBUG(WLAN_PWR_EN, true);
+#endif
 #if HAVE_LED_WLAN
     GPIO_SET_DEBUG(LED_WLAN, true);
 #elif HAVE_LED_WLAN_N
     GPIO_SET_DEBUG(LED_WLAN_N, false);
 #endif
+#if HAVE_BKL_EN
     GPIO_SET_DEBUG(BKL_EN, true);
+#endif
     GPIO_SET_DEBUG(EC_MUTE_N, true);
     kbled_reset();
 }
@@ -217,17 +227,23 @@ static void power_off_s0(void) {
 #if HAVE_POWER_TP_ON
     GPIO_SET_DEBUG(POWER_TP_ON, false);
 #endif
+#if HAVE_CCD_EN
     GPIO_SET_DEBUG(CCD_EN, false);
+#endif
 #if HAVE_POWER_ETH_ON
     GPIO_SET_DEBUG(POWER_ETH_ON, false);
 #endif
+#if HAVE_WLAN_PWR_EN
     GPIO_SET_DEBUG(WLAN_PWR_EN, false);
+#endif
 #if HAVE_LED_WLAN
     GPIO_SET_DEBUG(LED_WLAN, false);
 #elif HAVE_LED_WLAN_N
     GPIO_SET_DEBUG(LED_WLAN_N, true);
 #endif
+#if HAVE_BKL_EN
     GPIO_SET_DEBUG(BKL_EN, false);
+#endif
     rgb_off();
     kbled_off();
 }
@@ -389,7 +405,11 @@ void power_event(void) {
     }
     ac_last = ac_new;
 
+#if HAVE_AC_PRESENT_N
+    gpio_set_if_changed(&AC_PRESENT_N, ac_new);
+#else
     gpio_set_if_changed(&AC_PRESENT, !ac_new);
+#endif
 
     // Read power switch state
     static bool ps_last = true;

@@ -19,7 +19,7 @@ GPIO(EC_MUTE_N,        D, 0);
 GPIO(BUF_PLT_RST_N,    D, 2);
 GPIO(SCI_N,            D, 3);
 GPIO(SWI_N,            D, 4);
-GPIO(AC_PRESENT,       D, 5);
+GPIO(AC_PRESENT_N,     D, 5);
 GPIO(V1P35S_ON,        D, 6);
 GPIO(PWR_BTN_N,        D, 7);
 
@@ -37,11 +37,8 @@ GPIO(LID_SW_N,         F, 2);
 
 GPIO(V1P5S_ON,         G, 6);
 
-// Stubs for Purism common symbols without dedicated EF10MIX GPIOs.
-GPIO(BKL_EN,           E, 0);
-GPIO(CCD_EN,           G, 0);
+// GPB7 (PWR_KEEP) latches system power on battery.
 GPIO(SMC_SHUTDOWN_N,   B, 7);
-GPIO(WLAN_PWR_EN,      J, 5);
 
 void gpio_init(void)
 {
@@ -114,12 +111,13 @@ void gpio_init(void)
 
     GPCRH0 = GPIO_OUT;
     GPCRH1 = GPIO_IN;
-    GPCRH2 = GPIO_OUT;
+    GPCRH2 = GPIO_IN;
     GPCRH3 = GPIO_IN;
     GPCRH4 = GPIO_IN;
     GPCRH5 = GPIO_IN;
     GPCRH6 = GPIO_IN;
 
+    GPDRJ = 0x08;
     GPCRJ0 = GPIO_IN;
     GPCRJ1 = GPIO_IN;
     GPCRJ2 = GPIO_IN;

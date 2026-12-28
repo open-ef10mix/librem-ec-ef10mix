@@ -63,6 +63,23 @@
     #define HAVE_ACIN_ACTIVE_HIGH 0
 #endif
 
+// Board uses active-low AC_PRESENT_N output instead of active-high AC_PRESENT
+#ifndef HAVE_AC_PRESENT_N
+    #define HAVE_AC_PRESENT_N 0
+#endif
+
+#ifndef HAVE_BKL_EN
+    #define HAVE_BKL_EN 1
+#endif
+
+#ifndef HAVE_CCD_EN
+    #define HAVE_CCD_EN 1
+#endif
+
+#ifndef HAVE_WLAN_PWR_EN
+    #define HAVE_WLAN_PWR_EN 1
+#endif
+
 // Board has active-low battery detect GPIO
 #ifndef HAVE_BAT_DETECT_N
     #define HAVE_BAT_DETECT_N 1

@@ -40,12 +40,20 @@ extern struct Gpio __code ACIN_N;
 inline bool acin_is_present(void) { return !gpio_get(&ACIN_N); }
 #endif
 // AC present output signal to SoC
+#if HAVE_AC_PRESENT_N
+extern struct Gpio __code AC_PRESENT_N;
+#else
 extern struct Gpio __code AC_PRESENT;
+#endif
+#if HAVE_BKL_EN
 // Backlight enable output.  Common code toggles this if the K_DISPLAY_TOGGLE
 // key is pressed (but does not enable it).
 extern struct Gpio __code BKL_EN;
+#endif
+#if HAVE_CCD_EN
 // Webcam power enable output
 extern struct Gpio __code CCD_EN;
+#endif
 // RSMRST# output to SoC.  Common code tests this to see if the S5 plane is
 // powered.  board_power_on_s5() enables it (with sequencing appropriate for the
 // board's SoC), and board_power_off_s5() disables it.
@@ -104,8 +112,10 @@ extern struct Gpio __code SUSWARN_N;
 // Output to trigger SMI, active-low.  EC_ESPI uses a virtual wire instead.
 extern struct Gpio __code SWI_N;
 #endif
+#if HAVE_WLAN_PWR_EN
 // Output controlling power to Wi-Fi/BT card
 extern struct Gpio __code WLAN_PWR_EN;
+#endif
 #if EC_MODERN_STANDBY
 // Input indicating C10 modern standby, SoC's CPU_C10_GATE# or SLP_S0#.
 extern struct Gpio __code CPU_C10_GATE_N;

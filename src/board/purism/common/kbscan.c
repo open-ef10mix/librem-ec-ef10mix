@@ -177,10 +177,14 @@ static bool kbscan_has_ghost_in_row(int row, uint8_t rowdata) {
 static void hardware_hotkey(uint16_t key) {
     switch (key) {
         case K_DISPLAY_TOGGLE:
+#if HAVE_BKL_EN
             gpio_set(&BKL_EN, !gpio_get(&BKL_EN));
+#endif
             break;
         case K_CAMERA_TOGGLE:
+#if HAVE_CCD_EN
             gpio_set(&CCD_EN, !gpio_get(&CCD_EN));
+#endif
             break;
         case K_FAN_TOGGLE:
             fan_max = !fan_max;
