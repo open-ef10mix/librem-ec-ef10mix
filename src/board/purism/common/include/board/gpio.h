@@ -32,7 +32,13 @@ void gpio_debug(void);
 // in kbled/ and leds/.
 
 // AC present input signal
+#if HAVE_ACIN_ACTIVE_HIGH
+extern struct Gpio __code ACIN;
+inline bool acin_is_present(void) { return gpio_get(&ACIN); }
+#else
 extern struct Gpio __code ACIN_N;
+inline bool acin_is_present(void) { return !gpio_get(&ACIN_N); }
+#endif
 // AC present output signal to SoC
 extern struct Gpio __code AC_PRESENT;
 // Backlight enable output.  Common code toggles this if the K_DISPLAY_TOGGLE
@@ -123,9 +129,11 @@ extern struct Gpio __code MIC_SELECT;
 #endif
 // Output muting audio amplifier
 extern struct Gpio __code EC_MUTE_N;
+#if HAVE_BAT_DETECT_N
 // Battery sense - connected directly to a grounded pin on the battery
 // connector, pulled high if no battery is connected.
 extern struct Gpio __code BAT_DETECT_N;
+#endif
 
 // Getters/setters for signals that are virtual wires for eSPI or GPIOs
 // otherwise.  Invalid virtual wires are treated as their reset states (see

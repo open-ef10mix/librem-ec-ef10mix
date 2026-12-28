@@ -96,7 +96,7 @@ uint8_t acpi_read(uint8_t addr) {
 
         // Handle AC adapter and battery present
         case 0x10:
-            if (!gpio_get(&ACIN_N)) {
+            if (acin_is_present()) {
                 // AC adapter connected
                 data |= 1 << 0;
             }
@@ -112,7 +112,7 @@ uint8_t acpi_read(uint8_t addr) {
 
         case 0x26:
             // If AC adapter connected
-            if (!gpio_get(&ACIN_N)) {
+            if (acin_is_present()) {
                 // And battery is not fully charged
                 if (battery_current != 0) {
                     // Battery is charging

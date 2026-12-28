@@ -53,7 +53,7 @@ bool battery_set_end_threshold(uint8_t value) {
  */
 static void battery_charger_configure(void) {
     static bool should_charge = false;
-    bool charger_present = !gpio_get(&ACIN_N);
+    bool charger_present = acin_is_present();
 
     // Stop threshold configured: Stop charging at threshold or
     // if battery reports it is still full

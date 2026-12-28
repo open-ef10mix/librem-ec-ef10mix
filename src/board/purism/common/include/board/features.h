@@ -58,6 +58,16 @@
     #define HAVE_PWM_FAN1 0
 #endif
 
+// Board uses active-high AC_IN instead of active-low ACIN_N
+#ifndef HAVE_ACIN_ACTIVE_HIGH
+    #define HAVE_ACIN_ACTIVE_HIGH 0
+#endif
+
+// Board has active-low battery detect GPIO
+#ifndef HAVE_BAT_DETECT_N
+    #define HAVE_BAT_DETECT_N 1
+#endif
+
 // Board lacks RTC well battery backup (BRAM will reset if system powers off)
 #ifndef LACK_RTC_WELL_BATTERY
     #define LACK_RTC_WELL_BATTERY 0

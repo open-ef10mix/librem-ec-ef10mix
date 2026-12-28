@@ -32,8 +32,7 @@ GPIO(PM_SLP_S4_N,      E, 6);
 GPIO(CORE_PWROK,       E, 7);
 
 GPIO(EC_PROCHOT,       F, 0);
-// AC_IN_R is active-high on EF10MIX; common code needs polarity adapter.
-GPIO(ACIN_N,           F, 1);
+GPIO(ACIN,             F, 1);
 GPIO(LID_SW_N,         F, 2);
 
 GPIO(V1P5S_ON,         G, 6);
@@ -43,7 +42,6 @@ GPIO(BKL_EN,           E, 0);
 GPIO(CCD_EN,           G, 0);
 GPIO(SMC_SHUTDOWN_N,   B, 7);
 GPIO(WLAN_PWR_EN,      J, 5);
-GPIO(BAT_DETECT_N,     G, 1);
 
 void gpio_init(void)
 {

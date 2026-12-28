@@ -222,6 +222,7 @@ bool sbs_battery_probe(void)
     // We'll set this bit if probe succeeds
     battery_status &= ~BATTERY_INITIALIZED;
 
+#if HAVE_BAT_DETECT_N
     // Check whether the battery is sensed at all first
     battery_present = !gpio_get(&BAT_DETECT_N);
     if (!battery_present) {
@@ -229,6 +230,7 @@ bool sbs_battery_probe(void)
             "SBS: no battery sensed, not probing\n");
         return false;
     }
+#endif
 
     // Probe by configuring the needed battery mode.  We need the charger mode
     // set (do not broadcast charge params, EC will manage it), and the
@@ -236,10 +238,16 @@ bool sbs_battery_probe(void)
     if (!sbs_battery_mode_write(
         SbsBatteryModeChargerMode | SbsBatteryModeCapacityMode,
         SbsBatteryModeChargerMode)) {
+#if !HAVE_BAT_DETECT_N
+        battery_present = false;
+#endif
         ERROR_EVENT(EventWarningSbsProbeFailed,
             "SBS probe - failure\n");
         return false;
     }
+#if !HAVE_BAT_DETECT_N
+    battery_present = true;
+#endif
 
     sbs_i2c_get_safe(SbsRegDesignCapacity, &battery_design_capacity, 0, INT16_MAX, 3);
 

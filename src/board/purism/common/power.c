@@ -337,9 +337,9 @@ static void power_cpu_reset(void) {
 static bool power_button_disabled(void) {
     // Disable power button if lid is closed and AC is disconnected
 #if HAVE_LID_SW_N
-    return !gpio_get(&LID_SW_N) && gpio_get(&ACIN_N);
+    return !gpio_get(&LID_SW_N) && !acin_is_present();
 #elif HAVE_LID_SW
-    return gpio_get(&LID_SW) && gpio_get(&ACIN_N);
+    return gpio_get(&LID_SW) && !acin_is_present();
 #else
     return false;
 #endif
@@ -358,7 +358,7 @@ void power_event(void) {
     // Check if the adapter line goes low
     static bool ac_send_sci = true;
     static bool ac_last = true;
-    bool ac_new = gpio_get(&ACIN_N);
+    bool ac_new = !acin_is_present();
     if (ac_new != ac_last) {
         DEBUG("Power adapter ");
         if (ac_new) {
