@@ -13,7 +13,9 @@ bool board_power_on_s5(void)
 {
     gpio_set(&PWR_KEEP, true);
     gpio_set(&V5_ON, true);
+    delay_ms(5);
     gpio_set(&V1P0_ON, true);
+    delay_ms(5);
     gpio_set(&V1P8_ON, true);
     delay_ms(5);
     gpio_set(&V3P3_ON, true);
@@ -49,14 +51,21 @@ bool board_system_power_good(void)
 bool board_power_on_s0(void)
 {
     gpio_set(&V5S_ON, true);
+    delay_ms(5);
     gpio_set(&V3P3S_ON, true);
-    gpio_set(&V1P8S_ON, true);
-    gpio_set(&V1P5S_ON, true);
-    gpio_set(&V1P35S_ON, true);
-    gpio_set(&V1P05S_ON, true);
-    gpio_set(&V1P0S_ON, true);
+    delay_ms(5);
     gpio_set(&CORE_VCC_VNN_ON, true);
-    delay_ms(20);
+    delay_ms(5);
+    gpio_set(&V1P0S_ON, true);
+    delay_ms(5);
+    gpio_set(&V1P05S_ON, true);
+    delay_ms(5);
+    gpio_set(&V1P35S_ON, true);
+    gpio_set(&V1P5S_ON, true);
+    delay_ms(5);
+    gpio_set(&V1P8S_ON, true);
+    // EF10MIX schematics require >=100 ms before CORE_PWROK; stock waits ~150 ms.
+    delay_ms(150);
     gpio_set(&CORE_PWROK, true);
     return true;
 }
