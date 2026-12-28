@@ -36,7 +36,7 @@ static uint16_t bst_state(void)
     if (battery_status & BATTERY_INITIALIZED) {
         if (!acin_is_present() && cur < 0)
             st |= 0x01;
-        else if (acin_is_present() && cur > 0)
+        else if (acin_is_present() && battery_charger_is_enabled() && cur > 0)
             st |= 0x02;
         if (battery_charge < 10)
             st |= 0x04;

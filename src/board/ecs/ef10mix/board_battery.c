@@ -1,16 +1,138 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include <arch/delay.h>
 #include <board/battery.h>
-#include <board/sbs_battery.h>
+#include <ec/adc.h>
+#include <ec/smbus.h>
 #include <ef10mix/gpio.h>
 
 enum {
-    Batt3SDesignVoltagemV = 11100,
-    Batt3SChargeVoltagemV = 12608,
+    Batt3SChargeVoltagemV = 12600,
     Batt3SChargeMaxCurrentmA = 2048,
     Batt3SMinimumVoltagemV = 8960,
+    Batt2SMinimumVoltagemV = 6000,
     Batt3SInputCurrentmA = 2048,
 };
+
+// Bank 1 thermistor curve from EC v1.06 (0..69 C, 1 C per entry, 3 kOhm pull-up).
+static const uint16_t __code batt_th_table[70] = {
+    1016, 1011, 1007, 1002, 997, 992, 987, 982, 977, 971,
+     966,  960,  954,  948, 942, 936, 929, 923, 916, 909,
+     902,  895,  888,  881, 873, 866, 858, 851, 843, 835,
+     827,  819,  810,  802, 794, 785, 777, 768, 759, 750,
+     742,  733,  724,  715, 706, 697, 688, 679, 670, 661,
+     652,  643,  634,  625, 616, 607, 598, 589, 581, 572,
+     563,  554,  546,  537, 529, 520, 512, 503, 495, 487,
+};
+
+static bool smb0_read_byte(uint8_t addr, uint8_t cmd, uint8_t *val)
+{
+    uint16_t timeout;
+    uint8_t st = 0;
+
+    HOCTL2A = 0x00;
+    HOCTLA = 0x00;
+    HOCTL2A = 0x01;
+    HOSTAA = 0xFF;
+    HOCMDA = cmd;
+    TRASLAA = (addr << 1) | 1;
+    HOCTLA = 0x48;
+    for (timeout = 10000; timeout > 0; timeout--) {
+        st = HOSTAA;
+        if (st & (HOSTA_FINISH | HOSTA_ERR))
+            break;
+    }
+    *val = D0REGA;
+    HOSTAA = 0xFF;
+    HOCTLA = 0x00;
+    HOCTL2A = 0x00;
+    return (st & HOSTA_FINISH) && !(st & HOSTA_ERR);
+}
+
+static bool smb0_read_u16(uint8_t addr, uint8_t cmd, uint16_t *val)
+{
+    uint8_t lo, hi;
+    if (!smb0_read_byte(addr, cmd, &lo))
+        return false;
+    if (!smb0_read_byte(addr, cmd + 1, &hi))
+        return false;
+    *val = (uint16_t)lo | ((uint16_t)hi << 8);
+    return true;
+}
+
+static uint16_t adc_read_ch(uint8_t ch)
+{
+    uint16_t timeout;
+    uint16_t val = 0;
+
+    ADCCTL = 0x15;
+    ADCCFG = 0x20;
+    VCH0CTL = 0x80 | (ch & 0x1F);
+    ADCCFG = 0x21;
+    for (timeout = 2000; timeout > 0; timeout--) {
+        if (VCH0CTL & 0x80)
+            break;
+        delay_us(5);
+    }
+    if (VCH0CTL & 0x80) {
+        val = (uint16_t)VCH0DATL | ((uint16_t)(VCH0DATM & 0x03) << 8);
+    }
+    VCH0CTL = 0x80 | (ch & 0x1F);
+    ADCCFG = 0x20;
+    return val;
+}
+
+static uint16_t batt_th_to_dk(uint16_t raw)
+{
+    for (uint8_t i = 0; i < 70; i++) {
+        if (raw >= batt_th_table[i])
+            return 2732 + ((uint16_t)i * 10);
+    }
+    return 2732 + 700;
+}
+
+static bool ef10_pack_probe(void)
+{
+    uint8_t cells = 0, cells_mirror = 0, cap_100 = 0, soc = 0;
+    uint16_t charge_v = 0, design_cap = 0, design_v = 0, max_chg_i = 0;
+
+    if (!smb0_read_byte(0x50, 0x0A, &cells))
+        return false;
+    if (cells != 2 && cells != 3)
+        return false;
+    if (!smb0_read_byte(0x50, 0x2A, &cells_mirror) || cells_mirror != cells)
+        return false;
+
+    smb0_read_u16(0x50, 0x0E, &charge_v);
+    smb0_read_u16(0x50, 0x12, &design_cap);
+    smb0_read_u16(0x50, 0x16, &design_v);
+    smb0_read_u16(0x50, 0x1A, &max_chg_i);
+    smb0_read_byte(0x50, 0x42, &cap_100);
+    smb0_read_byte(0x50, 0x47, &soc);
+
+    if (design_cap == 0)
+        design_cap = (uint16_t)cap_100 * 100;
+    if (charge_v == 0)
+        charge_v = Batt3SChargeVoltagemV;
+    if (max_chg_i == 0 || max_chg_i > Batt3SChargeMaxCurrentmA)
+        max_chg_i = Batt3SChargeMaxCurrentmA;
+    if (soc > 100)
+        soc = 100;
+
+    battery_design_capacity = design_cap;
+    battery_full_capacity = cap_100 ? (uint16_t)cap_100 * 100 : design_cap;
+    battery_design_voltage = design_v;
+    battery_charge_voltage = charge_v;
+    battery_charge_max_current = max_chg_i;
+    battery_min_voltage = (cells == 2) ? Batt2SMinimumVoltagemV : Batt3SMinimumVoltagemV;
+    battery_charge = soc;
+    battery_remaining_capacity = (uint16_t)((uint32_t)battery_full_capacity * soc / 100);
+    battery_present = true;
+    battery_status |= BATTERY_INITIALIZED;
+    return true;
+}
+
+void board_battery_update_state(void);
 
 void board_battery_init(void)
 {
@@ -22,29 +144,54 @@ void board_battery_init(void)
     battery_design_capacity = 0;
     battery_design_voltage = 0;
     battery_min_voltage = 0;
+    battery_present = false;
     battery_status &= ~BATTERY_INITIALIZED;
 
-    if (sbs_battery_probe()) {
-        battery_charge_voltage = Batt3SChargeVoltagemV;
-        battery_charge_max_current = Batt3SChargeMaxCurrentmA;
-        battery_min_voltage = Batt3SMinimumVoltagemV;
+    adc_init();
+    if (ef10_pack_probe()) {
+        board_battery_update_state();
     }
 
-    battery_charger_init(Batt3SMinimumVoltagemV, Batt3SChargeVoltagemV,
+    battery_charger_init(Batt3SMinimumVoltagemV,
+        battery_charge_voltage ? battery_charge_voltage : Batt3SChargeVoltagemV,
         Batt3SInputCurrentmA);
 }
 
 void board_battery_update_state(void)
 {
-    sbs_battery_update();
-    if (battery_status & BATTERY_INITIALIZED) {
-        int16_t temp_c = ((int16_t)battery_temp - 2730) / 10;
+    uint16_t raw_i, raw_v, raw_th;
+    uint8_t soc = 0;
+
+    if (!(battery_status & BATTERY_INITIALIZED))
+        return;
+
+    raw_i = adc_read_ch(2);
+    raw_v = adc_read_ch(3);
+    raw_th = adc_read_ch(6);
+
+    battery_voltage = (uint16_t)((uint32_t)raw_v * 2344 / 100);
+    battery_current = (uint16_t)(int16_t)(((int32_t)raw_i - 581) * 10);
+
+    if (smb0_read_byte(0x50, 0x47, &soc) && soc <= 100) {
+        battery_charge = soc;
+        battery_remaining_capacity = (uint16_t)((uint32_t)battery_full_capacity * soc / 100);
+    }
+
+    if (raw_th > 10 && raw_th < 1015) {
+        int16_t temp_c;
+        battery_temp = batt_th_to_dk(raw_th);
+        temp_c = ((int16_t)battery_temp - 2732) / 10;
         if (temp_c >= 44) {
             battery_status |= BATTERY_OVER_TEMP_ALARM;
-        } else if (temp_c <= 5) {
-            battery_charge_max_current = 256;
         } else {
-            battery_charge_max_current = Batt3SChargeMaxCurrentmA;
+            battery_status &= ~BATTERY_OVER_TEMP_ALARM;
+            if (temp_c <= 5)
+                battery_charge_max_current = 256;
+            else
+                battery_charge_max_current = Batt3SChargeMaxCurrentmA;
         }
+    } else {
+        battery_temp = 2982;
+        battery_status &= ~BATTERY_OVER_TEMP_ALARM;
     }
 }
