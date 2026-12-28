@@ -11,6 +11,23 @@
 #define REG_INPUT_CURRENT  0x3F
 #define REG_VENDOR_44      0x44
 
+#ifndef ISL9520_RS1_MOHM
+#define ISL9520_RS1_MOHM 10
+#endif
+#ifndef ISL9520_RS2_MOHM
+#define ISL9520_RS2_MOHM 10
+#endif
+
+static uint16_t scale_input_ma(uint16_t ma)
+{
+    return (uint16_t)(((uint32_t)ma * ISL9520_RS1_MOHM) / 10);
+}
+
+static uint16_t scale_charge_ma(uint16_t ma)
+{
+    return (uint16_t)(((uint32_t)ma * ISL9520_RS2_MOHM) / 10);
+}
+
 static bool charger_enabled = false;
 static uint16_t active_current_mA = 0;
 static uint16_t charger_min_sys_mV = 0;
@@ -32,7 +49,7 @@ void battery_charger_init(uint16_t min_system_voltage_mV,
     if (charger_min_sys_mV)
         smbus_write(CHARGER_ADDRESS, REG_MIN_SYS_VOLT, charger_min_sys_mV);
     if (charger_input_mA)
-        smbus_write(CHARGER_ADDRESS, REG_INPUT_CURRENT, charger_input_mA);
+        smbus_write(CHARGER_ADDRESS, REG_INPUT_CURRENT, scale_input_ma(charger_input_mA));
     smbus_write(CHARGER_ADDRESS, REG_VENDOR_44, 0x0600);
     smbus_write(CHARGER_ADDRESS, REG_CONTROL2, 0x0000);
 }
@@ -40,7 +57,7 @@ void battery_charger_init(uint16_t min_system_voltage_mV,
 void battery_charger_set_input_current_mA(uint16_t input_current_mA)
 {
     charger_input_mA = input_current_mA;
-    smbus_write(CHARGER_ADDRESS, REG_INPUT_CURRENT, input_current_mA);
+    smbus_write(CHARGER_ADDRESS, REG_INPUT_CURRENT, scale_input_ma(input_current_mA));
 }
 
 void battery_charger_disable(void)
@@ -56,7 +73,7 @@ void battery_charger_enable(uint16_t charge_current_mA)
 {
     if (charger_enabled && active_current_mA == charge_current_mA)
         return;
-    smbus_write(CHARGER_ADDRESS, REG_CHARGE_CURRENT, charge_current_mA);
+    smbus_write(CHARGER_ADDRESS, REG_CHARGE_CURRENT, scale_charge_ma(charge_current_mA));
     active_current_mA = charge_current_mA;
     charger_enabled = charge_current_mA != 0;
 }
@@ -70,7 +87,7 @@ void battery_charger_1s_event(void)
 {
     if (charger_enabled) {
         smbus_write(CHARGER_ADDRESS, REG_CONTROL2, 0x0020);
-        smbus_write(CHARGER_ADDRESS, REG_CHARGE_CURRENT, active_current_mA);
+        smbus_write(CHARGER_ADDRESS, REG_CHARGE_CURRENT, scale_charge_ma(active_current_mA));
     }
 }
 
