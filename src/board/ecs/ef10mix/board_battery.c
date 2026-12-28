@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <arch/delay.h>
+#include <board/acpi.h>
 #include <board/battery.h>
+#include <board/pmc.h>
 #include <ec/adc.h>
 #include <ec/smbus.h>
 #include <ef10mix/gpio.h>
@@ -11,7 +13,8 @@ enum {
     Batt3SChargeMaxCurrentmA = 2048,
     Batt3SMinimumVoltagemV = 8960,
     Batt2SMinimumVoltagemV = 6000,
-    Batt3SInputCurrentmA = 2048,
+    Batt3SInputCurrentmA = 3648,
+    BattPackRintmOhm = 250,
 };
 
 // Bank 1 thermistor curve from EC v1.06 (0..69 C, 1 C per entry, 3 kOhm pull-up).
@@ -24,6 +27,44 @@ static const uint16_t __code batt_th_table[70] = {
      652,  643,  634,  625, 616, 607, 598, 589, 581, 572,
      563,  554,  546,  537, 529, 520, 512, 503, 495, 487,
 };
+
+static const uint16_t __code ocv_cell_mv[11] = {
+    3200, 3550, 3680, 3740, 3790, 3830, 3880, 3940, 4010, 4090, 4180,
+};
+
+static uint8_t pack_cells = 3;
+static uint16_t pack_max_chg_i = Batt3SChargeMaxCurrentmA;
+static int32_t soc_mas = 0;
+static uint8_t full_taper_s = 0;
+static uint8_t last_reported_soc = 0xFF;
+static bool last_charger_en = false;
+
+static uint8_t ocv_to_soc(uint16_t pack_mv, int16_t cur_ma, uint8_t cells)
+{
+    int32_t ocv_mv;
+    uint16_t cell_mv;
+
+    if (cells == 0 || pack_mv < 1000)
+        return 0;
+
+    ocv_mv = (int32_t)pack_mv - ((int32_t)cur_ma * BattPackRintmOhm) / 1000;
+    if (ocv_mv <= 0)
+        return 0;
+
+    cell_mv = (uint16_t)(ocv_mv / cells);
+    if (cell_mv <= ocv_cell_mv[0])
+        return 0;
+    if (cell_mv >= ocv_cell_mv[10])
+        return 100;
+
+    for (uint8_t i = 0; i < 10; i++) {
+        if (cell_mv < ocv_cell_mv[i + 1]) {
+            uint16_t span = ocv_cell_mv[i + 1] - ocv_cell_mv[i];
+            return (uint8_t)(i * 10 + ((uint32_t)(cell_mv - ocv_cell_mv[i]) * 10) / span);
+        }
+    }
+    return 100;
+}
 
 static bool smb0_read_byte(uint8_t addr, uint8_t cmd, uint8_t *val)
 {
@@ -95,6 +136,7 @@ static bool ef10_pack_probe(void)
 {
     uint8_t cells = 0, cells_mirror = 0, cap_100 = 0, soc = 0;
     uint16_t charge_v = 0, design_cap = 0, design_v = 0, max_chg_i = 0;
+    uint16_t raw_i, raw_v;
 
     if (!smb0_read_byte(0x50, 0x0A, &cells))
         return false;
@@ -108,7 +150,6 @@ static bool ef10_pack_probe(void)
     smb0_read_u16(0x50, 0x16, &design_v);
     smb0_read_u16(0x50, 0x1A, &max_chg_i);
     smb0_read_byte(0x50, 0x42, &cap_100);
-    smb0_read_byte(0x50, 0x47, &soc);
 
     if (design_cap == 0)
         design_cap = (uint16_t)cap_100 * 100;
@@ -116,15 +157,31 @@ static bool ef10_pack_probe(void)
         charge_v = Batt3SChargeVoltagemV;
     if (max_chg_i == 0 || max_chg_i > Batt3SChargeMaxCurrentmA)
         max_chg_i = Batt3SChargeMaxCurrentmA;
-    if (soc > 100)
-        soc = 100;
 
+    pack_cells = cells;
+    pack_max_chg_i = max_chg_i;
     battery_design_capacity = design_cap;
     battery_full_capacity = cap_100 ? (uint16_t)cap_100 * 100 : design_cap;
     battery_design_voltage = design_v;
     battery_charge_voltage = charge_v;
     battery_charge_max_current = max_chg_i;
     battery_min_voltage = (cells == 2) ? Batt2SMinimumVoltagemV : Batt3SMinimumVoltagemV;
+
+    raw_i = adc_read_ch(2);
+    raw_v = adc_read_ch(3);
+    battery_voltage = (uint16_t)((uint32_t)raw_v * 2344 / 100);
+    battery_current = (uint16_t)(int16_t)(((int32_t)raw_i - 581) * 10);
+
+    if (battery_voltage > 1000) {
+        soc = ocv_to_soc(battery_voltage, (int16_t)battery_current, cells);
+    } else if (!smb0_read_byte(0x50, 0x47, &soc) || soc > 100) {
+        soc = 50;
+    }
+
+    soc_mas = (int32_t)battery_full_capacity * 36 * soc;
+    full_taper_s = 0;
+    last_reported_soc = soc;
+    last_charger_en = false;
     battery_charge = soc;
     battery_remaining_capacity = (uint16_t)((uint32_t)battery_full_capacity * soc / 100);
     battery_present = true;
@@ -160,7 +217,11 @@ void board_battery_init(void)
 void board_battery_update_state(void)
 {
     uint16_t raw_i, raw_v, raw_th;
-    uint8_t soc = 0;
+    int16_t eff_i;
+    int32_t full_mas;
+    uint32_t pct_mas;
+    uint8_t soc;
+    bool chg_en;
 
     if (!(battery_status & BATTERY_INITIALIZED))
         return;
@@ -172,7 +233,46 @@ void board_battery_update_state(void)
     battery_voltage = (uint16_t)((uint32_t)raw_v * 2344 / 100);
     battery_current = (uint16_t)(int16_t)(((int32_t)raw_i - 581) * 10);
 
-    if (smb0_read_byte(0x50, 0x47, &soc) && soc <= 100) {
+    chg_en = battery_charger_is_enabled();
+    eff_i = (int16_t)battery_current;
+    if (acin_is_present() && !chg_en && eff_i > -50 && eff_i < 50) {
+        eff_i = 0;
+    }
+
+    pct_mas = (uint32_t)battery_full_capacity * 36;
+    full_mas = (int32_t)pct_mas * 100;
+    if (pct_mas > 0) {
+        soc_mas += (int32_t)eff_i;
+        if (soc_mas < 0)
+            soc_mas = 0;
+        if (soc_mas > full_mas)
+            soc_mas = full_mas;
+
+        if (chg_en && battery_voltage >= (battery_charge_voltage - 100) &&
+            eff_i >= 0 && eff_i < 150) {
+            if (full_taper_s < 15)
+                full_taper_s++;
+            if (full_taper_s >= 15) {
+                soc_mas = full_mas;
+                battery_status |= BATTERY_FULLY_CHARGED;
+            }
+        } else {
+            full_taper_s = 0;
+        }
+
+        if (!acin_is_present() && battery_voltage > 1000 &&
+            battery_voltage <= battery_min_voltage) {
+            soc_mas = 0;
+        }
+
+        soc = (uint8_t)((uint32_t)soc_mas / pct_mas);
+        if (soc > 100)
+            soc = 100;
+        if (chg_en && full_taper_s < 15 && soc > 99)
+            soc = 99;
+        if (soc < 95)
+            battery_status &= ~BATTERY_FULLY_CHARGED;
+
         battery_charge = soc;
         battery_remaining_capacity = (uint16_t)((uint32_t)battery_full_capacity * soc / 100);
     }
@@ -188,10 +288,18 @@ void board_battery_update_state(void)
             if (temp_c <= 5)
                 battery_charge_max_current = 256;
             else
-                battery_charge_max_current = Batt3SChargeMaxCurrentmA;
+                battery_charge_max_current = pack_max_chg_i;
         }
     } else {
         battery_temp = 2982;
         battery_status &= ~BATTERY_OVER_TEMP_ALARM;
+    }
+
+    if (acpi_ecos != EC_OS_NONE &&
+        (battery_charge != last_reported_soc || chg_en != last_charger_en)) {
+        if (pmc_sci(&PMC_1, SCI_CODE_BATTERY)) {
+            last_reported_soc = battery_charge;
+            last_charger_en = chg_en;
+        }
     }
 }
