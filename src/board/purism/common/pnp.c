@@ -32,6 +32,11 @@ void pnp_enable() {
     pnp_write(0x07, 0x11);
     pnp_write(0x30, 0x01);
 
+#if HAVE_PMC2
+    pnp_write(0x07, 0x12);
+    pnp_write(0x30, 0x01);
+#endif
+
     // Enable KBC keyboard
     pnp_write(0x07, 0x06);
 #if EC_ESPI

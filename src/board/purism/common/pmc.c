@@ -18,6 +18,12 @@ enum PmcState {
     PMC_STATE_ACPI_READ,
     PMC_STATE_ACPI_WRITE,
     PMC_STATE_ACPI_WRITE_ADDR,
+#if HAVE_PMC2
+    PMC_STATE_WRITE_RAW,
+    PMC_STATE_MEM_ADDR_LO,
+    PMC_STATE_MEM_ADDR_HI,
+    PMC_STATE_MEM_WRITE,
+#endif
 };
 
 static uint8_t pmc_sci_queue = 0;
@@ -87,20 +93,76 @@ void pmc_swi(void) {
 #endif // EC_ESPI
 }
 
-static enum PmcState state = PMC_STATE_DEFAULT;
-static uint8_t state_data = 0;
+struct PmcCtx {
+    enum PmcState state;
+    uint8_t data;
+};
 
-static void pmc_on_input_command(struct Pmc * pmc, uint8_t data) {
+static struct PmcCtx pmc1_ctx = { PMC_STATE_DEFAULT, 0 };
+#if HAVE_PMC2
+static struct PmcCtx pmc2_ctx = { PMC_STATE_DEFAULT, 0 };
+static uint8_t mem_addr_lo = 0;
+static uint8_t mem_addr_hi = 0;
+
+static struct PmcCtx * pmc_ctx(struct Pmc * pmc) {
+    return (pmc == &PMC_2) ? &pmc2_ctx : &pmc1_ctx;
+}
+#else
+static struct PmcCtx * pmc_ctx(struct Pmc * pmc) {
+    (void)pmc;
+    return &pmc1_ctx;
+}
+#endif
+
+static void pmc_on_input_command(struct Pmc * pmc, struct PmcCtx * ctx, uint8_t data) {
     TRACE("pmc cmd: %02X\n", data);
-    state = PMC_STATE_DEFAULT;
+    ctx->state = PMC_STATE_DEFAULT;
+#if HAVE_PMC2
+    if (pmc == &PMC_2) {
+        switch (data) {
+        case 0xA0:
+            ctx->state = PMC_STATE_WRITE_RAW;
+            ctx->data = acpi_read(0x3E);
+            break;
+        case 0xA1:
+            ctx->state = PMC_STATE_WRITE_RAW;
+            ctx->data = acpi_read(0x3F);
+            break;
+        case 0xA2:
+            ctx->state = PMC_STATE_MEM_ADDR_LO;
+            break;
+        case 0xA3:
+            ctx->state = PMC_STATE_MEM_ADDR_HI;
+            break;
+        case 0xA4:
+            ctx->state = PMC_STATE_WRITE_RAW;
+            ctx->data = (mem_addr_hi == 0x04) ? acpi_read(mem_addr_lo) : 0x00;
+            break;
+        case 0xA5:
+            ctx->state = PMC_STATE_MEM_WRITE;
+            break;
+        case 0xE0:
+        case 0xE1:
+        case 0xE2:
+        case 0xE3:
+        case 0xE4:
+        case 0xE5:
+        case 0xE6:
+            ctx->state = PMC_STATE_WRITE_RAW;
+            ctx->data = 0x00;
+            break;
+        }
+        return;
+    }
+#endif
     switch (data) {
     case 0x80:
-        state = PMC_STATE_ACPI_READ;
+        ctx->state = PMC_STATE_ACPI_READ;
         // Send SCI for IBF=0
         pmc_sci_interrupt();
         break;
     case 0x81:
-        state = PMC_STATE_ACPI_WRITE;
+        ctx->state = PMC_STATE_ACPI_WRITE;
         // Send SCI for IBF=0
         pmc_sci_interrupt();
         break;
@@ -109,8 +171,8 @@ static void pmc_on_input_command(struct Pmc * pmc, uint8_t data) {
         // Set burst bit
         pmc_set_status(pmc, pmc_status(pmc) | (1 << 4));
         // Send acknowledgement byte
-        state = PMC_STATE_WRITE;
-        state_data = 0x90;
+        ctx->state = PMC_STATE_WRITE;
+        ctx->data = 0x90;
         break;
     case 0x83:
         TRACE("  burst disable\n");
@@ -124,57 +186,96 @@ static void pmc_on_input_command(struct Pmc * pmc, uint8_t data) {
         // Clear SCI pending bit
         pmc_set_status(pmc, pmc_status(pmc) & ~(1 << 5));
         // Send SCI queue
-        state = PMC_STATE_WRITE;
-        state_data = pmc_sci_queue;
+        ctx->state = PMC_STATE_WRITE;
+        ctx->data = pmc_sci_queue;
         // Clear SCI queue
         pmc_sci_queue = 0;
         break;
     case 0x87:
-        state = PMC_STATE_WRITE;
-        state_data = 0x00;
+        ctx->state = PMC_STATE_WRITE;
+        ctx->data = 0x00;
         break;
+#if HAVE_PMC2
+    case 0xA2:
+        ctx->state = PMC_STATE_MEM_ADDR_LO;
+        break;
+    case 0xA3:
+        ctx->state = PMC_STATE_MEM_ADDR_HI;
+        break;
+    case 0xA4:
+        ctx->state = PMC_STATE_WRITE_RAW;
+        ctx->data = (mem_addr_hi == 0x04) ? acpi_read(mem_addr_lo) : 0x00;
+        break;
+    case 0xA5:
+        ctx->state = PMC_STATE_MEM_WRITE;
+        break;
+#endif
     }
 }
 
-static void pmc_on_input_data(uint8_t data) {
+static void pmc_on_input_data(struct PmcCtx * ctx, uint8_t data) {
     TRACE("pmc data: %02X\n", data);
-    switch (state) {
+    switch (ctx->state) {
     case PMC_STATE_ACPI_READ:
         // Send byte from ACPI space
-        state = PMC_STATE_WRITE;
-        state_data = acpi_read(data);
+        ctx->state = PMC_STATE_WRITE;
+        ctx->data = acpi_read(data);
         break;
     case PMC_STATE_ACPI_WRITE:
-        state = PMC_STATE_ACPI_WRITE_ADDR;
-        state_data = data;
+        ctx->state = PMC_STATE_ACPI_WRITE_ADDR;
+        ctx->data = data;
         // Send SCI for IBF=0
         pmc_sci_interrupt();
         break;
     case PMC_STATE_ACPI_WRITE_ADDR:
-        state = PMC_STATE_DEFAULT;
-        acpi_write(state_data, data);
+        ctx->state = PMC_STATE_DEFAULT;
+        acpi_write(ctx->data, data);
         // Send SCI for IBF=0
         pmc_sci_interrupt();
         break;
+#if HAVE_PMC2
+    case PMC_STATE_MEM_ADDR_LO:
+        ctx->state = PMC_STATE_DEFAULT;
+        mem_addr_lo = data;
+        break;
+    case PMC_STATE_MEM_ADDR_HI:
+        ctx->state = PMC_STATE_DEFAULT;
+        mem_addr_hi = data;
+        break;
+    case PMC_STATE_MEM_WRITE:
+        ctx->state = PMC_STATE_DEFAULT;
+        if (mem_addr_hi == 0x04) {
+            acpi_write(mem_addr_lo, data);
+        }
+        break;
+#endif
     default:
-        state = PMC_STATE_DEFAULT;
+        ctx->state = PMC_STATE_DEFAULT;
         break;
     }
 }
 
-static void pmc_on_output_empty(struct Pmc * pmc) {
-    switch (state) {
+static void pmc_on_output_empty(struct Pmc * pmc, struct PmcCtx * ctx) {
+    switch (ctx->state) {
         case PMC_STATE_WRITE:
-            TRACE("pmc write: %02X\n", state_data);
-            state = PMC_STATE_DEFAULT;
-            pmc_write(pmc, state_data);
+            TRACE("pmc write: %02X\n", ctx->data);
+            ctx->state = PMC_STATE_DEFAULT;
+            pmc_write(pmc, ctx->data);
             // Send SCI for OBF=1
             pmc_sci_interrupt();
             break;
+#if HAVE_PMC2
+        case PMC_STATE_WRITE_RAW:
+            TRACE("pmc write raw: %02X\n", ctx->data);
+            ctx->state = PMC_STATE_DEFAULT;
+            pmc_write(pmc, ctx->data);
+            break;
+#endif
     }
 }
 
 void pmc_event(struct Pmc * pmc) {
+    struct PmcCtx * ctx = pmc_ctx(pmc);
     uint8_t sts;
 
     // Read command/data if available
@@ -182,15 +283,15 @@ void pmc_event(struct Pmc * pmc) {
     if (sts & PMC_STS_IBF) {
         uint8_t data = pmc_read(pmc);
         if (sts & PMC_STS_CMD) {
-            pmc_on_input_command(pmc, data);
+            pmc_on_input_command(pmc, ctx, data);
         } else {
-            pmc_on_input_data(data);
+            pmc_on_input_data(ctx, data);
         }
     }
 
     // Write data if possible
     sts = pmc_status(pmc);
     if (!(sts & PMC_STS_OBF)) {
-        pmc_on_output_empty(pmc);
+        pmc_on_output_empty(pmc, ctx);
     }
 }

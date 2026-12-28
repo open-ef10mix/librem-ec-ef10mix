@@ -292,6 +292,9 @@ void main(void) {
         kbc_event(&KBC);
         // Handles ACPI communication
         pmc_event(&PMC_1);
+#if HAVE_PMC2
+        pmc_event(&PMC_2);
+#endif
         // AP/EC communication over SMFI
         smfi_event();
 
