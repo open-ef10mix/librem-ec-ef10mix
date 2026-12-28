@@ -9,20 +9,22 @@
 
 enum EcOs acpi_ecos = EC_OS_NONE;
 
-static uint8_t ec_xsec = 0;
-static uint8_t ec_bklg = 0;
-static uint8_t ec_flags74 = 0;
-static uint8_t ec_ecmx = 0;
-static uint8_t ec_bios_sig = 0;
-static uint8_t ec_flags80 = 0;
+static uint8_t __xdata ec_ram[256];
 
 void acpi_reset(void)
 {
     lid_wake = false;
     acpi_ecos = EC_OS_NONE;
-    ec_xsec = 0;
-    ec_flags74 = 0;
-    ec_flags80 = 0;
+    ec_ram[0x40] = 0;
+    ec_ram[0x50] = 0x28;
+    ec_ram[0x51] = 0x85;
+    ec_ram[0x53] = 0x49;
+    ec_ram[0x54] = 0x46;
+    ec_ram[0x72] = 0x01;
+    ec_ram[0x74] = 0;
+    ec_ram[0x7E] = 0xEC;
+    ec_ram[0x80] = 0;
+    ec_ram[0xD1] = 0x0D;
 }
 
 static uint16_t bst_state(void)
@@ -84,19 +86,17 @@ uint8_t acpi_read(uint8_t addr)
 #if HAVE_PECI
         ACPI_8(0x3F, peci_temp >> 6);
 #endif
-        ACPI_8(0x40, ec_xsec);
-        ACPI_8(0x43, ec_bklg);
 
         case 0x71:
             if (gpio_get(&LID_SW_N))
                 data |= 1 << 0;
             break;
 
-        ACPI_8(0x74, ec_flags74);
-        ACPI_8(0x75, ec_ecmx);
-        ACPI_8(0x76, ec_bios_sig);
         ACPI_8(0x7E, 0xEC);
-        ACPI_8(0x80, ec_flags80);
+
+        default:
+            data = ec_ram[addr];
+            break;
     }
 
     TRACE("acpi_read %02X = %02X\n", addr, data);
@@ -107,25 +107,8 @@ void acpi_write(uint8_t addr, uint8_t data)
 {
     TRACE("acpi_write %02X = %02X\n", addr, data);
 
-    switch (addr) {
-        case 0x40:
-            ec_xsec = data;
-            acpi_ecos = data ? EC_OS_ACPI : EC_OS_NONE;
-            break;
-        case 0x43:
-            ec_bklg = data;
-            break;
-        case 0x74:
-            ec_flags74 = data;
-            break;
-        case 0x75:
-            ec_ecmx = data;
-            break;
-        case 0x76:
-            ec_bios_sig = data;
-            break;
-        case 0x80:
-            ec_flags80 = data;
-            break;
+    ec_ram[addr] = data;
+    if (addr == 0x40) {
+        acpi_ecos = data ? EC_OS_ACPI : EC_OS_NONE;
     }
 }

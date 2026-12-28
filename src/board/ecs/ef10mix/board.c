@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include <board/acpi.h>
 #include <board/battery.h>
 #include <board/board.h>
 #include <board/power.h>
@@ -16,6 +17,7 @@ void board_init(void)
     gpio_set(&SCI_N, true);
     gpio_set(&SWI_N, true);
     gpio_set(&PWR_KEEP, true);
+    acpi_reset();
     board_battery_init();
 }
 
