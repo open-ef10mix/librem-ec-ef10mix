@@ -73,16 +73,41 @@ static const uint16_t kbc_typematic_period[32] = {
     500,    //  2.0 cps = 500ms
 };
 
-bool kbc_scancode(struct Kbc * kbc, uint16_t key, bool pressed) {
-    if (!kbc_first) return true;
+#define KBC_KB_FIFO_SIZE 16
+
+static uint8_t kbc_kb_fifo[KBC_KB_FIFO_SIZE];
+static uint8_t kbc_kb_head = 0;
+static uint8_t kbc_kb_tail = 0;
+static uint8_t kbc_kb_count = 0;
+
+static void kbc_kb_fifo_clear(void) {
+    kbc_kb_head = 0;
+    kbc_kb_tail = 0;
+    kbc_kb_count = 0;
+}
+
+static void kbc_kb_fifo_push(uint8_t byte) {
+    kbc_kb_fifo[kbc_kb_tail] = byte;
+    kbc_kb_tail = (kbc_kb_tail + 1) & (KBC_KB_FIFO_SIZE - 1);
+    kbc_kb_count++;
+}
+
+static uint8_t kbc_kb_fifo_pop(void) {
+    uint8_t byte = kbc_kb_fifo[kbc_kb_head];
+    kbc_kb_head = (kbc_kb_head + 1) & (KBC_KB_FIFO_SIZE - 1);
+    kbc_kb_count--;
+    return byte;
+}
+
+static uint8_t kbc_scancode_bytes(uint16_t key, bool pressed, uint8_t * out) {
+    uint8_t n = 0;
     if (kbc_translate) {
         key = keymap_translate(key);
     }
-    if (!key) return true;
+    if (!key) return 0;
     switch (key & 0xFF00) {
         case KF_E0:
-            TRACE("  E0\n");
-            if (!kbc_keyboard(kbc, 0xE0, KBC_TIMEOUT)) return false;
+            out[n++] = 0xE0;
             key &= 0xFF;
             // Fall through
         case 0x00:
@@ -90,25 +115,45 @@ bool kbc_scancode(struct Kbc * kbc, uint16_t key, bool pressed) {
                 if (kbc_translate) {
                     key |= 0x80;
                 } else {
-                    TRACE("  F0\n");
-                    if (!kbc_keyboard(kbc, 0xF0, KBC_TIMEOUT)) return false;
+                    out[n++] = 0xF0;
                 }
             }
-            TRACE("  %02X\n", key);
-            if (!kbc_keyboard(kbc, (uint8_t)key, KBC_TIMEOUT)) return false;
+            out[n++] = (uint8_t)key;
             break;
+    }
+    return n;
+}
+
+bool kbc_scancode(struct Kbc * kbc, uint16_t key, bool pressed) {
+    uint8_t bytes[3];
+    uint8_t n;
+    (void)kbc;
+    if (!kbc_first) return true;
+    n = kbc_scancode_bytes(key, pressed, bytes);
+    if (n == 0) return true;
+    if ((KBC_KB_FIFO_SIZE - kbc_kb_count) < n) return false;
+    for (uint8_t i = 0; i < n; i++) {
+        kbc_kb_fifo_push(bytes[i]);
     }
     return true;
 }
 
 bool kbc_scancode_pause(struct Kbc * kbc) {
+    uint8_t seq[8];
+    uint8_t n = 0;
+    (void)kbc;
     if (!kbc_first) return true;
-    return kbc_keyboard(kbc, 0xE1, KBC_TIMEOUT)
-        && kbc_scancode(kbc, K_LEFT_CTRL, true)
-        && kbc_scancode(kbc, K_NUM_LOCK, true)
-        && kbc_keyboard(kbc, 0xE1, KBC_TIMEOUT)
-        && kbc_scancode(kbc, K_LEFT_CTRL, false)
-        && kbc_scancode(kbc, K_NUM_LOCK, false);
+    seq[n++] = 0xE1;
+    n += kbc_scancode_bytes(K_LEFT_CTRL, true, &seq[n]);
+    n += kbc_scancode_bytes(K_NUM_LOCK, true, &seq[n]);
+    seq[n++] = 0xE1;
+    n += kbc_scancode_bytes(K_LEFT_CTRL, false, &seq[n]);
+    n += kbc_scancode_bytes(K_NUM_LOCK, false, &seq[n]);
+    if ((KBC_KB_FIFO_SIZE - kbc_kb_count) < n) return false;
+    for (uint8_t i = 0; i < n; i++) {
+        kbc_kb_fifo_push(seq[i]);
+    }
+    return true;
 }
 
 enum KbcState {
@@ -148,6 +193,7 @@ static void kbc_on_input_command(struct Kbc * kbc, uint8_t data) {
     TRACE("kbc cmd: %02X\n", data);
     // Controller commands always reset the state
     state = KBC_STATE_NORMAL;
+    state_next = KBC_STATE_NORMAL;
     // Keep OBF intact when BIOS brackets reads with 0xAD/0xAE
     if (data != 0xA7 && data != 0xA8 && data != 0xAD && data != 0xAE) {
         kbc_clear_output(kbc);
@@ -233,11 +279,17 @@ static void kbc_on_input_data(struct Kbc * kbc, uint8_t data) {
     TRACE("kbc data: %02X\n", data);
     switch (state) {
         case KBC_STATE_TOUCHPAD:
-            // Interrupt touchpad command
+        case KBC_STATE_KEYBOARD:
+        case KBC_STATE_SELF_TEST:
+        case KBC_STATE_IDENTIFY_0:
+        case KBC_STATE_IDENTIFY_1:
+            // Interrupt pending output state on a new keyboard command
             state = KBC_STATE_NORMAL;
+            state_next = KBC_STATE_NORMAL;
             // Fall through
         case KBC_STATE_NORMAL:
             TRACE("  keyboard command\n");
+            state_next = KBC_STATE_NORMAL;
             // Keyboard commands clear output buffer
             kbc_clear_output(kbc);
             switch (data) {
@@ -293,6 +345,7 @@ static void kbc_on_input_data(struct Kbc * kbc, uint8_t data) {
                     break;
                 case 0xFF:
                     TRACE("    self test\n");
+                    kbc_kb_fifo_clear();
                     state = KBC_STATE_KEYBOARD;
                     state_data = 0xFA;
                     state_next = KBC_STATE_SELF_TEST;
@@ -455,7 +508,12 @@ void kbc_event(struct Kbc * kbc) {
     // Write data if possible
     sts = kbc_status(kbc);
     if (!(sts & KBC_STS_OBF)) {
-        kbc_on_output_empty(kbc);
+        if (state != KBC_STATE_NORMAL) {
+            kbc_on_output_empty(kbc);
+        } else if (kbc_first && kbc_kb_count > 0) {
+            uint8_t data = kbc_kb_fifo_pop();
+            kbc_keyboard(kbc, data, 0);
+        }
     }
 
     // Update keyboard LEDs periodically
