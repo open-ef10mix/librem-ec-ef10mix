@@ -27,8 +27,10 @@
 
 // Backup flash has 4K sectors
 #define DATA_FLASH_SECTOR_SIZE 4096
-// Backup flash is 1 MB
+// Backup flash is 1 MB by default
+#ifndef DATA_FLASH_SIZE
 #define DATA_FLASH_SIZE 0x100000
+#endif
 
 // Get the address of the Nth-to-last data flash sector.  (1 is the last sector,
 // 2 the second-to-last, etc.)
