@@ -616,11 +616,14 @@ void power_event(void) {
         power_off_s5();
     }
 #else
-    // Disable S5 power plane if not needed.  If CPU is in S5 for 7 seconds,
+    // Disable S5 power plane if not needed.  If CPU is in S5 long enough,
     // it is not restarting.  (During hard reset, the CPU enters S5 briefly
-    // but PCH restarts it after a few seconds, do not cut power then.)
+    // but PCH restarts it after a short delay, do not cut power then.)
+#ifndef POWER_S5_TO_DS5_MS
+#define POWER_S5_TO_DS5_MS 7000
+#endif
     uint16_t now = time16_get();
-    if (power_state == POWER_STATE_S5 && power_state_elapsed() >= 7000) {
+    if (power_state == POWER_STATE_S5 && power_state_elapsed() >= POWER_S5_TO_DS5_MS) {
         INFO_EVENT(EventInfoPowerOffToDs5Now,
             "Power off to DS5 now\n");
         power_off_s5();
@@ -685,7 +688,10 @@ void power_event(void) {
         // either, but handling the delay this way allows us to share the power
         // state timer with other states, and there's no need to use additional
         // RAM to differentiate this state.
-        if (power_state == POWER_STATE_DS5 && power_state_elapsed() >= 2000) {
+#ifndef POWER_DS5_SHUTDOWN_MS
+#define POWER_DS5_SHUTDOWN_MS 2000
+#endif
+        if (power_state == POWER_STATE_DS5 && power_state_elapsed() >= POWER_DS5_SHUTDOWN_MS) {
             INFO_EVENT(EventInfoShutdown, "Power off system from DS5\n");
             field_log_shutdown();
             power_shutdown();
