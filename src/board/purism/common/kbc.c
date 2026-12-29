@@ -29,6 +29,9 @@ void kbc_init(void) {
 static bool kbc_first = false;
 // Enable second port - TODO
 static bool kbc_second = false;
+#ifdef PS2_TOUCHPAD
+static bool kbc_aux_rx = false;
+#endif
 // Translate from scancode set 2 to scancode set 1
 // for basically no good reason
 static bool kbc_translate = true;
@@ -223,6 +226,10 @@ static void kbc_on_input_command(struct Kbc * kbc, uint8_t data) {
         case 0xA7:
             TRACE("  disable second port\n");
             kbc_second = false;
+#ifdef PS2_TOUCHPAD
+            kbc_aux_rx = false;
+            ps2_reset(&PS2_TOUCHPAD);
+#endif
             break;
         case 0xA8:
             TRACE("  enable second port\n");
@@ -372,7 +379,16 @@ static void kbc_on_input_data(struct Kbc * kbc, uint8_t data) {
                 *kbc->status &= ~BIT(2);
             }
             kbc_first = (bool)(!(data & BIT(4)));
-            kbc_second = (bool)(!(data & BIT(5)));
+            {
+                bool second = (bool)(!(data & BIT(5)));
+#ifdef PS2_TOUCHPAD
+                if (kbc_second && !second) {
+                    kbc_aux_rx = false;
+                    ps2_reset(&PS2_TOUCHPAD);
+                }
+#endif
+                kbc_second = second;
+            }
             kbc_translate = (bool)(data & BIT(6));
             break;
         case KBC_STATE_SET_LEDS:
@@ -427,6 +443,7 @@ static void kbc_on_input_data(struct Kbc * kbc, uint8_t data) {
             state = KBC_STATE_NORMAL;
 #ifdef PS2_TOUCHPAD
             ps2_write(&PS2_TOUCHPAD, &data, 1);
+            kbc_aux_rx = true;
 #endif
             break;
     }
@@ -478,17 +495,15 @@ void kbc_event(struct Kbc * kbc) {
 
     // Read from touchpad when possible
 #ifdef PS2_TOUCHPAD
-    if (kbc_second) {
-        *(PS2_TOUCHPAD.control) = 0x07;
+    if (kbc_second || kbc_aux_rx) {
         if (state == KBC_STATE_NORMAL) {
+            *(PS2_TOUCHPAD.control) = 0x07;
             uint8_t sts = *(PS2_TOUCHPAD.status);
             *(PS2_TOUCHPAD.status) = sts;
             if (sts & BIT(3)) {
                 state = KBC_STATE_TOUCHPAD;
             }
         }
-    } else {
-        ps2_reset(&PS2_TOUCHPAD);
     }
 #endif
 
