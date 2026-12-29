@@ -226,10 +226,6 @@ static void kbc_on_input_command(struct Kbc * kbc, uint8_t data) {
         case 0xA7:
             TRACE("  disable second port\n");
             kbc_second = false;
-#ifdef PS2_TOUCHPAD
-            kbc_aux_rx = false;
-            ps2_reset(&PS2_TOUCHPAD);
-#endif
             break;
         case 0xA8:
             TRACE("  enable second port\n");
