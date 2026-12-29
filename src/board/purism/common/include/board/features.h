@@ -113,6 +113,10 @@
     #define LACK_RTC_WELL_BATTERY 0
 #endif
 
+#ifndef HAVE_PMC2_VERSION_SPOOF
+    #define HAVE_PMC2_VERSION_SPOOF 0
+#endif
+
 #ifndef SCI_CODE_AC
     #define SCI_CODE_AC 0x16
 #endif
