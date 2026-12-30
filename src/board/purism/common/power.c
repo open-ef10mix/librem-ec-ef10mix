@@ -622,8 +622,14 @@ void power_event(void) {
 #ifndef POWER_S5_TO_DS5_MS
 #define POWER_S5_TO_DS5_MS 7000
 #endif
+#if HAVE_PWR_BTN_FORCE_OFF_MS
+    bool pwr_btn_boot_hold = !ps_new && !ps_force_off;
+#else
+    bool pwr_btn_boot_hold = !ps_new;
+#endif
     uint16_t now = time16_get();
-    if (power_state == POWER_STATE_S5 && power_state_elapsed() >= POWER_S5_TO_DS5_MS) {
+    if (power_state == POWER_STATE_S5 && !pwr_btn_boot_hold &&
+        power_state_elapsed() >= POWER_S5_TO_DS5_MS) {
         INFO_EVENT(EventInfoPowerOffToDs5Now,
             "Power off to DS5 now\n");
         power_off_s5();
