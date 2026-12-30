@@ -48,7 +48,8 @@ bool board_power_on_s5(void)
     gpio_set(&EC_RSMRST_N, true);
     delay_ms(5);
     gpio_set(&V1P35_ON, true);
-    delay_ms(20);
+    // Allow RSMRST# and V1P35 to settle before PWR_BTN_N falls.
+    delay_ms(100);
     return true;
 }
 
